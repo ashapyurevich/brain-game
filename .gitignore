@@ -1,0 +1,11 @@
+.gradle/
+.idea/
+local.properties
+.signing/
+**/build/
+generated_images/
+
+android-artifacts/
+
+_backup-v0.1/
+screenshots-v0.2.0/

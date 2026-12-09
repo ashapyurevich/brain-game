@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f2e9">
+<title>Brain Game · v0.1 Debug</title>
+<style>
+:root{color-scheme:light;--surface:#fffdf7;--paper:#f5f2e9;--ink:#223c31;--muted:#596b61;--line:#e4e6d9;--green:#204d3b;--sage:#e3eadd;--amber:#9a461c;--peach:#f8e2ca;--shadow:0 12px 36px #233c300b;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);min-height:100dvh}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid #ae5831;outline-offset:3px}
+button:disabled{cursor:default}
+h1,h2,p{margin:0}
+h1{font:600 clamp(2.1rem,9vw,3rem)/1 Georgia,serif;letter-spacing:-.045em}
+h2{font-size:1.04rem;line-height:1.25}
+small,.muted{color:var(--muted)}
+.app{margin:auto;min-height:100dvh;max-width:450px;display:flex;flex-direction:column;padding: max(18px,env(safe-area-inset-top)) 20px max(12px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 0 25px}
+.brand{font:700 1.24rem Georgia,serif;letter-spacing:-.045em;white-space:nowrap;display:flex;align-items:center;gap:9px}
+.mark{width:24px;height:24px;border-radius:8px;background:var(--green);display:grid;place-items:center;color:#fff4dc;font:18px Georgia,serif}
+.version{color:var(--muted);font:500 .69rem ui-monospace,monospace;white-space:nowrap}
+main{flex:1}
+.screen{display:grid;gap:16px;animation:enter .22s ease-out}
+@keyframes enter{from{opacity:.55;transform:translateY(5px)}}
+.lead{display:grid;gap:8px;margin-bottom:3px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:23px;padding:17px;box-shadow:var(--shadow)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row{display:flex;align-items:center;gap:11px}
+.icon{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:13px;font-size:1.12rem;background:var(--sage)}
+.icon.warm{background:var(--peach);color:var(--amber)}
+.grid-icon{display:grid;grid-template-columns:repeat(2,6px);gap:3px}
+.grid-icon span{background:currentColor;width:6px;height:6px;border-radius:2px}
+.primary,.secondary,.quiet{width:100%;min-height:51px;border-radius:13px;border:1px solid transparent;font-weight:720;padding:9px 13px}
+.primary{background:var(--green);color:white;box-shadow:0 3px 0 #15392b}
+.primary:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #15392b}
+.primary:disabled{background:var(--sage);color:#4d6257;box-shadow:none}
+.secondary{background:var(--surface);border-color:#dbe0d5}
+.quiet{background:transparent;text-align:center;color:var(--muted)}
+.stack{display:grid;gap:10px}
+.task{display:grid;gap:14px}
+.week{list-style:none;padding:0;margin:13px 0 0;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}
+.week li{display:grid;justify-items:center;gap:5px;font-size:.7rem;color:var(--muted)}
+.day{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#eef0e7;color:#52675b;line-height:1}
+.day.today{outline:1px solid #959e8e;outline-offset:2px}
+.day.done{background:var(--peach);color:var(--amber);font-weight:780}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:24px;padding-top:8px;border-top:1px solid #dfe3d6}
+nav[hidden]{display:none}
+nav button{border:0;min-height:46px;background:transparent;border-radius:12px;font-weight:650;font-size:.82rem;color:var(--muted)}
+nav button[aria-current="page"]{background:var(--sage);color:var(--ink)}
+.debug{font-size:.77rem;color:var(--muted);margin:14px 0 0}
+.debug summary{cursor:pointer;width:max-content;padding:6px 0}
+.debug .panel{display:grid;gap:9px;margin-top:7px}
+.debug input{accent-color:var(--green)}
+.debug button{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:7px;width:max-content}
+.game{gap:14px}
+.game-head{display:flex;align-items:center;justify-content:space-between;font-size:.87rem;font-weight:700}
+.back{height:42px;width:42px;background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:1.2rem}
+.progress{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.progress span{height:5px;border-radius:8px;background:#dce4d9}
+.progress .active{background:#688c75}
+.game-info{display:grid;gap:6px;min-height:63px}
+.board{width:min(100%,45dvh,350px);margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{border:1px solid #dce1d4;border-radius:12px;background:var(--surface);aspect-ratio:1;display:grid;place-items:center;min-width:0;font-size:clamp(1rem,5vw,1.35rem);font-weight:800}
+.tile[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.tile.pattern{background:#dcebdd;color:var(--green);border-color:#8daa99}
+.tile.wrong{background:#f9e3dc;color:#863c32;border-color:#cf8b7b}
+.tile.missed{background:var(--surface);color:var(--green);border:2px dashed #7b9d88}
+.game-footer{display:grid;gap:9px;text-align:center}
+.overlay{display:grid;justify-items:center;text-align:center;gap:16px;padding:clamp(14px,5vh,48px) 0}
+.overlay .actions{width:100%}
+.stamp{display:grid;place-items:center;width:92px;height:92px;border-radius:28px;background:var(--peach);color:var(--amber);font-size:3.1rem;animation:stamp .34s cubic-bezier(.2,.8,.4,1.15)}
+@keyframes stamp{from{transform:scale(.7) rotate(-12deg);opacity:.4}}
+.streak-count{font:700 4.7rem/.85 Georgia,serif;letter-spacing:-.07em;color:var(--amber)}
+.full-week{width:100%;max-width:330px;margin:0 auto}
+.score{font-variant-numeric:tabular-nums;font-weight:750}
+body.playing .debug{display:none}
+.notice{color:var(--muted);font-size:.82rem;margin-top:12px}
+@media(min-width:650px){body{padding:24px 12px}.app{min-height:calc(100dvh - 48px);background:#faf8f1;border-radius:28px;border:1px solid var(--line);box-shadow:var(--shadow)}}
+@media(max-height:650px){header{padding-bottom:13px}.game{gap:9px}.game-info{min-height:47px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true">✦</span>Brain Game</div>
+    <span class="version">v0.1 Debug</span>
+  </header>
+  <main id="main"></main>
+  <nav id="nav" aria-label="Разделы">
+    <button data-tab="today">Сегодня</button>
+    <button data-tab="practice">Игры</button>
+    <button data-tab="journal">Прогресс</button>
+  </nav>
+  <details class="debug" id="debug">
+    <summary>Отладка</summary>
+    <div class="panel">
+      <label><input id="fast" type="checkbox"> Быстрый показ узора</label>
+      <button id="sample" type="button">Посмотреть экран серии</button>
+    </div>
+  </details>
+</div>
+<script>
+'use strict';
+
+const levels = [
+  { count: 3, duration: 2300 },
+  { count: 4, duration: 2700 },
+  { count: 5, duration: 3100 }
+];
+const storageKey = 'brain-game-debug-0.1';
+const main = document.querySelector('#main');
+const nav = document.querySelector('#nav');
+const fast = document.querySelector('#fast');
+const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const dateFormat = new Intl.DateTimeFormat('ru-RU', { weekday: 'long', month: 'long', day: 'numeric' });
+const shortDate = new Intl.DateTimeFormat('ru-RU', { month: 'short', day: 'numeric' });
+const gridIcon = '<span class="icon" aria-hidden="true"><span class="grid-icon"><span></span><span></span><span></span><span></span></span></span>';
+
+let state = loadProgress();
+let canSave = true;
+let view = 'today';
+let game = null;
+let revealTimer = null;
+let lastResult = null;
+let sampleReturn = 'today';
+
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const validDay = (day) => /^\d{4}-\d{2}-\d{2}$/.test(day);
+    return {
+      best: Number.isInteger(saved?.best) && saved.best >= 0 && saved.best <= 12 ? saved.best : 0,
+      days: new Set(Array.isArray(saved?.days) ? saved.days.filter(validDay) : []),
+      history: Array.isArray(saved?.history)
+        ? saved.history.filter((entry) => entry && validDay(entry.day) && Number.isInteger(entry.score) && entry.score >= 0 && entry.score <= 12).slice(0, 10)
+        : []
+    };
+  } catch {
+    return { best: 0, days: new Set(), history: [] };
+  }
+}
+
+function persistProgress() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ ...state, days: [...state.days] }));
+  } catch {
+    canSave = false;
+  }
+}
+
+function dateKey(date) {
+  const part = (number) => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}`;
+}
+
+function shiftDate(date, offset) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12);
+}
+
+function getStreak(today, days) {
+  let day = days.has(dateKey(today)) ? today : shiftDate(today, -1);
+  let count = 0;
+  while (days.has(dateKey(day))) {
+    count++;
+    day = shiftDate(day, -1);
+  }
+  return count;
+}
+
+function pluralDays(number) {
+  const last = number % 10;
+  const lastTwo = number % 100;
+  if (lastTwo >= 11 && lastTwo <= 14) return 'дней';
+  if (last === 1) return 'день';
+  if (last >= 2 && last <= 4) return 'дня';
+  return 'дней';
+}
+
+function week(today, days) {
+  const monday = shiftDate(today, -((today.getDay() + 6) % 7));
+  return `<ol class="week" aria-label="Текущая неделя">${weekdays.map((label, index) => {
+    const key = dateKey(shiftDate(monday, index));
+    const current = key === dateKey(today);
+    const done = days.has(key);
+    return `<li aria-label="${label}: ${done ? 'засчитано' : current ? 'сегодня' : 'без отметки'}"${current ? ' aria-current="date"' : ''}>
+      <span aria-hidden="true">${label}</span>
+      <span class="day${current ? ' today' : ''}${done ? ' done' : ''}" aria-hidden="true">${done ? '✓' : '·'}</span>
+    </li>`;
+  }).join('')}</ol>`;
+}
+
+function show(next) {
+  view = next;
+  render();
+  main.querySelector('h1')?.focus({ preventScroll: true });
+}
+
+function render() {
+  const today = new Date();
+  const completed = state.days.has(dateKey(today));
+  nav.hidden = !['today', 'practice', 'journal'].includes(view);
+  document.body.classList.toggle('playing', nav.hidden);
+  for (const button of nav.querySelectorAll('button')) {
+    if (button.dataset.tab === view) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  }
+
+  if (view === 'today') {
+    const streak = getStreak(today, state.days);
+    main.innerHTML = `<section class="screen">
+      <div class="lead"><h1 tabindex="-1">Сегодня</h1><p class="muted">${dateFormat.format(today)}</p></div>
+      <section class="card task">
+        <div class="row">${gridIcon}<div><h2>Запомни узор</h2><small>Память · 3 раунда</small></div></div>
+        <button class="primary" data-action="daily">${completed ? 'Повторить задание' : 'Играть'}</button>
+      </section>
+      <section class="card">
+        <div class="row"><span class="icon warm" aria-hidden="true">✦</span><div>
+          <h2>${streak ? `${streak} ${pluralDays(streak)} подряд` : 'Серия ещё не началась'}</h2>
+          <small>${completed ? 'Сегодняшний день засчитан' : 'Пройди задание дня, чтобы получить отметку'}</small>
+        </div></div>
+        ${week(today, state.days)}
+      </section>
+    </section>`;
+  }
+
+  if (view === 'practice') {
+    main.innerHTML = `<section class="screen">
+      <div class="lead"><h1 tabindex="-1">Игры</h1><p class="muted">Свободная практика</p></div>
+      <section class="card task">
+        <div class="row">${gridIcon}<div><h2>Запомни узор</h2><small>Новый узор при каждом запуске</small></div></div>
+        <button class="primary" data-action="practice">Играть</button>
+      </section>
+    </section>`;
+  }
+
+  if (view === 'journal') {
+    const history = state.history.map(({ day, score }) => {
+      const [year, month, dayOfMonth] = day.split('-').map(Number);
+      return `<div class="line"><small>${shortDate.format(new Date(year, month - 1, dayOfMonth, 12))}</small><span class="score">${score} / 12</span></div>`;
+    }).join('');
+    main.innerHTML = `<section class="screen">
+      <div class="lead"><h1 tabindex="-1">Прогресс</h1><p class="muted">Запомни узор</p></div>
+      <section class="card line"><h2>Личный рекорд</h2><span class="score">${state.history.length ? `${state.best} / 12` : '—'}</span></section>
+      <section class="card stack"><h2>Последние попытки</h2>${history || '<p class="muted">Здесь появится результат первой игры.</p>'}</section>
+    </section>`;
+  }
+
+  if (view === 'game') renderGame();
+  if (view === 'streak') renderStreak();
+  if (view === 'result') renderResult();
+  if (!canSave && !nav.hidden) main.insertAdjacentHTML('beforeend', '<p class="notice">Браузер заблокировал сохранение. Прогресс доступен, пока эта вкладка открыта.</p>');
+}
+
+function seededRandom(seed) {
+  let value = seed;
+  return () => {
+    value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+    return value / 4294967296;
+  };
+}
+
+function makePattern(count, random) {
+  const choices = Array.from({ length: 16 }, (_, index) => index);
+  for (let index = 0; index < count; index++) {
+    const next = index + Math.floor(random() * (choices.length - index));
+    [choices[index], choices[next]] = [choices[next], choices[index]];
+  }
+  return new Set(choices.slice(0, count));
+}
+
+function startGame(mode) {
+  clearTimeout(revealTimer);
+  const started = dateKey(new Date());
+  game = {
+    mode,
+    round: 0,
+    totals: [],
+    random: mode === 'daily' ? seededRandom(Number(started.replaceAll('-', ''))) : Math.random,
+    phase: 'intro'
+  };
+  show('game');
+}
+
+function startRound() {
+  const active = game;
+  const level = levels[active.round];
+  active.selected = new Set();
+  active.pattern = makePattern(level.count, active.random);
+  active.phase = 'preview';
+  show('game');
+  revealTimer = setTimeout(() => {
+    if (game !== active || view !== 'game') return;
+    active.phase = 'recall';
+    show('game');
+  }, fast.checked ? 550 : level.duration);
+}
+
+function renderGame() {
+  const { phase, round } = game;
+  const count = levels[round].count;
+  const points = game.totals.reduce((sum, total) => sum + total, 0);
+  const strip = levels.map((_, index) => `<span class="${index <= round ? 'active' : ''}"></span>`).join('');
+  const header = `<div class="game-head"><button class="back" data-action="exit" aria-label="Выйти из раунда">←</button><span>Раунд ${round + 1} из 3</span><span>${points} / 12</span></div>
+    <div class="progress" aria-hidden="true">${strip}</div>`;
+  if (phase === 'intro') {
+    main.innerHTML = `<section class="screen game">${header}
+      <div class="card task"><h1 tabindex="-1">Запомни узор</h1>
+      <p class="muted">Запомни отмеченные клетки. Когда они погаснут, нажми на те же места.</p>
+      <button class="primary" data-action="start-round">Начать раунд</button></div>
+    </section>`;
+    return;
+  }
+  const title = phase === 'preview' ? 'Запомни узор' : phase === 'recall' ? 'Повтори узор' : 'Результат раунда';
+  const subtitle = phase === 'preview' ? `Запомни ${count} ${count === 5 ? 'клеток' : 'клетки'}.` :
+    phase === 'recall' ? `Выбрано ${game.selected.size} из ${count}` : `Точных попаданий: ${game.totals.at(-1)} из ${count}`;
+  const tiles = Array.from({ length: 16 }, (_, index) => {
+    const target = game.pattern.has(index);
+    const selected = game.selected.has(index);
+    const marked = target && (phase === 'preview' || phase === 'review');
+    const status = phase === 'review' && selected && !target ? 'wrong' :
+      phase === 'review' && marked && !selected ? 'missed' : marked ? 'pattern' : '';
+    const symbol = status === 'wrong' ? '×' : marked || selected ? '✦' : '';
+    const position = `Ряд ${Math.floor(index / 4) + 1}, столбец ${index % 4 + 1}`;
+    const detail = phase === 'preview' && marked ? ', отмечено' :
+      phase === 'review' && status === 'wrong' ? ', ошибка' :
+      phase === 'review' && status === 'missed' ? ', пропущено' :
+      phase === 'review' && marked ? ', верно' : '';
+    return `<button class="tile ${status}" data-tile="${index}" aria-label="${position}${detail}" aria-pressed="${selected}" ${phase === 'recall' ? '' : 'disabled'}><span aria-hidden="true">${symbol}</span></button>`;
+  }).join('');
+  const action = phase === 'preview' ? '<button class="primary" disabled>Смотри на поле</button>' :
+    phase === 'recall' ? '<button id="check" class="primary" data-action="check" disabled>Проверить</button>' :
+    `<button class="primary" data-action="${round === levels.length - 1 ? 'finish' : 'next'}">${round === levels.length - 1 ? 'Завершить игру' : 'Следующий раунд'}</button>`;
+  main.innerHTML = `<section class="screen game">${header}
+    <div class="game-info"><h1 tabindex="-1">${title}</h1><p class="muted" id="game-status" aria-live="polite">${subtitle}</p></div>
+    <div class="board" role="group" aria-label="Поле четыре на четыре">${tiles}</div>
+    <div class="game-footer">${action}</div>
+  </section>`;
+}
+
+function toggleTile(button) {
+  if (view !== 'game' || game.phase !== 'recall') return;
+  const index = Number(button.dataset.tile);
+  const current = game.selected.has(index);
+  const count = levels[game.round].count;
+  if (!current && game.selected.size === count) {
+    document.querySelector('#game-status').textContent = 'Чтобы поменять клетку, сними один выбор.';
+    return;
+  }
+  if (current) game.selected.delete(index);
+  else game.selected.add(index);
+  button.setAttribute('aria-pressed', String(!current));
+  button.firstElementChild.textContent = current ? '' : '✦';
+  document.querySelector('#game-status').textContent = `Выбрано ${game.selected.size} из ${count}`;
+  document.querySelector('#check').disabled = game.selected.size !== count;
+}
+
+function finishGame() {
+  const today = new Date();
+  const day = dateKey(today);
+  const score = game.totals.reduce((sum, total) => sum + total, 0);
+  const record = state.history.length === 0 || score > state.best;
+  const newDay = game.mode === 'daily' && !state.days.has(day);
+  if (newDay) state.days.add(day);
+  state.best = Math.max(state.best, score);
+  state.history = [{ day, score }, ...state.history].slice(0, 10);
+  persistProgress();
+  lastResult = { score, record, newDay, mode: game.mode, day: today };
+  game = null;
+  show(newDay ? 'streak' : 'result');
+}
+
+function renderStreak() {
+  const sample = !lastResult;
+  const today = sample ? new Date() : lastResult.day;
+  const days = sample ? new Set(Array.from({ length: 7 }, (_, index) => dateKey(shiftDate(today, -index)))) : state.days;
+  const streak = getStreak(today, days);
+  main.innerHTML = `<section class="screen overlay">
+    <div class="stamp" aria-hidden="true">✦</div>
+    <p class="streak-count" aria-hidden="true">${streak}</p>
+    <h1 tabindex="-1" aria-label="${streak} ${pluralDays(streak)} подряд">${pluralDays(streak)} подряд</h1>
+    <p class="muted">${sample ? 'Предпросмотр серии' : 'Сегодняшний день засчитан.'}</p>
+    <div class="card full-week">${week(today, days)}</div>
+    <div class="actions"><button class="primary" data-action="continue">Продолжить</button></div>
+  </section>`;
+}
+
+function renderResult() {
+  const message = lastResult.record ? 'Новый личный рекорд' : `Личный рекорд: ${state.best} / 12`;
+  main.innerHTML = `<section class="screen overlay">
+    ${gridIcon}
+    <h1 tabindex="-1">${lastResult.score} из 12</h1>
+    <p class="muted">${message}</p>
+    <div class="actions stack">
+      <button class="primary" data-action="retry">Ещё раз</button>
+      <button class="secondary" data-action="home">На главную</button>
+    </div>
+  </section>`;
+}
+
+nav.addEventListener('click', (event) => {
+  const tab = event.target.closest('[data-tab]');
+  if (tab && !nav.hidden) show(tab.dataset.tab);
+});
+
+document.querySelector('#sample').addEventListener('click', () => {
+  sampleReturn = view;
+  lastResult = null;
+  show('streak');
+});
+
+main.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button || button.disabled) return;
+  if ('tile' in button.dataset) {
+    toggleTile(button);
+    return;
+  }
+  switch (button.dataset.action) {
+    case 'daily':
+    case 'practice':
+      startGame(button.dataset.action);
+      break;
+    case 'start-round':
+      if (game?.phase === 'intro') startRound();
+      break;
+    case 'check':
+      if (game?.phase !== 'recall' || game.selected.size !== levels[game.round].count) return;
+      game.totals.push([...game.selected].filter((index) => game.pattern.has(index)).length);
+      game.phase = 'review';
+      show('game');
+      break;
+    case 'next':
+      if (game?.phase !== 'review' || game.round >= levels.length - 1) return;
+      game.round++;
+      startRound();
+      break;
+    case 'finish':
+      if (game?.phase === 'review' && game.totals.length === levels.length) finishGame();
+      break;
+    case 'exit': {
+      const destination = game?.mode === 'practice' ? 'practice' : 'today';
+      clearTimeout(revealTimer);
+      game = null;
+      show(destination);
+      break;
+    }
+    case 'continue':
+      show(lastResult ? 'result' : sampleReturn);
+      break;
+    case 'retry':
+      startGame(lastResult.mode);
+      break;
+    case 'home':
+      show('today');
+      break;
+  }
+});
+
+window.addEventListener('focus', () => {
+  if (!nav.hidden) render();
+});
+render();
+</script>
+</body>
+</html>

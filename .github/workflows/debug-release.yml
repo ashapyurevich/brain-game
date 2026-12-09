@@ -1,0 +1,53 @@
+name: Brain Game Debug release
+
+on:
+  push:
+    tags:
+      - 'debug-v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build signed APK
+        id: build
+        env:
+          OTA_KEY_BASE64: ${{ secrets.OTA_KEY_BASE64 }}
+          BRAIN_GAME_KEY_PASSWORD: ${{ secrets.OTA_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^debug-v([0-9]+\.[0-9]+(\.[0-9]+)?)-([1-9][0-9]{0,8})$ ]]; then
+            echo "Expected debug-v0.1.1-2, with a higher integer version code for each release."
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          code="${BASH_REMATCH[3]}"
+          if [[ -z "$OTA_KEY_BASE64" || -z "$BRAIN_GAME_KEY_PASSWORD" ]]; then
+            echo "The OTA signing secrets are required."
+            exit 1
+          fi
+          umask 077
+          export BRAIN_GAME_KEYSTORE="$RUNNER_TEMP/brain-game-ota.p12"
+          trap 'rm -f "$BRAIN_GAME_KEYSTORE"' EXIT
+          printf '%s' "$OTA_KEY_BASE64" | base64 --decode > "$BRAIN_GAME_KEYSTORE"
+          bash gradlew --no-daemon :app:assembleLabDebug \
+            -PbrainGameVersionName="$version" -PbrainGameVersionCode="$code" \
+            -PbrainGameGitHubRepo="$GITHUB_REPOSITORY"
+          artifact="$RUNNER_TEMP/brain-game-debug-${code}.apk"
+          cp app/build/outputs/apk/lab/debug/app-lab-debug.apk "$artifact"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.build.outputs.artifact }}
+        run: gh release create "$GITHUB_REF_NAME" "$APK" --verify-tag --prerelease --generate-notes --title "Brain Game $GITHUB_REF_NAME"

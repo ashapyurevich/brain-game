@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+}
+
+def debugStore = providers.environmentVariable('BRAIN_GAME_KEYSTORE').orNull
+def debugPassword = providers.environmentVariable('BRAIN_GAME_KEY_PASSWORD').orNull
+def repository = providers.gradleProperty('brainGameGitHubRepo').orElse('').get()
+if (repository && !(repository ==~ /[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+/)) {
+    throw new GradleException('brainGameGitHubRepo must be OWNER/REPOSITORY')
+}
+
+android {
+    namespace 'dev.ashap.braingame'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'dev.ashap.braingame'
+        minSdk 26
+        targetSdk 36
+        versionCode providers.gradleProperty('brainGameVersionCode').orElse('2').get().toInteger()
+        versionName providers.gradleProperty('brainGameVersionName').orElse('0.2.0').get()
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (debugStore && debugPassword) {
+            ota {
+                storeFile rootProject.file(debugStore)
+                storePassword debugPassword
+                keyAlias 'brain-game-ota'
+                keyPassword debugPassword
+            }
+        }
+    }
+
+    flavorDimensions += 'distribution'
+    productFlavors {
+        lab {
+            dimension 'distribution'
+            applicationIdSuffix '.debug'
+            buildConfigField 'String', 'OTA_REPOSITORY', "\"${repository}\""
+            resValue 'string', 'app_name', 'Brain Game Debug'
+        }
+        play {
+            dimension 'distribution'
+            resValue 'string', 'app_name', 'Brain Game'
+        }
+    }
+
+    buildTypes {
+        debug {
+            if (debugStore && debugPassword) signingConfig signingConfigs.ota
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().all()) { variant ->
+        variant.enable = variant.name in ['labDebug', 'playRelease']
+    }
+}
+
+tasks.configureEach {
+    if (name == 'packageLabDebug') {
+        doFirst {
+            if (!debugStore || !debugPassword) {
+                throw new GradleException('Set BRAIN_GAME_KEYSTORE and BRAIN_GAME_KEY_PASSWORD to sign the update channel.')
+            }
+        }
+    }
+}
