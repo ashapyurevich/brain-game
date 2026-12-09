@@ -17,8 +17,8 @@ android {
         applicationId 'dev.ashap.braingame'
         minSdk 26
         targetSdk 36
-        versionCode providers.gradleProperty('brainGameVersionCode').orElse('2').get().toInteger()
-        versionName providers.gradleProperty('brainGameVersionName').orElse('0.2.0').get()
+        versionCode providers.gradleProperty('brainGameVersionCode').orElse('3').get().toInteger()
+        versionName providers.gradleProperty('brainGameVersionName').orElse('0.3.0').get()
     }
 
     buildFeatures {
