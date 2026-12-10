@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f2e6">
-<title>Brain Game · v0.3.0</title>
+<title>Brain Game · v0.4.0</title>
 <style>
 :root{
   color-scheme:light;
@@ -326,6 +326,48 @@ nav button.is-pressed{transform:scale(.88)}
 @media(min-width:650px){body{padding:24px 12px}.app{min-height:calc(100dvh - 48px);background:#fbf7ee;border-radius:32px;border:2px solid var(--line)}}
 @media(max-height:680px){header{padding-bottom:10px}.run{gap:8px}.stage{gap:10px}.ans{min-height:58px}.qcard{min-height:100px;padding:14px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{--ink:#283c34;--muted:#58695f;--green:#316950;--green-dark:#244d3b;--green-soft:#e5eddb;--line:#e4ddcb;--line-dark:#d8d0bb}
+.brand,h1{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:-.04em}
+header .mark{background:#38684c;box-shadow:none}
+.btn{border-radius:16px;min-height:53px;font-weight:760}.btn-primary{box-shadow:0 3px 0 var(--green-dark)}
+.btn-area{background:var(--ai);box-shadow:0 3px 0 var(--ad)}.btn-secondary{box-shadow:0 2px 0 var(--line-dark)}
+.btn.is-pressed:not(:disabled){transform:translateY(2px)}
+.lead{margin-bottom:5px}.lead h1{font-size:clamp(2.2rem,9vw,3rem)}
+.daily.feature{padding:18px 16px 16px;border:1px solid #d6dfc9;background:#edf1e1;border-radius:26px;box-shadow:0 3px 0 #dce5d2;gap:14px}
+.feature-head{display:grid;grid-template-columns:1fr 92px;align-items:center;gap:4px;padding:2px 3px}
+.feature-head h2{font:700 clamp(1.45rem,6vw,1.9rem)/1.06 Georgia,serif;letter-spacing:-.04em;margin:0 0 7px}
+.feature-head p{font-size:.84rem;margin:0;color:#51604c}
+.desk-art{width:92px;height:76px;overflow:visible}
+.daily-route{display:grid;gap:0;list-style:none;padding:0 3px;margin:0}
+.daily-route li{position:relative;display:grid;grid-template-columns:37px minmax(0,1fr) auto;align-items:center;min-height:44px;gap:10px;font-size:.92rem;font-weight:760}
+.daily-route li:not(:last-child)::after{position:absolute;content:"";left:18px;top:36px;height:17px;border-left:1px dashed #91a284}
+.daily-route .route-ic{display:grid;place-items:center;width:37px;height:35px;background:var(--as);color:var(--ai);border:1px solid #283c3420;border-radius:11px;z-index:1}
+.route-ic svg{width:20px;height:20px}
+.daily-route small{font-weight:550;font-size:.75rem;color:#596b59}
+.daily-goal{display:flex;align-items:center;gap:8px;padding:10px 11px;background:#fbf5e2;border-radius:11px;color:#664f29;font-size:.8rem;margin:0}
+.daily-goal svg{flex:none}
+.streak-card{border:1px solid var(--line);box-shadow:none;padding:13px 15px}
+.streak-card .flame{box-shadow:none;width:38px;height:38px}
+.hud-level{background:var(--as);color:var(--ai);padding:4px 8px;border-radius:10px;font-weight:780;font-size:.74rem;white-space:nowrap}
+.hud-level.up{animation:level-pop .44s var(--spring)}
+@keyframes level-pop{0%{transform:scale(.88)}60%{transform:scale(1.14)}}
+.run .prompt{min-height:1.55em}.stage.swap{animation:stage-in .17s ease-out}
+@keyframes stage-in{from{opacity:.42;transform:translateY(5px)}}
+.run-feedback{min-height:22px;font-size:.8rem;font-weight:760;color:var(--muted);margin:0;text-align:center}
+.run-feedback[data-tone="good"]{color:var(--green-ink)}.run-feedback[data-tone="bad"]{color:var(--coral-ink)}
+.tokens,.balance-row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
+.glyph{display:inline-grid;place-items:center;width:35px;height:35px;border-radius:10px;background:var(--as);color:var(--ai)}
+.glyph svg{width:24px;height:24px}
+.target-sign{display:grid;place-items:center;width:54px;height:51px;margin:0 auto;border-radius:14px;background:var(--as);font-weight:750;color:var(--ai)}
+.target-sign svg,.cell .mini-figure{width:70%;height:70%}
+.qcard.balance{display:grid;gap:8px;padding:11px;min-height:0}
+.balance-row{font-size:1.1rem;gap:6px}
+.stamp-book{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.reminder-field{padding-bottom:8px}.reminder-field input[type=time]{max-width:48%;min-height:38px;border:1px solid var(--line-dark);border-radius:8px;background:var(--card);padding:4px 8px}
+.reminder-note{font-size:.79rem;margin:0 0 8px;color:var(--muted)}
+.overlay{position:relative}
+.effect-fleck{position:absolute;top:34%;left:50%;width:7px;height:13px;border-radius:2px;background:var(--fleck);pointer-events:none;animation:fleck .68s ease-out both}
+@keyframes fleck{0%{opacity:0;transform:translate(0,0) scale(.5)}18%{opacity:1}to{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--angle)) scale(.55)}}
 </style>
 </head>
 <body>
@@ -343,6 +385,9 @@ nav button.is-pressed{transform:scale(.88)}
   <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.6v12.8c0 .9 1 1.4 1.7.9l9.4-6.4c.6-.4.6-1.4 0-1.8L9.7 4.7C9 4.2 8 4.7 8 5.6Z"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.8h5"/></g></symbol>
+  <symbol id="g-missing" viewBox="0 0 24 24"><circle cx="7" cy="8" r="3" fill="currentColor"/><rect x="14" y="5" width="6" height="6" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 2"/><path d="m9 20 3-6 3 6Z" fill="currentColor"/></symbol>
+  <symbol id="g-match" viewBox="0 0 24 24"><path d="m6 3 4 5-4 5-4-5Zm12 8 4 5-4 5-4-5Z" fill="currentColor"/><path d="m8 17 7-9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="2 3"/></symbol>
+  <symbol id="g-balance" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 10l8-5 8 5-8 5Zm0 0v7l8 5 8-5v-7m-8 5v7m-4-9 8-5"/></symbol>
   <!-- game icons -->
   <symbol id="g-flash" viewBox="0 0 24 24"><g fill="currentColor"><rect x="3" y="3" width="5" height="5" rx="1.6"/><rect x="16" y="3" width="5" height="5" rx="1.6"/><rect x="9.5" y="9.5" width="5" height="5" rx="1.6"/><rect x="3" y="16" width="5" height="5" rx="1.6"/></g><g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".5"><rect x="9.5" y="3" width="5" height="5" rx="1.6"/><rect x="3" y="9.5" width="5" height="5" rx="1.6"/><rect x="16" y="9.5" width="5" height="5" rx="1.6"/><rect x="9.5" y="16" width="5" height="5" rx="1.6"/><rect x="16" y="16" width="5" height="5" rx="1.6"/></g></symbol>
   <symbol id="g-order" viewBox="0 0 24 24"><path d="M6 17.5 12 7l6 10.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="2 2.4" opacity=".6"/><g fill="currentColor"><circle cx="6" cy="17.5" r="3.4"/><circle cx="12" cy="7" r="3.4"/><circle cx="18" cy="17.5" r="3.4"/></g></symbol>
@@ -383,8 +428,8 @@ nav button.is-pressed{transform:scale(.88)}
           <h2>Обновления</h2>
           <span class="pill plain" style="margin-left:auto">Debug</span>
         </div>
-        <p class="upd-version" id="upd-version">Версия —</p>
-        <p class="upd-status" aria-live="polite"><span class="dot" id="upd-dot"></span><span id="upd-status">—</span></p>
+        <p class="upd-version" id="upd-version">Версия</p>
+        <p class="upd-status" aria-live="polite"><span class="dot" id="upd-dot"></span><span id="upd-status"></span></p>
         <p class="upd-time" id="upd-time"></p>
         <div class="loader" id="upd-loader" hidden></div>
         <hr class="divider">
@@ -403,11 +448,18 @@ nav button.is-pressed{transform:scale(.88)}
       <p class="section-label">Игра</p>
       <section class="card list">
         <label class="list-row">Вибрация<input class="switch" id="vibe" type="checkbox" role="switch" checked></label>
+        <label class="list-row">Звуки игры<input class="switch" id="sound" type="checkbox" role="switch" checked></label>
+      </section>
+
+      <section class="card list" id="reminder" hidden>
+        <label class="list-row">Напоминание о тренировке<input class="switch" id="remind-enabled" type="checkbox" role="switch"></label>
+        <label class="list-row reminder-field">Время<input id="remind-time" type="time" value="19:00"></label>
+        <p class="reminder-note" id="remind-note" aria-live="polite"></p>
       </section>
 
       <p class="section-label">О приложении</p>
       <section class="card list">
-        <div class="list-row"><span>Версия</span><span class="val" id="about-version">—</span></div>
+        <div class="list-row"><span>Версия</span><span class="val" id="about-version"></span></div>
         <a class="list-row link" href="https://ashap.dev/"><span>Разработчик</span><span class="val">ashap.dev ↗</span></a>
       </section>
 
@@ -427,6 +479,7 @@ nav button.is-pressed{transform:scale(.88)}
 // Keep the 0.1 key so progress (streak days) survives the update.
 const storageKey = 'brain-game-debug-0.1';
 const ROUND_MS = 60000;
+const DAILY_MS = 25000;
 const $ = (selector, root = document) => root.querySelector(selector);
 const main = $('#main');
 const nav = $('#nav');
@@ -434,7 +487,50 @@ const scrim = $('#scrim');
 const settingsButton = $('#settings');
 const shortRounds = $('#short');
 const vibe = $('#vibe');
+const sound = $('#sound');
 const android = window.BrainGameAndroid;
+const remindEnabled = $('#remind-enabled');
+const remindTime = $('#remind-time');
+const reminderSupported = typeof android?.setReminderEnabled === 'function';
+let audio;
+
+function unlockSound() {
+  if (!sound.checked || !window.AudioContext) return;
+  try {
+    audio ??= new window.AudioContext();
+    if (audio.state === 'suspended') audio.resume().catch(() => {});
+  } catch { /* Sound is optional. */ }
+}
+
+function tone(kind) {
+  if (!sound.checked || audio?.state !== 'running') return;
+  const notes = { hit: [610], miss: [205, 155], level: [440, 554, 660], stamp: [392, 523, 659, 784], start: [523] };
+  (notes[kind] || []).forEach((frequency, index) => {
+    const start = audio.currentTime + index * .062;
+    const oscillator = audio.createOscillator(), gain = audio.createGain();
+    oscillator.type = 'sine';
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.001, start);
+    gain.gain.exponentialRampToValueAtTime(.05, start + .008);
+    gain.gain.exponentialRampToValueAtTime(.001, start + .10);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(start);
+    oscillator.stop(start + .11);
+  });
+}
+
+window.updateReminder = (enabled, allowed, time) => {
+  remindEnabled.checked = enabled && allowed;
+  remindTime.value = time;
+  $('#remind-note').textContent = enabled && !allowed ? 'Уведомления отключены в настройках Android.' :
+    remindEnabled.checked ? 'Напомним, если тренировка ещё не пройдена.' : '';
+};
+$('#reminder').hidden = !reminderSupported;
+remindEnabled.addEventListener('change', () => android?.setReminderEnabled(remindEnabled.checked, state.days.has(dateKey(new Date()))));
+remindTime.addEventListener('change', () => {
+  const match = /^(\d\d):(\d\d)$/.exec(remindTime.value);
+  if (match) android?.setReminderTime(Number(match[1]) * 60 + Number(match[2]));
+});
 
 let app = { version: '', debug: false, updates: false, available: false };
 let updates = null;
@@ -532,6 +628,7 @@ $('#upd-daily').addEventListener('change', (event) => {
 });
 shortRounds.addEventListener('change', () => haptic('tick'));
 vibe.addEventListener('change', () => { state.vibe = vibe.checked; persist(); haptic('tick'); });
+sound.addEventListener('change', () => { state.sound = sound.checked; persist(); unlockSound(); });
 $('#upd-save').addEventListener('click', () => {
   const value = $('#upd-repo').value.trim();
   const valid = /^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(value);
@@ -597,12 +694,12 @@ const AREAS = {
 };
 const AREA_ORDER = ['memory', 'attention', 'logic', 'math', 'spatial'];
 const DIFFS = {
-  easy: { name: 'Лёгкий', start: 0, dots: 1 },
-  medium: { name: 'Средний', start: 3, dots: 2 },
-  hard: { name: 'Сложный', start: 6, dots: 3 }
+  easy: { name: 'Плавно', every: 2, dots: 1 },
+  medium: { name: 'Обычно', every: 1, dots: 2 },
+  hard: { name: 'Быстро', every: 1, dots: 3 }
 };
 const DIFF_ORDER = ['easy', 'medium', 'hard'];
-const MAX_LEVEL = 9;
+const MAX_LEVEL = 19;
 
 let R = Math.random;
 function seeded(seed) {
@@ -656,7 +753,7 @@ function choiceHtml(q, values, correct, labelOf = (v) => v, extra = () => '') {
 }
 
 /* arithmetic generator shared by "Быстрый счёт" and "Что больше" */
-function expression(L) {
+function expression(L, stage = L * 2) {
   const gens = [
     () => { const a = ri(1, 9), b = ri(1, 9); return [`${a} + ${b}`, a + b]; },
     () => { const a = ri(6, 20), b = ri(2, a - 1); return R() < .5 ? [`${a} − ${b}`, a - b] : [`${b} + ${a - b}`, a]; },
@@ -669,6 +766,11 @@ function expression(L) {
     () => { const a = ri(2, 12), b = ri(2, 9), c = ri(2, 6); if (R() < .5) return [`(${a} + ${b}) × ${c}`, (a + b) * c]; const d = ri(2, 9), e = ri(3, 12); return [`${d * e} ÷ ${d} + ${c}`, e + c]; },
     () => { const a = ri(13, 39), b = ri(3, 9); if (R() < .5) return [`${a} × ${b}`, a * b]; const c = ri(6, 15), d = ri(4, 12), e = ri(10, 60); return [`${c} × ${d} − ${e}`, c * d - e]; }
   ];
+  if (stage >= 16 && R() < (stage === 19 ? .65 : .35)) {
+    const divisor = ri(2, 8), quotient = ri(4, 17), factor = ri(2, 7), extra = ri(1, quotient - 1);
+    return { t: `(${quotient * divisor} ÷ ${divisor} − ${extra}) × ${factor}`,
+      v: (quotient - extra) * factor };
+  }
   const level = R() < .7 ? L : Math.max(0, L - 1);
   let out;
   do { out = at(gens, level)(); } while (out[1] < 0);
@@ -738,13 +840,23 @@ const INKS = [
 const DIRS = { u: [0, -1, 0, 'вверх'], r: [1, 0, 90, 'вправо'], d: [0, 1, 180, 'вниз'], l: [-1, 0, 270, 'влево'] };
 const OPP = { u: 'd', d: 'u', l: 'r', r: 'l' };
 
+const GLYPHS = [
+  ['i-spark', 'искра'], ['g-path', 'тропа'], ['g-balance', 'коробка'], ['i-clock', 'часы'],
+  ['g-order', 'вершина'], ['i-gear', 'шестерня'], ['g-stroop', 'буква'], ['g-match', 'ромб'],
+  ['g-compare', 'весы'], ['g-sequence', 'ступени'], ['g-flash', 'сетка']
+];
+const glyph = (key) => `<span class="glyph" role="img" aria-label="${GLYPHS[key][1]}"><svg aria-hidden="true"><use href="#${GLYPHS[key][0]}"/></svg></span>`;
+const figure = (shape, color) => `<svg class="mini-figure" viewBox="0 0 100 100" aria-hidden="true"><g fill="${FIG_COLORS[color].c}" stroke="${FIG_COLORS[color].c}">${FIG_SHAPES[shape].svg}</g></svg>`;
+
 const GAMES = [
   {
     id: 'flash', area: 'memory', name: 'Вспышка',
-    how: 'Клетки вспыхнут на мгновение. Когда погаснут, нажми на все, что светились. Одна ошибка — и узор сменится.',
-    make(L) {
-      const n = at([3, 3, 4, 4, 4, 5, 5, 5, 5, 5], L), k = at([3, 3, 4, 5, 5, 6, 7, 7, 8, 9], L);
-      return { n, cells: new Set(sample(n * n, k)), found: new Set(), show: true, ms: 650 + k * 230 };
+    how: 'Запомни светящиеся клетки. Когда они погаснут, отметь их на поле.',
+    make(L, stage = L * 2) {
+      const n = at([3, 3, 4, 4, 4, 5, 5, 5, 5, 5], L);
+      const k = at([2, 3, 4, 5, 5, 6, 7, 7, 8, 9], L) + (stage === 19 ? 1 : 0);
+      return { n, cells: new Set(sample(n * n, k)), found: new Set(), show: true,
+        ms: Math.max(1050, 1490 + k * 145 - stage * 55) };
     },
     start(q, later, redraw) { later(q.ms, () => { q.show = false; redraw(); }); },
     prompt: (q) => q.show ? 'Запомни клетки' : `Найди ещё ${q.cells.size - q.found.size}`,
@@ -770,9 +882,9 @@ const GAMES = [
   {
     id: 'order', area: 'memory', name: 'По порядку',
     how: 'На поле появятся числа. Запомни, где они стоят, и нажимай по возрастанию: 1, 2, 3… После первого нажатия числа спрячутся.',
-    make(L) {
-      const k = at([3, 4, 4, 5, 5, 6, 6, 7, 8, 9], L), n = k <= 5 ? 4 : 5;
-      return { n, k, pos: sample(n * n, k), next: 0, hidden: false, ms: L >= 3 ? 1000 + k * 380 : 0 };
+    make(L, stage = L * 2) {
+      const k = at([2, 3, 4, 5, 5, 6, 6, 7, 8, 9], L) + (stage === 19 ? 1 : 0), n = k <= 5 ? 4 : 5;
+      return { n, k, pos: sample(n * n, k), next: 0, hidden: false, ms: stage >= 6 ? Math.max(750, 1200 + k * 260 - stage * 62) : 0 };
     },
     start(q, later, redraw) { if (q.ms) later(q.ms, () => { if (!q.hidden) { q.hidden = true; redraw(); } }); },
     prompt: (q) => q.hidden ? `Дальше: ${q.next + 1}` : 'Запомни, где числа',
@@ -797,9 +909,10 @@ const GAMES = [
   },
   {
     id: 'shade', area: 'attention', name: 'Другой оттенок',
-    how: 'Все кружки одного цвета, кроме одного. Найди его как можно быстрее — с каждым уровнем разница всё тоньше.',
-    make(L) {
-      const n = at([3, 3, 4, 4, 5, 5, 5, 6, 6, 6], L), d = at([22, 18, 15, 13, 11, 10, 9, 8, 7, 6], L);
+    how: 'Найди кружок, который отличается по цвету.',
+    make(L, stage = L * 2) {
+      const n = at([3, 3, 4, 4, 5, 5, 5, 6, 6, 6], L);
+      const d = at([25, 22, 19, 16, 14, 12, 10, 9, 8, 7], L) - stage % 2;
       const h = ri(0, 359), s = ri(45, 65), l = ri(60, 74);
       return { n, odd: ri(0, n * n - 1), base: `hsl(${h} ${s}% ${l}%)`, other: `hsl(${h} ${s}% ${l + (l > 66 ? -d : d)}%)` };
     },
@@ -818,12 +931,12 @@ const GAMES = [
   },
   {
     id: 'stroop', area: 'attention', name: 'Цвет или слово',
-    how: 'Слово написано цветными буквами. Выбери цвет букв, а не то, что написано. На высоких уровнях вопрос иногда меняется — смотри на подсказку сверху.',
-    make(L) {
-      const opts = sample(INKS.length, L < 3 ? 3 : 4);
+    how: 'Ответь на вопрос над словом. Иногда нужен цвет букв, иногда само слово.',
+    make(L, stage = L * 2) {
+      const opts = sample(INKS.length, stage < 5 ? 3 : stage < 16 ? 4 : 5);
       const ink = pick(opts);
       const word = R() < .82 ? pick(opts.filter((o) => o !== ink)) : ink;
-      const ask = L >= 5 && R() < .35 ? 'word' : 'ink';
+      const ask = stage >= 9 && R() < (stage >= 16 ? .5 : .35) ? 'word' : 'ink';
       return { opts, ink, word, ask, answer: ask === 'ink' ? ink : word, paint: L >= 3 ? opts.map(() => ri(0, INKS.length - 1)) : null };
     },
     prompt: (q) => q.ask === 'ink' ? 'Какого цвета буквы?' : 'Что написано?',
@@ -862,7 +975,7 @@ const GAMES = [
   },
   {
     id: 'rule', area: 'logic', name: 'Да или нет',
-    how: 'Сверху — вопрос про фигуру. Посмотри на неё и ответь «Да» или «Нет». Вопросы становятся хитрее: «и», «или», «не».',
+    how: 'Подходит ли фигура под условие? Ответь «Да» или «Нет».',
     make(L) {
       const types = L < 3 ? ['shape', 'color'] : L < 5 ? ['shape', 'color', 'and'] : L < 7 ? ['and', 'or', 'color', 'shape'] : ['and', 'or', 'not', 'notc', 'and'];
       const type = pick(types), rs = ri(0, 3), rc = ri(0, 3);
@@ -895,8 +1008,8 @@ const GAMES = [
   {
     id: 'arith', area: 'math', name: 'Быстрый счёт',
     how: 'Реши пример и выбери ответ. Чем дольше держишь серию без ошибок, тем сложнее примеры и больше очков.',
-    make(L) {
-      const e = expression(L);
+    make(L, stage = L * 2) {
+      const e = expression(L, stage);
       return { t: e.t, answer: e.v, opts: numberOptions(e.v, [e.v + 1, e.v - 1, e.v + 2, e.v - 2, e.v + 10, e.v - 10, e.v + 5]) };
     },
     prompt: () => 'Сколько будет?',
@@ -907,15 +1020,16 @@ const GAMES = [
   },
   {
     id: 'compare', area: 'math', name: 'Что больше',
-    how: 'Две карточки с примерами. Нажми ту, где результат больше. Считать точно не всегда нужно — прикидывай.',
-    make(L) {
-      let left = expression(L), right = expression(L), best = null;
-      for (let tries = 0; tries < 12; tries++) {
-        right = expression(L);
+    how: 'Выбери пример с большим результатом.',
+    make(L, stage = L * 2) {
+      const left = expression(L, stage);
+      let right, best = null;
+      for (let tries = 0; tries < (stage >= 15 ? 24 : 12); tries++) {
+        right = expression(L, stage);
         if (right.v === left.v) continue;
         const gap = Math.abs(right.v - left.v);
         if (!best || gap < best.gap) best = { right, gap };
-        if (L < 3 || gap <= Math.max(3, left.v * .25)) break;
+        if (L < 3 || gap <= Math.max(2, left.v * (stage >= 15 ? .08 : .25))) break;
       }
       right = best ? best.right : { t: `${left.v + 1}`, v: left.v + 1 };
       return { cards: [left, right], answer: left.v > right.v ? 0 : 1 };
@@ -928,7 +1042,7 @@ const GAMES = [
   },
   {
     id: 'mirror', area: 'spatial', name: 'Поворот',
-    how: 'Справа — та же фигура, только повёрнутая. Или её зеркальное отражение? Мысленно поверни и реши.',
+    how: 'Мысленно поверни фигуру справа. Совпадёт ли она с образцом?',
     make(L) {
       const shape = polyomino(at([4, 4, 5, 5, 5, 6, 6, 6, 7, 7], L));
       const mirrored = R() < .5;
@@ -947,8 +1061,9 @@ const GAMES = [
   {
     id: 'path', area: 'spatial', name: 'Маршрут',
     how: 'Фишка стоит на поле. Пройди стрелки по очереди в уме и нажми клетку, где она окажется. На высоких уровнях стрелки прячутся.',
-    make(L) {
-      const n = at([3, 3, 4, 4, 4, 5, 5, 5, 5, 5], L), k = at([2, 3, 3, 4, 5, 5, 6, 7, 8, 9], L);
+    make(L, stage = L * 2) {
+      const n = at([3, 3, 4, 4, 4, 5, 5, 5, 5, 5], L);
+      const k = at([2, 3, 3, 4, 5, 5, 6, 7, 8, 9], L) + (stage >= 18 ? stage - 17 : 0);
       let x = ri(0, n - 1), y = ri(0, n - 1);
       const start = y * n + x, moves = [];
       const inside = (d) => { const nx = x + DIRS[d][0], ny = y + DIRS[d][1]; return nx >= 0 && ny >= 0 && nx < n && ny < n; };
@@ -958,12 +1073,12 @@ const GAMES = [
         moves.push(d);
         x += DIRS[d][0]; y += DIRS[d][1];
       }
-      return { n, start, moves, answer: y * n + x, hidden: false, ms: L >= 7 ? 1600 + k * 350 : 0 };
+      return { n, start, moves, answer: y * n + x, hidden: false, ms: stage >= 13 ? Math.max(1600, 1500 + k * 330 - (stage - 13) * 280) : 0 };
     },
     start(q, later, redraw) { if (q.ms) later(q.ms, () => { q.hidden = true; redraw(); }); },
     prompt: (q) => q.hidden ? 'Где теперь фишка?' : 'Пройди по стрелкам',
     render(q) {
-      const arrows = `<div class="arrows" aria-label="Ходы: ${q.moves.map((d) => DIRS[d][3]).join(', ')}">${q.moves.map((d, i) => `<span class="${q.hidden && !q.done ? 'hid' : ''}" style="animation-delay:${i * 60}ms">${q.hidden && !q.done ? '•' : `<svg style="transform:rotate(${DIRS[d][2]}deg)"><use href="#i-arrow"/></svg>`}</span>`).join('')}</div>`;
+      const arrows = `<div class="arrows" aria-label="${q.hidden && !q.done ? 'Стрелки скрыты' : `Ходы: ${q.moves.map((d) => DIRS[d][3]).join(', ')}`}">${q.moves.map((d, i) => `<span class="${q.hidden && !q.done ? 'hid' : ''}" style="animation-delay:${i * 60}ms">${q.hidden && !q.done ? '•' : `<svg style="transform:rotate(${DIRS[d][2]}deg)"><use href="#i-arrow"/></svg>`}</span>`).join('')}</div>`;
       return arrows + gridHtml(q.n, (i) => {
         let c = i === q.start ? 'start' : '';
         if (q.done) {
@@ -972,6 +1087,72 @@ const GAMES = [
         }
         return { c, dis: !!q.done, label: `${i === q.start ? 'Старт. ' : ''}Ряд ${Math.floor(i / q.n) + 1}, столбец ${i % q.n + 1}` };
       });
+    },
+    pick: (q, a) => Number(a) === q.answer ? 'ok' : 'bad'
+  },
+  {
+    id: 'missing', area: 'memory', name: 'Что исчезло',
+    how: 'Запомни знаки на поле. Выбери тот, который пропал.',
+    make(L, stage = L * 2) {
+      const count = 2 + Math.floor(stage / 4);
+      const shown = sample(GLYPHS.length, count);
+      const answer = pick(shown);
+      const opts = shuffle([answer, ...shuffle(GLYPHS.map((_, i) => i).filter((i) => !shown.includes(i))).slice(0, stage < 5 ? 2 : 3)]);
+      return { shown, answer, opts, hidden: false, delay: Math.max(850, 1500 + count * 220 - stage * 55) };
+    },
+    start(q, later, redraw) { later(q.delay, () => { q.hidden = true; redraw(); }); },
+    prompt: (q) => q.hidden ? 'Что исчезло?' : 'Запомни знаки',
+    render(q) {
+      const board = q.hidden ? q.shown.filter((key) => key !== q.answer) : q.shown;
+      return `<div class="qcard"><div class="tokens">${board.map((key) => glyph(key)).join('')}</div></div>`
+          + (q.hidden ? choiceHtml(q, q.opts, q.answer, glyph) : '');
+    },
+    pick: (q, a) => !q.hidden ? null : Number(a) === q.answer ? 'ok' : 'bad'
+  },
+  {
+    id: 'match', area: 'attention', name: 'Найди знак',
+    how: 'Найди знак с такой же формой и цветом, как у образца.',
+    make(L, stage = L * 2) {
+      const n = stage < 4 ? 2 : stage < 11 ? 3 : stage < 17 ? 4 : 5;
+      const shape = ri(0, 3), color = ri(0, 3), answer = ri(0, n * n - 1);
+      const cells = Array.from({length: n * n}, (_, i) => {
+        if (i === answer) return { shape, color };
+        if (stage < 4) return { shape: pick([0, 1, 2, 3].filter((s) => s !== shape)), color };
+        if (R() < .5) return { shape, color: (color + ri(1, 3)) % 4 };
+        return { shape: (shape + ri(1, 3)) % 4, color };
+      });
+      return { n, shape, color, cells, answer, reveal: stage < 17 };
+    },
+    start(q, later, redraw) { if (!q.reveal) later(1200, () => { q.obscured = true; redraw(); }); },
+    prompt: () => 'Найди такой же знак',
+    render(q) {
+      return `<div class="target-sign">${q.obscured && !q.done ? '·' : figure(q.shape, q.color)}</div>`
+          + gridHtml(q.n, (i) => {
+            const cell = q.cells[i];
+            const c = mark(q, i, q.answer);
+            return { c: c === 'ok' ? 'good' : c, dis: !!q.done, t: figure(cell.shape, cell.color), label: `${cap(FIG_COLORS[cell.color][FIG_SHAPES[cell.shape].g])} ${FIG_SHAPES[cell.shape].n}, позиция ${i + 1}` };
+          });
+    },
+    pick: (q, a) => Number(a) === q.answer ? 'ok' : 'bad'
+  },
+  {
+    id: 'balance', area: 'logic', name: 'Вес посылки',
+    how: 'По примерам узнай, сколько весит каждая коробка. Найди вес последней посылки.',
+    make(L, stage = L * 2) {
+      const [a, b, c] = sample(GLYPHS.length, 3);
+      const size = 3 + Math.floor(stage / 2);
+      const weights = { [a]: ri(1, size), [b]: ri(1, size), [c]: ri(1, size) };
+      const equations = stage < 4 ? [[a], [a, b]] : stage < 12 ? [[a, a], [a, b]] : [[a, a], [a, b], [b, c]];
+      const target = stage < 4 ? [b] : stage < 12 ? [b, b] : stage < 16 ? [a, c] : [b, c, c];
+      const sum = (row) => row.reduce((total, key) => total + weights[key], 0);
+      const answer = sum(target);
+      return { equations: equations.map((keys) => ({ keys, value: sum(keys) })), target, answer,
+        opts: numberOptions(answer, [answer + 1, answer - 1, answer + 2, answer - 2, answer + weights[a], answer - weights[b]]) };
+    },
+    prompt: () => 'Сколько весит посылка?',
+    render(q) {
+      const rows = [...q.equations, { keys: q.target, value: q.done ? q.answer : '?' }];
+      return `<div class="qcard balance">${rows.map((row) => `<div class="balance-row">${row.keys.map(glyph).join('')}<span>=</span><b>${row.value}</b></div>`).join('')}</div>` + choiceHtml(q, q.opts, q.answer);
     },
     pick: (q, a) => Number(a) === q.answer ? 'ok' : 'bad'
   }
@@ -1014,23 +1195,45 @@ function loadProgress() {
     history: Array.isArray(saved?.history) ? saved.history.filter((e) => e && validDay(e.day) && Number.isInteger(e.score)).slice(0, 10) : [],
     days: new Set(Array.isArray(saved?.days) ? saved.days.filter(validDay) : []),
     // v0.3
-    v: 3,
-    diff: DIFFS[saved?.diff] ? saved.diff : 'medium',
+    v: 4,
+    diff: DIFF_ORDER.includes(saved?.diff) ? saved.diff : 'medium',
     vibe: saved?.vibe !== false,
+    sound: saved?.sound !== false,
+    stamps: new Set(Array.isArray(saved?.stamps) ? saved.stamps.filter(validDay) : []),
+    draft: readDraft(saved?.draft),
+    testBest: Object.fromEntries(DIFF_ORDER.map((d) => {
+      const previous = validNum(saved?.testBest?.[d]) ? saved.testBest[d] : 0;
+      const history = Array.isArray(saved?.tests) ? saved.tests : [];
+      return [d, history.reduce((best, t) => t?.diff === d && validNum(t.total) ? Math.max(best, t.total) : best, previous)];
+    })),
+    testCount: validNum(saved?.testCount) ? saved.testCount : Array.isArray(saved?.tests) ? saved.tests.length : 0,
     scores,
     plays,
-    tests: Array.isArray(saved?.tests) ? saved.tests.filter((t) => t && validDay(t.day) && validNum(t.total) && DIFFS[t.diff]).slice(0, 30) : [],
+    tests: Array.isArray(saved?.tests) ? saved.tests.filter((t) => t && validDay(t.day) && validNum(t.total) && DIFF_ORDER.includes(t.diff)).slice(0, 30)
+      .map((t) => ({ day: t.day, diff: t.diff, total: t.total,
+        parts: Object.fromEntries(AREA_ORDER.map((area) => [area, validNum(t.parts?.[area]) ? t.parts[area] : 0])),
+        games: Object.fromEntries(AREA_ORDER.filter((area) => GAME[t.games?.[area]]?.area === area).map((area) => [area, t.games[area]])) })) : [],
     daily: saved?.daily && typeof saved.daily === 'object' ? Object.fromEntries(Object.entries(saved.daily).filter(([k, v]) => validDay(k) && validNum(v)).slice(-60)) : {}
   };
 }
 function persist() {
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ ...state, days: [...state.days] }));
+    localStorage.setItem(storageKey, JSON.stringify({ ...state, days: [...state.days], stamps: [...state.stamps] }));
   } catch {
     canSave = false;
   }
 }
 vibe.checked = state.vibe;
+sound.checked = state.sound;
+
+function readDraft(draft) {
+  if (!draft || !validDay(draft.day) || !Array.isArray(draft.ids) || draft.ids.length !== 3 ||
+      !draft.ids.every((id) => Object.hasOwn(GAME, id)) || !Array.isArray(draft.results) ||
+      draft.results.length < 1 || draft.results.length >= draft.ids.length) return null;
+  const fields = ['score', 'correct', 'wrong', 'bestCombo', 'maxL'];
+  if (!draft.results.every((r, i) => r?.id === draft.ids[i] && fields.every((key) => validNum(r[key])))) return null;
+  return { day: draft.day, ids: draft.ids, results: draft.results };
+}
 
 function dateKey(date) { return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`; }
 function shiftDate(date, offset) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12); }
@@ -1076,12 +1279,15 @@ function dailyGames(date = new Date()) {
 function testGames() {
   return AREA_ORDER.map((area) => pick(GAMES.filter((g) => g.area === area)).id);
 }
-const bestTest = (diff) => state.tests.filter((t) => t.diff === diff).reduce((m, t) => Math.max(m, t.total), 0);
+const bestTest = (diff) => state.testBest[diff] || 0;
+const dailyGoal = (day) => [75, 80, 85][Number(day.slice(-2)) % 3];
+const roundDuration = (kind, debug) => debug ? 15000 : kind === 'daily' ? DAILY_MS : ROUND_MS;
+const accuracy = (correct, wrong) => correct + wrong ? Math.round(correct / (correct + wrong) * 100) : 0;
 const homeTab = () => tab;
 
 function segHtml(current) {
   const i = DIFF_ORDER.indexOf(current);
-  return `<div class="seg" role="group" aria-label="Сложность" style="--i:${i}">${DIFF_ORDER.map((d) => `<button type="button" data-diff="${d}" aria-pressed="${d === current}">${DIFFS[d].name}<i aria-hidden="true">${[1, 2, 3].map((n) => `<b class="${n <= DIFFS[d].dots ? 'on' : ''}"></b>`).join('')}</i></button>`).join('')}</div>`;
+  return `<div class="seg" role="group" aria-label="Темп усложнения" style="--i:${i}">${DIFF_ORDER.map((d) => `<button type="button" data-diff="${d}" aria-pressed="${d === current}">${DIFFS[d].name}<i aria-hidden="true">${[1, 2, 3].map((n) => `<b class="${n <= DIFFS[d].dots ? 'on' : ''}"></b>`).join('')}</i></button>`).join('')}</div>`;
 }
 
 /* ---------- screens ---------- */
@@ -1117,33 +1323,31 @@ function renderToday() {
   const today = new Date();
   const key = dateKey(today);
   const completed = state.days.has(key);
+  const stamp = state.stamps.has(key);
   const streak = getStreak(today, state.days);
-  const ids = dailyGames(today);
-  const best = bestTest(state.diff);
+  const draft = state.draft?.day === key ? state.draft : null;
+  const ids = draft?.ids ?? dailyGames(today);
   main.innerHTML = `<section class="screen">
     <div class="lead"><h1 tabindex="-1">Сегодня</h1><p class="muted">${dateFormat.format(today)}</p></div>
-    <section class="card daily">
-      <div class="between"><span class="pill">${sparkIcon(13)}Задание дня</span>${completed ? `<span class="pill honey">${fmt(state.daily[key] || 0)} ${pts(state.daily[key] || 0)} ✓</span>` : '<span class="pill plain">3 × 60 сек</span>'}</div>
-      <div class="daily-games">${ids.map((id) => `<div class="gi area-${GAME[id].area}">${icon(id)}<span>${GAME[id].name}</span></div>`).join('')}</div>
-      <button class="btn ${completed ? 'btn-secondary' : 'btn-primary'}" data-action="daily">${completed ? 'Улучшить результат' : 'Начать'}</button>
+    <section class="card daily feature">
+      <div class="feature-head"><div><h2>Тренировка дня</h2><p>${completed ? 'День засчитан' : 'Три игры по 25 секунд'}</p></div>
+        <svg class="desk-art" viewBox="0 0 102 82" aria-hidden="true"><ellipse cx="55" cy="72" rx="39" ry="5" fill="#d5ddc2"/><path d="M23 27 66 17l16 48-47 8Z" fill="#d5b97f" transform="rotate(-8 52 45)"/><path d="m24 28 48-5 5 45-49 3z" fill="#fffdf3" stroke="#688974" stroke-width="1.5"/><path d="m29 34 41-4m-34 34 34-3" stroke="#d3ddc5" stroke-width="1.5"/><path d="M56 59c3-10 10-19 20-26m-14 17c-8-1-12-5-13-10 7-1 13 3 13 10zm5-7c1-8 5-13 12-15 1 7-3 13-12 15z" fill="#82ac77" stroke="#477856" stroke-linecap="round" stroke-width="1.3"/><circle cx="41" cy="47" r="7" fill="#f3cf83"/><path d="m37 47 3 3 5-6" fill="none" stroke="#6b552f" stroke-linecap="round" stroke-width="1.7"/><path d="M85 9v13m-7-6h14" stroke="#b37c38" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <ol class="daily-route">${ids.map((id, i) => `<li class="area-${GAME[id].area}"><span class="route-ic">${icon(id)}</span><span>${GAME[id].name}</span><small>${i < (draft?.results.length ?? 0) ? 'Пройдено' : AREAS[GAME[id].area].name}</small></li>`).join('')}</ol>
+      <p class="daily-goal">${sparkIcon(16)}${stamp ? 'Печать дня получена' : `Для печати нужно не меньше 6 верных ответов и ${dailyGoal(key)}% точности`}</p>
+      <button class="btn ${completed && !draft ? 'btn-secondary' : 'btn-primary'}" data-action="daily">${draft ? 'Продолжить тренировку' : completed ? 'Сыграть снова' : 'Начать тренировку'}</button>
     </section>
     <section class="card streak-card">
-      <div class="streak-top">
-        <span class="flame${streak ? '' : ' off'}">${sparkIcon(26)}</span>
-        <div class="task-text"><h2>${streak ? 'Твоя серия' : 'Серия ещё не началась'}</h2>
-        <small>${completed ? 'Сегодня засчитано, до завтра!' : streak ? 'Сыграй сегодня, чтобы не прервать' : 'Пройди задание дня, чтобы получить отметку'}</small></div>
-        ${streak ? `<span class="streak-num" aria-label="${streak} ${pluralDays(streak)} подряд">${streak}<small>${pluralDays(streak)}</small></span>` : ''}
-      </div>
+      <div class="streak-top"><span class="flame${streak ? '' : ' off'}">${sparkIcon(24)}</span><div class="task-text">
+        <h2>${streak ? `${streak} ${pluralDays(streak)} подряд` : 'Серия'}</h2><small>${completed ? 'Сегодня есть отметка' : 'Отметка за тренировку дня'}</small></div></div>
       ${week(today, state.days)}
     </section>
-    <button class="promo" data-action="goto-test"><span class="ic"><svg aria-hidden="true"><use href="#i-test"/></svg></span>
-      <span class="task-text"><h2>Тест мозга</h2><small>${best ? `Рекорд: ${fmt(best)} · ${DIFFS[state.diff].name.toLowerCase()}` : '5 игр подряд, очки складываются'}</small></span><span class="go" aria-hidden="true">›</span></button>
   </section>`;
 }
 
 function renderGames() {
   main.innerHTML = `<section class="screen">
-    <div class="lead"><h1 tabindex="-1">Игры</h1><p class="muted">60 секунд на игру. Верно — очки, ошибка — минус.</p></div>
+    <div class="lead"><h1 tabindex="-1">Игры</h1><p class="muted">60 секунд на игру. Каждый раунд начинается с простых задач.</p></div>
     ${segHtml(state.diff)}
     ${AREA_ORDER.map((area) => `<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${GAMES.filter((g) => g.area === area).map((g) => {
@@ -1158,17 +1362,17 @@ function renderTest() {
   const last = state.tests.find((t) => t.diff === state.diff);
   const maxPart = last ? Math.max(1, ...Object.values(last.parts)) : 1;
   main.innerHTML = `<section class="screen">
-    <div class="lead"><h1 tabindex="-1">Тест</h1><p class="muted">По одной игре из каждой области. Очки складываются в общий счёт.</p></div>
+    <div class="lead"><h1 tabindex="-1">Тест</h1><p class="muted">Пять игр по минуте. Один общий результат.</p></div>
     <section class="card stack">
       <div class="rules"><ul>
         <li><span class="b t">5</span>игр: память, внимание, логика, счёт, пространство</li>
-        <li><span class="b h">60 с</span>на каждую игру, без пауз между вопросами</li>
+        <li><span class="b h">60 с</span>на каждую игру</li>
         <li><span class="b g">+</span>за верный ответ, серия даёт ×2 и ×3</li>
         <li><span class="b r">−</span>за ошибку, и уровень немного снижается</li>
       </ul></div>
     </section>
     ${segHtml(state.diff)}
-    <section class="card between"><div class="task-text"><h2>Лучший результат</h2><small>${DIFFS[state.diff].name} уровень</small></div><span style="font-size:1.9rem;font-weight:900;letter-spacing:-.03em">${best ? fmt(best) : '—'}</span></section>
+    <section class="card between"><div class="task-text"><h2>Лучший результат</h2><small>Темп: ${DIFFS[state.diff].name.toLowerCase()}</small></div><span style="font-size:1.9rem;font-weight:900;letter-spacing:-.03em">${best ? fmt(best) : 'Нет'}</span></section>
     ${last ? `<section class="card stack"><h2>Последний тест</h2><div class="rows">${AREA_ORDER.map((area) => `<div class="brow area-${area}"><span class="ic">${icon(last.games?.[area] || GAMES.find((g) => g.area === area).id)}</span><span class="name">${AREAS[area].name}<span class="meter"><i style="width:${(last.parts[area] || 0) / maxPart * 100}%"></i></span></span><span class="num">${fmt(last.parts[area] || 0)}</span></div>`).join('')}</div></section>` : ''}
     <button class="btn btn-primary" data-action="test">Начать тест</button>
   </section>`;
@@ -1177,7 +1381,7 @@ function renderTest() {
 function renderProgress() {
   const plays = Object.values(state.plays).reduce((a, b) => a + b, 0);
   const streak = getStreak(new Date(), state.days);
-  const tests = [...state.tests].slice(0, 10).reverse();
+  const tests = state.tests.filter((t) => t.diff === state.diff).slice(0, 10).reverse();
   const maxT = Math.max(1, ...tests.map((t) => t.total));
   const lastIndex = tests.length - 1;
   const bestIndex = tests.reduce((b, t, i) => t.total >= tests[b].total ? i : b, 0);
@@ -1187,23 +1391,28 @@ function renderProgress() {
     <div class="lead"><h1 tabindex="-1">Прогресс</h1><p class="muted">Рекорды и история тестов</p></div>
     <div class="tiles">
       <div class="tile-stat"><b>${plays}</b><small class="muted">${plural(plays, 'игра', 'игры', 'игр')}</small></div>
-      <div class="tile-stat"><b>${state.tests.length}</b><small class="muted">${plural(state.tests.length, 'тест', 'теста', 'тестов')}</small></div>
+      <div class="tile-stat"><b>${state.testCount}</b><small class="muted">${plural(state.testCount, 'тест', 'теста', 'тестов')}</small></div>
       <div class="tile-stat"><b style="color:var(--honey-ink)">${streak}</b><small class="muted">${pluralDays(streak)} подряд</small></div>
     </div>
+    <section class="card stamp-book"><div><h2>Печати дня</h2><small class="muted">За точность в ежедневных тренировках</small></div><b>${state.stamps.size}</b></section>
+    ${segHtml(state.diff)}
     <section class="card stack"><h2>Последние тесты</h2>
       ${tests.length ? `<div class="chart" role="img" aria-label="Результаты тестов: ${tests.map((t) => t.total).join(', ')}">${tests.map((t, i) => `<div class="bar${i === lastIndex ? ' last' : ''}${i === bestIndex ? ' best' : ''}" title="${t.day}: ${t.total}"><span class="val">${t.total >= 1000 ? (t.total / 1000).toFixed(1) + 'к' : t.total}</span><span class="fill" style="height:${Math.max(6, t.total / maxT * 100)}px"></span></div>`).join('')}</div>
-      <div class="chart-legend"><span>Последний</span><span class="b">Лучший</span></div>` : `<div class="empty"><p class="muted">Пройди тест — здесь появится график.</p></div>`}
+      <div class="chart-legend"><span>Последний</span><span class="b">Лучший</span></div>` : `<div class="empty"><p class="muted">Тестов пока нет.</p></div>`}
     </section>
     <p class="section-label">Рекорды по играм</p>
-    ${segHtml(state.diff)}
-    <section class="card"><div class="rows">${GAMES.map((g, i) => `<div class="brow area-${g.area}"><span class="ic">${icon(g.id)}</span><span class="name">${g.name}<span class="meter"><i style="width:${allBest[i] / maxBest * 100}%"></i></span></span><span class="num">${allBest[i] ? fmt(allBest[i]) : '—'}</span></div>`).join('')}</div></section>
+    <section class="card"><div class="rows">${GAMES.map((g, i) => `<div class="brow area-${g.area}"><span class="ic">${icon(g.id)}</span><span class="name">${g.name}<span class="meter"><i style="width:${allBest[i] / maxBest * 100}%"></i></span></span><span class="num">${allBest[i] ? fmt(allBest[i]) : 'Нет'}</span></div>`).join('')}</div></section>
     ${state.best ? `<p class="muted" style="text-align:center;font-size:.8rem">Рекорд старой игры «Запомни узор» (v0.2): ${state.best} / 12</p>` : ''}
   </section>`;
 }
 
 /* ---------- flows: single game, daily, test ---------- */
 function startFlow(kind, ids, diff) {
-  flow = { kind, ids, i: 0, diff, results: [] };
+  const day = dateKey(new Date());
+  const debug = app.debug && shortRounds.checked;
+  const draft = kind === 'daily' && !debug && state.draft?.day === day ? state.draft : null;
+  flow = { kind, ids: draft?.ids ?? ids, i: draft?.results.length ?? 0, diff,
+    results: draft ? [...draft.results] : [], debug, day };
   show('intro');
 }
 function quitFlow() {
@@ -1230,13 +1439,8 @@ function renderIntro() {
       <h1 tabindex="-1">${g.name}</h1>
       <p class="muted">${g.how}</p>
     </section>
-    <section class="card rules"><ul>
-      <li><span class="b h">${shortRounds.checked ? 15 : 60} с</span>набери как можно больше очков</li>
-      <li><span class="b g">+10</span>за верный ответ, больше на высоком уровне</li>
-      <li><span class="b t">×2 ×3</span>серия из 4 и 8 верных подряд</li>
-      <li><span class="b r">−5</span>за ошибку, серия сбрасывается</li>
-    </ul></section>
-    ${flow.kind === 'single' ? segHtml(flow.diff) : `<p class="muted" style="text-align:center;font-size:.85rem">Сложность: ${DIFFS[flow.diff].name.toLowerCase()}</p>`}
+    ${flow.kind === 'single' ? segHtml(flow.diff) : ''}
+    <p class="muted" style="text-align:center;font-size:.85rem">${roundDuration(flow.kind, flow.debug) / 1000} с${flow.debug ? ' в отладке' : ' на игру'}</p>
     ${flow.kind === 'single' && best ? `<p class="muted" style="text-align:center;font-weight:800">Рекорд: ${fmt(best)}</p>` : ''}
     <button class="btn btn-area" data-action="begin"><svg aria-hidden="true"><use href="#i-play"/></svg>${flow.i > 0 ? 'Дальше' : 'Начать'}</button>
   </section>`;
@@ -1245,8 +1449,12 @@ function renderIntro() {
 /* ---------- the 60-second run ---------- */
 function beginRun() {
   const g = GAME[flow.ids[flow.i]];
-  const total = shortRounds.checked ? 15000 : ROUND_MS;
-  run = { def: g, diff: flow.diff, L: DIFFS[flow.diff].start, maxL: DIFFS[flow.diff].start, score: 0, correct: 0, wrong: 0, combo: 0, bestCombo: 0, total, left: total, phase: 'count', started: false, q: null, tick: 0, qTimers: [], uiTimers: [] };
+  unlockSound();
+  const total = roundDuration(flow.kind, flow.debug);
+  const seed = Number(flow.day.replaceAll('-', '')) * 59 + flow.i * 757;
+  run = { def: g, diff: flow.diff, L: 0, maxL: 0, score: 0, correct: 0, wrong: 0, combo: 0,
+    bestCombo: 0, total, left: total, phase: 'count', started: false, q: null, tick: 0, qTimer: null,
+    uiTimers: [], random: flow.kind === 'daily' ? seeded(seed) : Math.random };
   show('run');
   countdown();
 }
@@ -1259,9 +1467,10 @@ function renderRun() {
       <div class="timebar" id="tbar" role="progressbar" aria-label="Время" aria-valuemin="0" aria-valuemax="${run.total / 1000}"><i id="tb"></i></div>
       <span class="time" id="tt">${Math.ceil(run.left / 1000)}</span>
     </div>
-    <div class="run-hud"><span class="score" id="sc" aria-live="polite">${sparkIcon(18)}<span id="scn">${fmt(run.score)}</span></span><span class="combo" id="cb" hidden></span><span class="lvl" id="lv">${g.name} · ур. ${run.L + 1}</span></div>
+    <div class="run-hud"><span class="score" id="sc" aria-live="polite">${sparkIcon(18)}<span id="scn">${fmt(run.score)}</span></span><span class="combo" id="cb" hidden></span><span class="hud-level" id="lv">Уровень ${run.L + 1}/${MAX_LEVEL + 1}</span></div>
     <h1 class="prompt" id="prompt" tabindex="-1">&nbsp;</h1>
     <div class="stage" id="stage"></div>
+    <p class="run-feedback" id="feedback" aria-live="polite"></p>
     <div class="floats" id="fl" aria-hidden="true"></div>
   </section>
   <div class="run-over area-${g.area}" id="ov" hidden></div>`;
@@ -1278,10 +1487,11 @@ function overlay(html) {
 function countdown() {
   run.phase = 'count';
   clearTimers(run.uiTimers);
-  const steps = ['3', '2', '1', 'Старт!'];
+  const steps = flow.kind === 'daily' ? ['2', '1', 'Старт'] : ['3', '2', '1', 'Старт'];
   steps.forEach((s, i) => uiLater(i * 600, () => {
-    overlay(`<span class="count${i === 3 ? ' go' : ''}">${s}</span>`);
-    haptic(i === 3 ? 'confirm' : 'tick');
+    overlay(`<span class="count${i === steps.length - 1 ? ' go' : ''}">${s}</span>`);
+    haptic(i === steps.length - 1 ? 'confirm' : 'tick');
+    if (i === steps.length - 1) tone('start');
   }));
   uiLater(steps.length * 600 - 200, () => {
     overlay('');
@@ -1319,15 +1529,31 @@ function drawClock() {
   }
   tt.classList.toggle('low', low);
 }
+function cancelQuestionTimer() {
+  if (run.qTimer) clearTimeout(run.qTimer.id);
+  run.qTimer = null;
+}
 function laterQ(ms, fn) {
-  const q = run.q;
-  run.qTimers.push(setTimeout(() => { if (run && run.q === q && run.phase === 'play') fn(); }, ms));
+  cancelQuestionTimer();
+  const active = run, q = run.q;
+  const timer = { deadline: performance.now() + ms, fn, id: 0 };
+  run.qTimer = timer;
+  timer.id = setTimeout(() => {
+    if (run !== active || run.q !== q || run.qTimer !== timer || run.phase !== 'play') return;
+    run.qTimer = null;
+    fn();
+  }, ms);
 }
 function nextQuestion() {
-  clearTimers(run.qTimers);
-  R = Math.random;
-  run.q = run.def.make(run.L);
+  cancelQuestionTimer();
+  R = run.random;
+  try { run.q = run.def.make(Math.floor(run.L / 2), run.L); }
+  finally { R = Math.random; }
   drawStage();
+  const stage = $('#stage');
+  stage.classList.remove('swap');
+  void stage.offsetWidth;
+  stage.classList.add('swap');
   run.def.start?.(run.q, laterQ, drawStage);
 }
 function drawStage() {
@@ -1337,9 +1563,11 @@ function drawStage() {
 }
 function onPick(el) {
   if (!run || run.phase !== 'play' || !run.q || run.q.done) return;
+  tick();
+  if (run.phase !== 'play') return;
   const res = run.def.pick(run.q, el.dataset.a, el);
   if (!res) return;
-  if (res === 'part') { drawStage(); return; }
+  if (res === 'part') { drawStage(); tone('hit'); return; }
   const ok = res === 'ok';
   run.q.done = { ok, a: el.dataset.a };
   award(ok);
@@ -1356,8 +1584,11 @@ function award(ok) {
     const mult = run.combo >= 8 ? 3 : run.combo >= 4 ? 2 : 1;
     delta = (10 + 2 * L) * mult;
     run.score += delta;
-    if (run.combo % 2 === 0) run.L = Math.min(MAX_LEVEL, run.L + 1);
+    const every = DIFFS[run.diff].every;
+    const boost = (run.diff === 'hard' || flow.kind === 'daily') && run.combo % 3 === 0 ? 1 : 0;
+    if (run.combo % every === 0) run.L = Math.min(MAX_LEVEL, run.L + 1 + boost);
     haptic('confirm');
+    tone(run.L > L && run.L % 4 === 0 ? 'level' : 'hit');
   } else {
     run.wrong++;
     run.combo = 0;
@@ -1365,6 +1596,7 @@ function award(ok) {
     run.score = Math.max(0, run.score + delta);
     run.L = Math.max(0, run.L - 1);
     haptic('reject');
+    tone('miss');
   }
   run.maxL = Math.max(run.maxL, run.L);
   const sc = $('#sc');
@@ -1377,7 +1609,18 @@ function award(ok) {
   const mult = run.combo >= 8 ? 3 : run.combo >= 4 ? 2 : 1;
   cb.hidden = mult < 2;
   if (mult >= 2 && cb.textContent !== `×${mult}`) { cb.textContent = `×${mult}`; cb.style.animation = 'none'; void cb.offsetWidth; cb.style.animation = ''; }
-  $('#lv').textContent = `${run.def.name} · ур. ${run.L + 1}`;
+  const indicator = $('#lv');
+  indicator.textContent = `Уровень ${run.L + 1}/${MAX_LEVEL + 1}`;
+  if (run.L > L) {
+    indicator.classList.remove('up');
+    void indicator.offsetWidth;
+    indicator.classList.add('up');
+  }
+  const feedback = $('#feedback');
+  feedback.dataset.tone = ok ? 'good' : 'bad';
+  feedback.textContent = !ok ? 'Ошибка' : run.combo === 4 || run.combo === 8 ? `Серия ×${mult}` :
+    run.L > L ? `Уровень ${run.L + 1}` : 'Верно';
+  if (ok && (run.combo === 4 || run.combo === 8)) flecks($('#fl'), 8);
   const f = document.createElement('span');
   f.className = `float${ok ? '' : ' neg'}`;
   f.textContent = ok ? `+${delta}` : `−${-delta}`;
@@ -1386,10 +1629,14 @@ function award(ok) {
 }
 function pauseRun() {
   if (!run || (run.phase !== 'play' && run.phase !== 'count')) return;
-  if (run.phase === 'play') tick();
+  if (run.phase === 'play') {
+    tick();
+    if (run.phase !== 'play') return;
+  }
+  run.pausedQuestion = run.qTimer && { left: Math.max(0, run.qTimer.deadline - performance.now()), fn: run.qTimer.fn };
   run.phase = 'pause';
   clearInterval(run.tick);
-  clearTimers(run.qTimers);
+  cancelQuestionTimer();
   clearTimers(run.uiTimers);
   overlay(`<div class="pause-box"><h1 tabindex="-1">Пауза</h1><p class="muted">${run.def.name} · ${fmt(run.score)} ${pts(run.score)} · осталось ${Math.ceil(run.left / 1000)} с</p>
     <button class="btn btn-area" data-action="resume"><svg aria-hidden="true"><use href="#i-play"/></svg>Продолжить</button>
@@ -1403,12 +1650,16 @@ function resumeRun() {
   if (!run.started) { countdown(); return; }
   run.phase = 'play';
   startClock();
-  nextQuestion();
+  if (run.pausedQuestion) {
+    const { left, fn } = run.pausedQuestion;
+    laterQ(left, fn);
+    run.pausedQuestion = null;
+  }
 }
 function stopRun() {
   if (!run) return;
   clearInterval(run.tick);
-  clearTimers(run.qTimers);
+  cancelQuestionTimer();
   clearTimers(run.uiTimers);
   run = null;
 }
@@ -1417,9 +1668,9 @@ function endRun() {
   run.left = 0;
   drawClock();
   clearInterval(run.tick);
-  clearTimers(run.qTimers);
+  cancelQuestionTimer();
   haptic('confirm');
-  overlay(`<div class="timeup"><span class="medal area">${icon('flash').replace('g-flash', 'i-clock')}</span><h1>Время!</h1><p class="muted" style="font-weight:800">${fmt(run.score)} ${pts(run.score)}</p></div>`);
+  overlay(`<div class="timeup"><span class="medal area">${icon('flash').replace('g-flash', 'i-clock')}</span><h1>Время вышло</h1><p class="muted" style="font-weight:800">${fmt(run.score)} ${pts(run.score)}</p></div>`);
   uiLater(1100, finishRun);
 }
 function finishRun() {
@@ -1427,9 +1678,14 @@ function finishRun() {
   const prevBest = state.scores[r.id][r.diff] || 0;
   r.record = r.score > prevBest && r.score > 0;
   r.prevBest = prevBest;
-  if (r.score > prevBest) state.scores[r.id][r.diff] = r.score;
-  state.plays[r.id] = (state.plays[r.id] || 0) + 1;
-  persist();
+  if (!flow.debug) {
+    if (r.record) state.scores[r.id][r.diff] = r.score;
+    state.plays[r.id]++;
+    persist();
+  } else {
+    r.record = false;
+  }
+  r.debug = flow.debug;
   stopRun();
   flow.results.push(r);
   if (flow.kind === 'single') {
@@ -1438,6 +1694,10 @@ function finishRun() {
     return;
   }
   if (flow.i < flow.ids.length - 1) {
+    if (flow.kind === 'daily' && !flow.debug) {
+      state.draft = readDraft({ day: flow.day, ids: flow.ids, results: flow.results });
+      persist();
+    }
     flow.i++;
     show('intro');
     return;
@@ -1446,26 +1706,53 @@ function finishRun() {
 }
 function finishFlow() {
   const today = new Date();
-  const day = dateKey(today);
+  const day = flow.kind === 'daily' ? flow.day : dateKey(today);
   const total = flow.results.reduce((s, r) => s + r.score, 0);
-  let record = false, newDay = false;
-  if (flow.kind === 'test') {
-    const prev = bestTest(flow.diff);
-    record = total > prev && total > 0;
+  const correct = flow.results.reduce((s, r) => s + (r.correct || 0), 0);
+  const wrong = flow.results.reduce((s, r) => s + (r.wrong || 0), 0);
+  const precision = accuracy(correct, wrong);
+  let record = false, newDay = false, earned = false;
+  if (!flow.debug && flow.kind === 'test') {
+    record = total > bestTest(flow.diff);
+    if (record) state.testBest[flow.diff] = total;
     const parts = {}, games = {};
     flow.results.forEach((r) => { parts[r.area] = r.score; games[r.area] = r.id; });
     state.tests = [{ day, diff: flow.diff, total, parts, games }, ...state.tests].slice(0, 30);
-  } else {
+    state.testCount++;
+  } else if (!flow.debug) {
     record = total > (state.daily[day] || 0) && state.days.has(day);
     newDay = !state.days.has(day);
     state.days.add(day);
     state.daily[day] = Math.max(state.daily[day] || 0, total);
+    state.daily = Object.fromEntries(Object.entries(state.daily).sort(([a], [b]) => a.localeCompare(b)).slice(-60));
+    earned = correct >= 6 && precision >= dailyGoal(day) && !state.stamps.has(day);
+    if (earned) state.stamps.add(day);
+    if (state.draft?.day === day) state.draft = null;
+    if (day === dateKey(today)) android?.finishDaily?.();
   }
-  persist();
-  lastFinal = { kind: flow.kind, diff: flow.diff, total, record, newDay, results: flow.results, ids: flow.ids, day: today };
+  if (!flow.debug) persist();
+  const [year, month, date] = day.split('-').map(Number);
+  lastFinal = { kind: flow.kind, diff: flow.diff, total, record, newDay, earned, precision, debug: flow.debug,
+    results: flow.results, ids: flow.ids, day: new Date(year, month - 1, date, 12) };
   flow = null;
   haptic('confirm');
+  if (earned || newDay) tone('stamp');
   show(newDay ? 'streak' : 'final');
+  if (earned || newDay || record) flecks(main.querySelector('.overlay'), 12);
+}
+
+function flecks(host, count) {
+  if (!host || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < count; i++) {
+    const fleck = document.createElement('i');
+    fleck.className = 'effect-fleck';
+    fleck.style.setProperty('--x', `${Math.cos(i * 2.4) * (37 + i * 7)}px`);
+    fleck.style.setProperty('--y', `${Math.sin(i * 2.4) * (27 + i * 5) - 25}px`);
+    fleck.style.setProperty('--angle', `${i * 53}deg`);
+    fleck.style.setProperty('--fleck', ['#687d4d', '#edb252', '#df916d'][i % 3]);
+    host.append(fleck);
+    setTimeout(() => fleck.remove(), 750);
+  }
 }
 
 function statsHtml(r) {
@@ -1478,8 +1765,8 @@ function renderResult() {
   main.innerHTML = `<section class="screen overlay area-${g.area}">
     <div class="medal ${r.record ? '' : 'area'}" aria-hidden="true">${r.record ? sparkIcon(54) : icon(g.id)}</div>
     <p class="big-score">${fmt(r.score)}<small>${pts(r.score)} · ${g.name}</small></p>
-    <h1 tabindex="-1" style="font-size:1.3rem">${r.record ? 'Новый рекорд!' : r.prevBest ? `Рекорд: ${fmt(r.prevBest)}` : 'Хорошее начало'}</h1>
-    <span class="pill area">${DIFFS[r.diff].name} · лучшая серия ${r.bestCombo} · ур. ${r.maxL + 1}</span>
+    <h1 tabindex="-1" style="font-size:1.3rem">${r.debug ? 'Отладочный раунд' : r.record ? 'Новый рекорд' : r.prevBest ? `Рекорд ${fmt(r.prevBest)}` : 'Результат'}</h1>
+    <span class="pill area">Достигнут уровень ${r.maxL + 1} из ${MAX_LEVEL + 1}</span>
     ${statsHtml(r)}
     <div class="actions stack">
       <button class="btn btn-area" data-action="again">Ещё раз</button>
@@ -1494,7 +1781,8 @@ function renderFinal() {
   main.innerHTML = `<section class="screen overlay">
     <div class="medal${f.record ? '' : ' green'}" aria-hidden="true">${sparkIcon(54)}</div>
     <p class="big-score">${fmt(f.total)}<small>${pts(f.total)} · ${f.kind === 'test' ? `тест, ${DIFFS[f.diff].name.toLowerCase()}` : 'задание дня'}</small></p>
-    <h1 tabindex="-1" style="font-size:1.3rem">${f.record ? 'Новый рекорд!' : f.kind === 'test' ? `Рекорд: ${fmt(best)}` : 'День засчитан'}</h1>
+    <h1 tabindex="-1" style="font-size:1.3rem">${f.debug ? 'Отладочный результат' : f.earned ? 'Печать дня получена' : f.record ? 'Новый рекорд' : f.kind === 'test' ? `Рекорд ${fmt(best)}` : 'Тренировка пройдена'}</h1>
+    <p class="muted">Точность ${f.precision}%</p>
     <section class="card" style="width:100%"><div class="rows">${f.results.map((r) => `<div class="brow area-${r.area}" style="text-align:left"><span class="ic">${icon(r.id)}</span><span class="name">${GAME[r.id].name}<span class="meter"><i style="width:${r.score / max * 100}%"></i></span></span><span class="num">${fmt(r.score)}</span></div>`).join('')}</div></section>
     <div class="actions stack">
       ${f.kind === 'test' ? '<button class="btn btn-primary" data-action="test">Пройти ещё раз</button>' : '<button class="btn btn-primary" data-action="to-games">Свободная игра</button>'}
@@ -1511,7 +1799,7 @@ function renderStreak() {
     <div class="medal" aria-hidden="true">${sparkIcon(54)}</div>
     <p class="streak-count" aria-hidden="true">${streak}</p>
     <h1 tabindex="-1" aria-label="${streak} ${pluralDays(streak)} подряд">${pluralDays(streak)} подряд</h1>
-    <p class="muted">${sample ? 'Предпросмотр серии' : 'Сегодняшний день засчитан. Возвращайся завтра!'}</p>
+    <p class="muted">${sample ? 'Предпросмотр серии' : lastFinal.earned ? 'Печать дня получена.' : 'Тренировка засчитана.'}</p>
     <div class="card full-week">${week(today, days)}</div>
     <div class="actions"><button class="btn btn-primary" data-action="continue">Продолжить</button></div>
   </section>`;
@@ -1559,13 +1847,16 @@ document.querySelector('.app').addEventListener('click', (event) => {
   }
 });
 
+window.pauseIfPlaying = () => {
+  if (run?.phase === 'play' || run?.phase === 'count') pauseRun();
+};
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && run && (run.phase === 'play' || run.phase === 'count')) pauseRun();
+  if (document.hidden) window.pauseIfPlaying();
 });
 window.addEventListener('focus', () => { if (!nav.hidden) render(); });
 
 // In a plain browser (no Android bridge) show the settings sheet in preview mode.
-if (!android) window.configureApp({ version: 'v0.3.0 Preview', debug: true, updates: false, available: false });
+if (!android) window.configureApp({ version: 'v0.4.0 Preview', debug: true, updates: false, available: false });
 render();
 syncBack();
 </script>

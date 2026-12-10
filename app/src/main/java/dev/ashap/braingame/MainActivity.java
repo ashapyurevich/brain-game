@@ -1,6 +1,8 @@
 package dev.ashap.braingame;
 
+import android.Manifest;
 import android.animation.ValueAnimator;
+import android.content.pm.PackageManager;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -30,6 +32,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 
 public final class MainActivity extends Activity {
+    private static final int NOTIFICATION_REQUEST = 40;
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     /** Page background (#F7F2E6) and the same colour under the settings sheet scrim. */
     private static final int PAPER = Color.rgb(247, 242, 230);
@@ -93,6 +96,7 @@ public final class MainActivity extends Activity {
                 homeLoaded = true;
                 updatePage();
                 distribution.pushState();
+                pushReminder();
             }
         });
 
@@ -181,6 +185,44 @@ public final class MainActivity extends Activity {
             onPage(() -> distribution.setRepository(repository == null ? "" : repository.trim()));
         }
 
+        @JavascriptInterface
+        public void setReminderEnabled(boolean enabled, boolean completed) {
+            onPage(() -> {
+                DailyReminder.syncCompletion(MainActivity.this, completed);
+                if (enabled && Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    if (getPreferences(MODE_PRIVATE).getBoolean("asked_reminder", false)
+                            && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                        DailyReminder.enable(MainActivity.this, true);
+                        openNotificationSettings();
+                    } else {
+                        getPreferences(MODE_PRIVATE).edit().putBoolean("asked_reminder", true).apply();
+                        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_REQUEST);
+                    }
+                } else if (enabled && !DailyReminder.allowed(MainActivity.this)) {
+                    DailyReminder.enable(MainActivity.this, true);
+                    openNotificationSettings();
+                } else {
+                    DailyReminder.enable(MainActivity.this, enabled);
+                }
+                pushReminder();
+            });
+        }
+
+        @JavascriptInterface
+        public void setReminderTime(int minute) {
+            onPage(() -> {
+                if (minute < 0 || minute >= 1440) return;
+                DailyReminder.time(MainActivity.this, minute);
+                pushReminder();
+            });
+        }
+
+        @JavascriptInterface
+        public void finishDaily() {
+            onPage(() -> DailyReminder.complete(MainActivity.this));
+        }
+
         private void onPage(Runnable action) {
             runOnUiThread(() -> {
                 if (!isFinishing() && !isDestroyed() && HOME.equals(webView.getUrl())) action.run();
@@ -253,6 +295,34 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         distribution.onResume();
+        pushReminder();
+    }
+
+    @Override
+    protected void onPause() {
+        if (homeLoaded) webView.evaluateJavascript("window.pauseIfPlaying && window.pauseIfPlaying()", null);
+        super.onPause();
+    }
+
+    private void openNotificationSettings() {
+        startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName()));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        if (code != NOTIFICATION_REQUEST) return;
+        DailyReminder.enable(this, results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
+        pushReminder();
+    }
+
+    private void pushReminder() {
+        if (!homeLoaded) return;
+        boolean active = DailyReminder.settings(this).getBoolean("active", false);
+        webView.evaluateJavascript("window.updateReminder && window.updateReminder("
+                + active + "," + DailyReminder.allowed(this) + ","
+                + JSONObject.quote(DailyReminder.timeText(this)) + ")", null);
     }
 
     @Override
