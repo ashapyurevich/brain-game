@@ -34,9 +34,9 @@ import java.io.IOException;
 public final class MainActivity extends Activity {
     private static final int NOTIFICATION_REQUEST = 40;
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
-    /** Page background (#F7F2E6) and the same colour under the settings sheet scrim. */
-    private static final int PAPER = Color.rgb(247, 242, 230);
-    private static final int PAPER_DIMMED = Color.rgb(196, 192, 181);
+    /** Page background (#FFF7E9) and the same colour under the settings sheet scrim. */
+    private static final int PAPER = Color.rgb(255, 247, 233);
+    private static final int PAPER_DIMMED = Color.rgb(202, 196, 183);
 
     private FrameLayout root;
     private WebView webView;
@@ -216,6 +216,25 @@ public final class MainActivity extends Activity {
                 DailyReminder.time(MainActivity.this, minute);
                 pushReminder();
             });
+        }
+
+        @JavascriptInterface
+        public void shareRoute(String code) {
+            if (code == null || !code.matches("v1[345][0-9a-o][udlr]{2,11}[0-9a-o]")) return;
+            onPage(() -> {
+                Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, "Найдёшь финиш с первого раза?\nhttps://ashap-route.inform76.chatgpt.site/#" + code);
+                try {
+                    startActivity(Intent.createChooser(share, "Вызвать друга"));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void dailyRemaining(String day, int remaining) {
+            onPage(() -> DailyReminder.progress(MainActivity.this, day, remaining));
         }
 
         @JavascriptInterface

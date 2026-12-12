@@ -45,6 +45,20 @@ public final class DailyReminder extends BroadcastReceiver {
         schedule(context);
     }
 
+    static void progress(Context context, String day, int remaining) {
+        if (remaining < 1 || remaining > 2 || !LocalDate.now().toString().equals(day)) return;
+        settings(context).edit().putString("draftDay", day).putInt("remaining", remaining).apply();
+    }
+
+    static String message(SharedPreferences prefs, String today) {
+        if (today.equals(prefs.getString("draftDay", ""))) {
+            int remaining = prefs.getInt("remaining", 0);
+            if (remaining == 1) return "Остался один раунд. Ещё 25 секунд игры.";
+            if (remaining == 2) return "Первый раунд позади. До финиша ещё два.";
+        }
+        return "Три игры по 25 секунд. Начнём?";
+    }
+
     static void complete(Context context) {
         settings(context).edit().putString("completed", LocalDate.now().toString()).apply();
         context.getSystemService(NotificationManager.class).cancel(NOTICE);
@@ -90,7 +104,7 @@ public final class DailyReminder extends BroadcastReceiver {
         manager.notify(NOTICE, new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_reminder)
                 .setContentTitle("Тренировка дня")
-                .setContentText("Сегодня ждут три новые задачи.")
+                .setContentText(message(prefs, today))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build());
