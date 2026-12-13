@@ -80,7 +80,7 @@ vm.runInContext(`
   assert.equal(run.phase, 'over');
   stopRun();
 
-  assert.equal(bestTest('medium'), 999);
+  assert.equal(state.archive6.testBest.medium,999);assert.equal(bestTest('medium'),0);
   assert(state.days.has('2026-01-01'));
   for (let i = 0; i < 30; i++) {
     flow = {kind:'test', diff:'medium', day: dateKey(new Date()), ids:[],
@@ -89,8 +89,8 @@ vm.runInContext(`
   }
   assert.equal(state.tests.length, 30);
   assert.equal(state.testCount, 31);
-  assert.equal(bestTest('medium'), 999);
-  assert.equal(loadProgress().testBest.medium, 999);
+  assert.equal(bestTest('medium'), 10);
+  assert.equal(loadProgress().testBest.medium, 10);
 
   shortRounds.checked = true;
   const ids = ['flash','match','balance'];
@@ -193,7 +193,7 @@ vm.runInContext(`
   assert.equal(view,'result');
   assert.equal(state.log[day].retries,1);
   assert.equal(state.log[day].sets,1);
-  assert.equal(recordOf('retry','match','medium').best,10);
+  assert.equal(recordOf('retry','match','medium').best,43);
   assert.equal(recordOf('daily','match','medium').best,0);
   window.handleBack();
   assert.equal(view,'final');
@@ -205,7 +205,7 @@ vm.runInContext(`
   finishRun();
   assert.equal(lastSingle.prevBest,0);
   assert.equal(lastSingle.solved,1);
-  assert.equal(recordOf('single','flash','medium').best,10);
+  assert.equal(recordOf('single','flash','medium').best,54);
   state = loadProgress();
   assert.equal(recordOf('daily','flash','medium').best,bestDaily);
   startFlow('daily',ids,'medium');
@@ -246,7 +246,7 @@ vm.runInContext(`
   persist();
   state=loadProgress();
   assert.equal(state.scores.flash.medium,9999);
-  assert.equal(recordOf('single','flash','medium').best,10);
+  assert.equal(recordOf('single','flash','medium').best,54);
   assert.equal(state.log[day].duels,1);
   assert.equal(challengeOf({id:'path',challenge:{n:3,start:0,pick:1,moves:['u','l']}}),null);
   startFlow('single',['path'],'medium');
@@ -472,13 +472,12 @@ vm.runInContext(`
       const tap=i=>onPick({dataset:{a:String(i)}});
       const good=[...q.cells][0],bad=[0,1,2].find(i=>!q.cells.has(i));
       tap(good);
-      assert.equal(q.found.size,0);
-      revealFlash();revealFlash();
+      assert.equal(q.found.size,1);
       assert.equal(q.show,false);
       assert.equal(run.qTimer,null);
-      setTestTime(11500);tap(bad);tap(bad);
+      setTestTime(11500);tap(good);tap(good);
       assert.equal(run.q,q);assert.equal(q.found.size,1);assert.equal(run.wrong,0);
-      setTestTime(12000);tap(good);
+      setTestTime(12000);tap(bad);
       assert.equal(q.done.ok,false);assert.equal(run.wrong,1);
       setTestTime(13200);tick();assert.equal(run.left,59000);
       completeTimer();assert.notEqual(run.q,q);
@@ -691,7 +690,7 @@ vm.runInContext(`
 vm.runInContext(`
 {
   assert.equal(roadGames.length,100);
-  for(const g of GAMES)assert.equal(roadGames.filter(id=>id===g.id).length,g.since==="0.6.2"?0:4);
+  for(const g of GAMES)assert.equal(originalRoad.filter(id=>id===g.id).length,g.since==="0.6.2"?0:4);
   state.road=readRoad(null);
   const old=JSON.stringify([state.mail,state.voyage,state.garden,state.records]);
   const seeds=new Set();
@@ -1076,3 +1075,132 @@ vm.runInContext(`
   console.log('Shop: store price, cancel, pending, purchase once, reload, refund, restore and early players passed');
 }
 `, context);
+
+vm.runInContext(`
+{
+  assert.deepEqual(Object.keys(boardSeconds).sort(),GAMES.map(g=>g.id).sort());
+  assert.equal(roundPoints(0,0,0),0);
+  for(const g of GAMES){
+    const sec=boardSeconds[g.id];
+    assert(sec>0);
+    assert.equal(roundPoints(sec*(60/sec),12,0),800);
+    assert.equal(roundPoints(sec*(60/sec),12,3),640);
+    assert.equal(roundPoints(200,20,0),1000);
+  }
+  assert.equal(experience([true,true,true,true,true]),70);
+  assert.equal(experience([true,true,false,true,true]),40);
+  assert.deepEqual([8,10,11,13,14,15].map(chestTier),[0,0,1,1,2,2]);
+  state.road=readRoad(null);
+  state.log={};
+  const day=dateKey(new Date());
+  for(let k=0;k<100;k++){
+    const pack=newPack(k),count=stageCount(k);
+    assert.equal(pack.seeds.length,count);
+    state.road.packs[k]=pack;
+    const t={road:true,k,id:pack.id,pack,answers:[]};
+    for(let i=0;i<count;i++){
+      roadSave(t,false);
+      const restored=readRoad(JSON.parse(JSON.stringify(state.road)));
+      const copy={...restored.draft,pack:restored.packs[k],road:true,id:t.id};
+      assert.deepEqual(tripBoard(t),tripBoard(copy));
+      t.answers.push(i<clearGoal(count)-1);
+    }
+    const before=state.log[day]?.road||0;
+    roadSave(t,true);
+    assert.equal(state.log[day].road,before);
+    assert.equal(state.road.best.length,k);
+    assert.equal(pathErrors(t).length,count-clearGoal(count)+1);
+    t.answers[clearGoal(count)-1]=true;
+    roadSave(t,true);
+    assert.equal(state.log[day].road,before+1);
+    assert.equal(state.road.best.length,k+1);
+    const retry=newPack(k);
+    assert.notDeepEqual(retry.seeds,pack.seeds);
+  }
+  const old=newPack(1,true);
+  assert.equal(old.id,'shade');
+  assert.equal(old.seeds.length,5);
+  assert.equal(old.seeds[3],roadSeed(1,3));
+  assert.equal(roadPack({id:'flash',seeds:[1,2,3,4,-1]},0),null);
+  assert.equal(playerName('<b>ashap</b>'),'bashapb');
+  console.log('0.7 · scores, combo XP, chest tiers, 100 live packs, resume, replay, mission thresholds and classic boards passed');
+}
+`,context);
+
+vm.runInContext(`
+{
+  state.road=readRoad(null);
+  state.log={};state.oldMissionDay=null;
+  const day=dateKey(new Date());
+  let puzzles=0,checks=0;
+  const played=new Set(),lengths=new Set();
+  for(let k=0;k<100;k++){
+    const pack=newPack(k),count=taskCount({road:true,pack});
+    lengths.add(count);
+    if(k%5===4){
+      assert.deepEqual(new Set(pack.ids.map(id=>GAME[id].area)),new Set(AREA_ORDER));
+      assert.equal(count,5);checks++;
+    }else assert.equal(new Set(pack.ids).size,1);
+    state.road.packs[k]=pack;
+    const t={road:true,k,id:pack.id,pack,answers:[]};
+    for(let i=0;i<count;i++){
+      const q=tripBoard(t),g=GAME[t.id];
+      assert.equal(t.id,pack.ids[i]);played.add(t.id);
+      if(t.id==='missing')q.hidden=true;
+      if(t.id==='switch')q.phase='find';
+      if(['seats','code'].includes(t.id))q.show=false;
+      const taps=t.id==='flash'?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd];
+      const result=taps.map(a=>g.pick(q,String(a)));
+      assert.equal(result.at(-1),'ok',k+' '+i+' '+t.id);
+      t.answers.push(true);
+      roadSave(t,i===count-1);
+      puzzles++;
+    }
+    assert.equal(state.road.best[k],5);
+    if(k===0){
+      assert.equal(dayMissions(day)[0].have,1);
+      roadSave({...t,answers:[true,true,true,true,true]},true);
+      assert.equal(dayMissions(day)[0].have,1);
+      state.log=readLog(state.log);
+      assert.equal(dayMissions(day)[0].done,false);
+    }
+    if(k===1){
+      assert(dayMissions(day)[0].done);
+      state.oldMissionDay=day;
+      assert(!dayMissions(day)[0].done);
+      state.oldMissionDay=null;
+    }
+  }
+  assert.equal(played.size,30);assert.equal(checks,20);
+  assert.deepEqual(lengths,new Set([4,5,6,7]));
+  assert.equal(cabinPrizes().length,10);
+  const old=JSON.stringify([state.road.best,state.road.packs,state.records]);
+  const key='2026-12-07',pack=weekPack(key);
+  assert.deepEqual(pack,weekPack(key));
+  assert.notDeepEqual(pack,weekPack('2026-12-14'));
+  assert.equal(new Set(pack.ids).size,10);
+  const t={road:true,weekKey:key,k:99,id:pack.id,pack,answers:[]};
+  const boards=[];
+  for(let j=0;j<10;j++){
+    tripBoard(t);boards.push(t.board);
+    t.answers.push(j%3!==0);roadSave(t,j===9);
+    state.road=readRoad(JSON.parse(JSON.stringify(state.road)));
+    if(j<9)assert.deepEqual(state.road.finals.draft.answers,t.answers);
+  }
+  assert.deepEqual(pathErrors(t),boards.filter((b,j)=>j%3===0));
+  assert.equal(state.road.finals.draft,null);
+  assert.equal(state.road.finals.history[key],6);
+  roadSave({...t,answers:Array(10).fill(false)},true);
+  assert.equal(state.road.finals.history[key],6);
+  assert.equal(JSON.stringify([state.road.best,state.road.packs,state.records]),old);
+  for(let k=0;k<100;k++){
+    const id=road70[k],seeds=Array.from({length:count70(k)},(_,j)=>k*10+j);
+    const raw={best:Array(k).fill(4),draft:{k,answers:[true,true]},packs:{[k]:{id,seeds,classic:false}}};
+    const r=readRoad(raw);
+    assert.deepEqual(r.packs[k],raw.packs[k]);
+    const trial={road:true,k,id,pack:r.packs[k],answers:r.draft.answers};
+    assert.deepEqual(tripBoard(trial),makeBoard(GAME[id],k<5?2:roadLevel(k,2),seeds[2]));
+  }
+  console.log('0.7.1 · '+puzzles+' solved tasks, 30 games, 20 checkpoints, distinct stages, old drafts, week isolation and retries passed');
+}
+`,context);

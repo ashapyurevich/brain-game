@@ -28,13 +28,11 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
 }
 await page.setViewportSize({width:320,height:568})
 const fitsWelcome=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1))
-assert.equal(await page.locator('#lesson-grid button:enabled').count(),0)
-await tutorTap('hide')
+assert.equal(await page.locator('#lesson-grid button:enabled').count(),9)
 await tile(pattern[0])
 await fitsWelcome()
 await tutorTap('peek')
 assert.deepEqual(await page.evaluate(()=>[...welcome.q.cells]),pattern)
-await tutorTap('hide')
 await tile(blanks[0]);await tile(blanks[1])
 await page.waitForTimeout(1300)
 await fitsWelcome()
@@ -42,7 +40,6 @@ await page.screenshot({path:out+'oops.png'})
 assert.equal(await page.locator('#lesson-grid .hint').count(),2)
 assert.equal(await page.evaluate(()=>state.introduced),false)
 await tutorTap('peek')
-await tutorTap('hide')
 await tile(pattern[1]);await tile(pattern[0])
 await page.waitForTimeout(1300)
 await fitsWelcome()
@@ -68,7 +65,6 @@ assert.equal(await page.evaluate(()=>view),'today')
 await page.evaluate(()=>localStorage.removeItem(storageKey))
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.reload()
-await tutorTap('hide')
 assert.equal(await page.evaluate(()=>$('#chip-line').textContent===$('#chip-line').dataset.full),true)
 await tile(pattern[0]);await tile(pattern[1]);await tutorTap('daily')
 assert.equal(await page.evaluate(()=>flow.kind),'daily')
@@ -356,7 +352,6 @@ for(let i=0;i<3;i++){
     await click('[data-action=cup-resume]')
   }
   await click('[data-action=cup-play]')
-  await click('[data-action=ready-now]')
   const cells=await page.evaluate(()=>[...cup.q.cells])
   if(i===0&&j===1)cells[0]=[0,1,2].find(x=>!cells.includes(x))
   for(const v of cells)await click('[data-a="'+v+'"]')
@@ -490,9 +485,11 @@ await page.evaluate(()=>startFlow('single',['flash'],'medium'))
 await click('[data-action=free]')
 await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,practice.q.ms+120)))
 assert.equal(await page.evaluate(()=>practice.q.show),true)
-await click('[data-action=ready-now]')
-assert.equal(await page.evaluate(()=>practice.q.show),false)
-for(const i of await page.evaluate(()=>[...practice.q.cells]))await click('[data-a="'+i+'"]')
+assert.equal(await page.locator('[data-action=ready-now]').count(),0)
+for(const i of await page.evaluate(()=>[...practice.q.cells])){
+ await click('[data-a="'+i+'"]')
+ assert.equal(await page.evaluate(()=>practice.q.show),false)
+}
 assert.equal(await page.evaluate(()=>practice.q.done.ok),true)
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
@@ -539,7 +536,7 @@ for(const [width,height,k] of [[320,568,0],[360,740,1],[390,844,2],[412,892,3]])
    hero.querySelector('.shore-art').outerHTML=shoreArt(k)
    document.querySelector('#chip-line').textContent=shores[k][7]
  },k)
- assert(await page.evaluate(()=>document.querySelector(".launch").getBoundingClientRect().right<document.querySelector(".daily-pack").getBoundingClientRect().right))
+ assert(await page.evaluate(()=>document.querySelector(".day-go").getBoundingClientRect().right<document.querySelector(".daily-pack").getBoundingClientRect().right))
  await page.screenshot({path:out+'coast'+k+'.png',fullPage:k===2})
  for(let i=0;i<4;i++){
    await click('.shore')
@@ -817,6 +814,131 @@ await click('.cabin-chat')
 assert(await page.evaluate(()=>!document.querySelector('.cabin.talking')))
 await page.evaluate(()=>{window.handleBack();show('today')})
 console.log('Room gifts, locked previews, saved decor, stage draft, speech, three rounds and unchanged scores passed')
+
+await page.setViewportSize({width:320,height:568})
+await page.evaluate(()=>{
+ state.road=readRoad(null);state.week=readWeek(null);state.xp=0
+ state.log[dateKey(new Date())]={sets:1,correct:40,rounds:9,road:1,trips:1,room:1}
+ persist();show('today')
+})
+await click('.bay-gift')
+const amount=await page.evaluate(()=>dayMissions(dateKey(new Date()))[0].reward)
+await click('[data-chest="0"]')
+assert(await page.locator('dialog.treasure[open]').isVisible())
+await page.screenshot({path:out+'reward.png'})
+await page.evaluate(()=>window.handleBack())
+await page.reload()
+assert.equal(await page.evaluate(()=>state.week.shells),amount)
+assert(await page.locator('[data-chest="0"]').isDisabled())
+await click('.coast .launch')
+await click('[data-action=sail]')
+const startBoard=await page.evaluate(()=>trip.board)
+for(let j=0;j<5;j++){
+ const picks=await page.evaluate(()=>[...trip.q.cells])
+ if(!j)picks[0]=[0,1,2].find(i=>!picks.includes(i))
+ for(const cell of picks)await click('#trip-board [data-a="'+cell+'"]')
+ if(!j){
+   assert(await page.locator('.oops').isVisible())
+   assert(await page.evaluate(()=>gridMessage(trip.q).includes('❌')))
+   await page.screenshot({path:out+'chip-help.png'})
+ }
+ await click('[data-action=onward]')
+ if(j===1){
+   const b=await page.evaluate(()=>trip.board)
+   await page.reload();await click('.coast .launch');await click('[data-action=sail]')
+   assert.deepEqual(await page.evaluate(()=>trip.board),b)
+ }
+}
+assert.deepEqual(await page.evaluate(()=>practice.items[0]),startBoard)
+assert.equal(await page.evaluate(()=>state.xp),50)
+for(const v of await page.evaluate(()=>[...practice.q.cells]))await click('#practice-board [data-a="'+v+'"]')
+await click('[data-action=practice-next]')
+assert.deepEqual(await page.evaluate(()=>[view,state.xp,state.road.best[0]]),['dock',50,4])
+await page.evaluate(()=>show('progress'))
+await page.fill('#nickname','ashap')
+await page.locator('#nickname').blur()
+await page.reload()
+assert.equal(await page.evaluate(()=>state.nickname),'ashap')
+console.log('Full-screen chest, Android back, exact retry, XP, nickname and saved journey passed')
+
+
+// 0.7.1 · The checkpoint uses five actual games, including a mid-stage reload.
+await page.setViewportSize({width:320,height:568})
+await page.emulateMedia({reducedMotion:'reduce'})
+await page.evaluate(()=>{
+ state.road=readRoad({best:[5,5,4,5]});state.review=[];state.xp=0;persist();show('today')
+})
+await click('.coast .launch')
+assert.equal(await page.locator('.skills-strip span').count(),5)
+await page.screenshot({path:out+'mix.png'})
+await click('[data-action=sail]')
+for(const [j,id] of ['shoal','ferry','flash','vault','inlay'].entries()){
+ assert.equal(await page.evaluate(()=>trip.id),id)
+ if(j===2){
+   const before=await page.evaluate(()=>trip.board)
+   await page.reload()
+   await click('.coast .launch');await click('[data-action=sail]')
+   assert.deepEqual(await page.evaluate(()=>trip.board),before)
+ }
+ const taps=await page.evaluate(()=>trip.q.cells?[...trip.q.cells]:[trip.q.answer])
+ for(const a of taps)await click('#trip-board [data-a="'+a+'"]')
+ assert.equal(await page.evaluate(()=>trip.q.done.ok),true)
+ await click('[data-action=onward]')
+}
+assert.deepEqual(await page.evaluate(()=>[state.xp,state.road.best[4],view]),[70,5,'dock'])
+await click('[data-stop="5"]')
+assert.equal(await page.evaluate(()=>trip.id),'seats')
+await page.evaluate(()=>{state.road=readRoad({best:Array(100).fill(5)});persist();show('today')})
+await click('.coast [data-finals]')
+await click('[data-action=sail]')
+const startFinal=await page.evaluate(()=>trip.board)
+await page.reload();await click('.coast [data-finals]');await click('[data-action=sail]')
+assert.deepEqual(await page.evaluate(()=>trip.board),startFinal)
+await page.evaluate(()=>window.handleBack())
+assert.equal(await page.evaluate(()=>view),'today')
+console.log('0.7.1 · Checkpoint taps, exact continuation, neighbours, week route and back passed')
+
+// Render every board and every success screen in both languages on the compact display.
+for(const lang of ['ru','en']){
+ await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang)},lang)
+ await page.reload()
+ await page.setViewportSize({width:320,height:568})
+ const issues=await page.evaluate(()=>{
+  const bad=[],check=name=>{
+   const el=document.documentElement;
+   if(el.scrollWidth>innerWidth+1||el.scrollHeight>innerHeight+1)bad.push([name,el.scrollWidth,el.scrollHeight])
+  }
+  state.sound=false;state.vibe=false;
+  Math.random=seeded(71);
+  state.road=readRoad(null)
+  for(let k=0;k<100;k++){
+    const pack=newPack(k)
+    const t=trip={k,id:pack.id,pack,answers:[],road:true}
+    show('landing');check('landing '+k)
+    for(let i=0;i<pack.ids.length;i++){
+      show('task')
+      const q=t.q
+      if(t.id==='missing')q.hidden=true
+      if(t.id==='switch')q.phase='find'
+      if(['seats','code'].includes(t.id))q.show=false
+      t.paint()
+      check('task '+k+' '+t.id)
+      const taps=t.id==='flash'?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]
+      for(const a of taps)tripPick(String(a))
+      if(!q.done?.ok)throw Error('wrong '+t.id)
+      check('answer '+k+' '+t.id)
+    }
+    show('dock');check('dock '+k)
+  }
+  return bad
+ })
+ assert.deepEqual(issues,[],lang+' journey overflow '+JSON.stringify(issues.slice(0,4)))
+ await page.evaluate(()=>{show('today')})
+ await page.screenshot({path:out+lang+'last.png'})
+}
+
+
+console.log('0.7.1 · Whole journey fits 320x568 in Russian and English')
 
 }finally{await browser.close()}
 })().catch(err=>{console.log(err.stack.slice(-1000));process.exitCode=1})

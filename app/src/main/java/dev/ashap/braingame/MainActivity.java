@@ -236,6 +236,21 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void shareGrid(String grid) {
+            if (grid == null || grid.length() > 320 ||
+                    !(grid.startsWith("Огоньки · ") || grid.startsWith("Lights · "))) return;
+            onPage(() -> {
+                Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, grid);
+                try {
+                    startActivity(Intent.createChooser(share, en() ? "Share the puzzle" : "Поделиться задачей"));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, en() ? "No apps to share with" : "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void shareRoute(String code) {
             if (code == null || !code.matches("v1[345][0-9a-o][udlr]{2,11}[0-9a-o]")) return;
             onPage(() -> {
