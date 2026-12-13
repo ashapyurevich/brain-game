@@ -41,7 +41,7 @@ vm.runInContext(`
         assert.equal(typeof game.prompt(q), 'string', game.id);
         assert.equal(typeof game.render(q), 'string', game.id);
         if (q.opts && q.answer !== undefined) assert(q.opts.includes(q.answer), game.id);
-        if(game.id==='code'){assert.equal(game.pick(q,q.answer),null);q.show=false;}
+        if(['code','seats'].includes(game.id)){assert.equal(game.pick(q,q.answer),null);q.show=false;}
         if (game.id === 'missing') {
           assert.equal(q.opts.length, stage < 5 ? 3 : 4);
           q.hidden = true;
@@ -150,7 +150,7 @@ vm.runInContext(`
     current.forEach(id=>seen.add(id));
     previousIds = current;
   }
-  assert.equal(seen.size,25);
+  assert.equal(seen.size,30);
 
   state.days.delete(day);
   state.stamps.delete(day);
@@ -315,7 +315,7 @@ vm.runInContext(`
 `,context);
 
 vm.runInContext(`
-  for(const area of AREA_ORDER) assert.equal(GAMES.filter(g=>g.area===area).length,5);
+  for(const area of AREA_ORDER) assert.equal(GAMES.filter(g=>g.area===area).length,6);
   for(const g of GAMES) for(let stage=0;stage<20;stage++){
     for(let i=0;i<100;i++){
       const seed=Math.imul(314159265,i*20+stage)>>>0;
@@ -382,9 +382,9 @@ vm.runInContext(`
     state.plays[g.id]=1;
     for(const d of DIFF_ORDER)state.records[recordKey('single',g.id,d)]={peak:10};
   }
-  assert.deepEqual(coatProgress(),[1,25,0,0,25,25]);
+  assert.deepEqual(coatProgress(),[1,30,0,0,30,30]);
   state=old;
-  console.log('25 games, deterministic practice, new puzzle invariants and color unlocks passed');
+  console.log('30 games, deterministic practice, new puzzle invariants and color unlocks passed');
 `,context);
 
 vm.runInContext(`
@@ -640,7 +640,7 @@ vm.runInContext(`
   cupClose();cupOpen();cupStart('new');assert.equal(cup.phase,'replace');
   cupStart('resume');assert.equal(mover(cup.match),1);
   cupClose();
-  console.log('Cup passed: all 25 games, same boards, hidden moves, replay, 75 restores, scoring, rematch and solo isolation');
+  console.log('Cup passed: all 30 games, same boards, hidden moves, replay, 90 restores, scoring, rematch and solo isolation');
 }
 `,context);
 vm.runInContext(`
@@ -679,11 +679,400 @@ vm.runInContext(`
   assert.deepEqual(readGarden({flowers:[day,day,'x']}).flowers,[day]);
   assert.equal(readTrends({flash:[null,{}, {day,level:50,correct:1,wrong:0,diff:'hard'}]}).flash.length,0);
   for(const game of GAMES)for(const kind of ['single','test','daily','retry']){
-    state.records[recordKey(kind,game.id,'medium')]={peak:20,solved:1};
+    state.records[recordKey(kind,game.id,'medium')]={best:210,last:80,correct:8,wrong:2,peak:20,solved:1};
   }
-  assert.equal(skillBook().total,100);assert.deepEqual(skillBook().areas,[20,20,20,20,20]);
+  assert.equal(skillBook().total,120);assert.deepEqual(skillBook().areas,[24,24,24,24,24]);
   state.days=new Set(['2026-12-30','2026-12-31','2027-01-01','2027-01-04']);
   assert.equal(longestChain(),3);
-  console.log('Garden goals, restart, duplicate rewards, seven attempts, short mode, scarves, dates and all 100 signs passed');
+  console.log('Garden goals, restart, duplicate rewards, seven attempts, short mode, scarves, dates and all 120 signs passed');
 }
 `,context);
+
+vm.runInContext(`
+{
+  assert.equal(roadGames.length,100);
+  for(const g of GAMES)assert.equal(roadGames.filter(id=>id===g.id).length,g.since==="0.6.2"?0:4);
+  state.road=readRoad(null);
+  const old=JSON.stringify([state.mail,state.voyage,state.garden,state.records]);
+  const seeds=new Set();
+  for(let k=0;k<100;k++){
+    const t={road:true,id:roadGames[k],k,answers:[]};
+    for(let j=0;j<5;j++){
+      assert(roadLevel(k,j)>=0&&roadLevel(k,j)<=19);
+      const q=tripBoard(t);
+      assert.deepEqual(tripBoard(t),q);
+      seeds.add(roadSeed(k,j));
+      t.answers.push(j<3);
+      roadSave(t,j===4);
+      state.road=readRoad(state.road);
+      if(j<4)assert.deepEqual(state.road.draft.answers,t.answers);
+    }
+    assert.equal(state.road.draft,null);
+    assert.equal(state.road.best.length,k+1);
+    assert.equal(state.road.best[k],3);
+  }
+  assert.equal(seeds.size,500);
+  assert.equal(JSON.stringify([state.mail,state.voyage,state.garden,state.records]),old);
+  roadSave({k:0,id:'flash',answers:[true,true,true,true,true]},true);
+  roadSave({k:0,id:'flash',answers:[false,false,false,false,false]},true);
+  assert.equal(state.road.best[0],5);
+  assert.equal(roadCurrent(),99);
+  assert.equal(readRoad({draft:{k:4,answers:[true]}}).draft,null);
+  assert.equal(readRoad({best:[4,0,5]}).best.length,1);
+  assert.equal(readRoad({theme:8}).theme,0);
+  console.log('Road: 100 stages, 500 seeds, 400 checkpoints, replay and save isolation passed');
+}
+`,context);
+vm.runInContext(`
+{
+  const fresh=['seats','shoal','vault','ferry','inlay'];
+  assert.deepEqual(GAMES.filter(g=>g.since==='0.6.2').map(g=>g.id),fresh);
+  for(const g of GAMES)assert(coachTips[g.id],g.name);
+  for(let stage=0;stage<=MAX_LEVEL;stage++)for(let seed=0;seed<100;seed++){
+    for(const id of fresh){
+      const game=GAME[id],q=makeBoard(game,stage,seed);
+      assert.deepEqual(q,makeBoard(game,stage,seed));
+      assert.equal(new Set(q.opts).size,q.opts.length,id);
+      assert(q.opts.includes(q.answer));
+      if(id==='seats'){
+        assert.equal(q.row.length,3+Math.floor(stage/4));
+        assert.equal(new Set(q.row).size,q.row.length);
+        assert.equal(q.row[q.anchor+q.delta],q.answer);
+        assert(q.opts.every(v=>q.row.includes(v)&&v!==q.row[q.anchor]));
+        assert.equal(game.pick(q,q.answer),null);
+        q.show=false;
+      }else if(id==='shoal'){
+        const count=q.fish.filter(f=>f.right===q.right&&
+          (q.band==null||f.band===q.band)&&(!q.bubble||f.bubble)).length;
+        assert.equal(count,q.answer);
+        assert(q.opts.every(n=>n>=0&&n<=q.fish.length));
+      }else if(id==='vault'){
+        const fits=(v,h)=>v.split('').reduce((n,c,i)=>n+(c===h.guess[i]),0)===h.hits;
+        assert.equal(q.hints.length,stage<5?1:stage<14?2:3);
+        assert.equal(q.choices.length,stage<2?2:4);
+        assert.equal(new Set(q.choices).size,q.choices.length);
+        assert.deepEqual(q.choices.filter(v=>q.hints.every(h=>fits(v,h))),[q.choices[q.answer]]);
+        for(const hint of q.hints){
+          assert(q.choices.filter(v=>q.hints.every(h=>h===hint||fits(v,h))).length>=2);
+        }
+      }else if(id==='ferry'){
+        assert(q.start<q.end&&q.end<27*60);
+        assert.equal(q.end-q.start,q.answer);
+        assert.equal(q.end>=24*60,stage>=18);
+        assert.equal(game.render(q).includes('На следующий день'),stage>=18);
+        assert.equal((q.end%1440-q.start+1440)%1440,q.answer);
+        assert(q.opts.every(n=>n>0));
+      }else{
+        const solutions=q.choices.filter(v=>new Set([...v,...q.tiles]).size===q.n*q.n);
+        assert.deepEqual(solutions,[q.choices[q.answer]]);
+        assert.equal(new Set(q.choices.map(v=>v.join(','))).size,q.opts.length);
+      }
+      for(const value of q.opts){
+        const ok=value===q.answer;
+        assert.equal(game.pick(q,String(value)),ok?'ok':'bad');
+        q.done={ok,a:String(value)};
+        assert(!/undefined|NaN/.test(lesson(id,q)),id);
+        q.done=null;
+      }
+    }
+  }
+  console.log('10,000 seeded boards: unique answers, every lock clue needed, masks, travel times, neighbours and fish counts passed');
+}
+`,context);
+vm.runInContext(`
+{
+  const today=new Date(),day=dateKey(today),daysAgo=n=>dateKey(shiftDate(today,-n));
+  const row=(n,correct=5,wrong=0,diff='medium',ms=0)=>({day:daysAgo(n),level:4,correct,wrong,diff,
+    ...(ms?{times:[[0,ms],[1,ms],[2,ms],[3,ms]]}:{})});
+  const fresh=()=>{
+    stopRun();shortRounds.checked=false;state.garden=readGarden(null);
+    state.draft=null;state.daily={};state.plan=null;state.plays={};state.review=[];
+  };
+  fresh();
+  assert.deepEqual(recommend(day).ids,dailyGames(today));
+  assert.equal(readPlan({day,ids:['flash','flash','vault']}),null);
+  assert(!planIds(['seats','code','vault']));
+  assert(!planIds(['seats','toString','vault']));
+  assert(!planIds(['__proto__','shoal','vault']));
+  const badTimes=[false,[1],[0,20],[-1,800],[20,250],[5,60001],['0',300],[2,600,0]];
+  assert.deepEqual(readPace(badTimes),{});
+  assert.deepEqual(readPace([...badTimes,[0,100]]),{times:[[0,100]]});
+  const slow=[row(4,5,0,'medium',800),row(3,5,0,'medium',1200),row(1,5,0,'medium',1500)];
+  assert.equal(paceRatio(slow),1.5);
+  assert.equal(paceRatio(slow.slice(1)),1);
+  assert.equal(paceRatio([...slow.slice(0,2),row(1,5,0,'hard',2500)]),1);
+  assert.equal(paceRatio([...slow.slice(0,2),{...slow[2],times:[[3,1800],[4,2000],[5,2300]]}]),1);
+  assert.equal(paceRatio([...slow.slice(0,2),{...slow[2],times:[[0,400],[1,600],[2,8500]]}]),.6);
+  assert.equal(paceRatio([row(4),row(3),row(1)]),1);
+  state.garden.trends={vault:slow,seats:[row(29)],shoal:[row(6)]};
+  const pick=recommend(day);
+  assert.deepEqual(pick.ids.slice(0,2),['vault','seats']);
+  assert.deepEqual(pick.reasons.map(r=>r.type),['speed','gap','new']);
+  assert.deepEqual(readPlan(pick),pick);
+  assert.deepEqual(readTrends(state.garden.trends),state.garden.trends);
+  state.garden.trends.ferry=[row(2,1,7)];
+  const p=recommend(day);
+  assert.deepEqual(p.ids.slice(0,2),['ferry','seats']);
+  assert.deepEqual(p.reasons[0],{type:'accuracy',misses:7,total:8});
+  assert.deepEqual(dailyCandidates(day),p.ids);
+  state.garden.trends.inlay=[row(0,0,40)];
+  assert.deepEqual(dailyCandidates(day),p.ids);
+  assert.deepEqual(loadProgress().plan,p);
+  state.plan=readPlan(p);
+  state.garden.goal={day,id:'ferry',hits:1,need:3};
+  show('coach');
+  coachClick({swap:'0'});assert.equal(coachSlot,null);
+  coachClick({swap:'1'});coachClick({pickgame:'arith'});
+  assert.deepEqual(state.plan.ids,p.ids);
+  coachClick({pickgame:'flash'});
+  assert.equal(state.plan.ids[1],'flash');
+  assert.equal(loadProgress().plan.ids[1],'flash');
+  assert.equal(state.garden.goal.hits,1);
+  coachClick({action:'coach-reset'});assert.deepEqual(state.plan,p);
+  state.garden.goal.hits=0;
+  coachClick({swap:'0'});coachClick({pickgame:'arith'});
+  assert.equal(state.garden.goal.id,'arith');
+  assert.equal(state.plan.ids[0],'arith');
+  const played=state.plan.ids.slice();
+  startFlow('daily',dailyCandidates(day),'medium');beginRun();
+  run.correct=3;run.solved=3;finishRun();
+  assert(planLocked(day));assert.deepEqual(state.draft.ids,played);
+  state.plan=null;
+  assert.deepEqual(dailyCandidates(day),played);
+  show('coach');assert(!main.innerHTML.includes('data-swap'));
+  coachClick({swap:'1'});assert.equal(coachSlot,null);
+  startFlow('daily',dailyCandidates(day),'medium');
+  assert.equal(flow.i,1);assert.deepEqual(flow.ids,played);
+  for(let i=1;i<3;i++){beginRun();run.correct=1;run.solved=1;finishRun()}
+  assert(planLocked(day));assert.deepEqual(dailyCandidates(day),played);
+  fresh();
+  state.daily[day]=95;assert.deepEqual(recommend(day).ids,dailyGames(today,true));
+  fresh();
+  const seen=new Set();
+  for(let i=0;i<730;i++){
+    const d=daysAgo(730-i);
+    state.garden.trends={vault:[{...row(0,2,6),day:d}],seats:[row(1000)]};
+    const next=recommend(d);
+    assert.deepEqual(next,recommend(d));assert(planIds(next.ids));
+    assert(!next.ids.some(id=>state.plan?.ids.includes(id)));
+    state.plan=next;next.ids.forEach(id=>seen.add(id));
+  }
+  assert.equal(seen.size,GAMES.length);
+  fresh();
+  setTestTime(1000);startFlow('single',['seats'],'medium');beginRun();run.phase='play';run.started=true;startClock();nextQuestion();
+  const respond=()=>onPick({dataset:{a:String(run.q.answer)}});
+  setTestTime(2500);respond();assert.equal(run.left,60000);assert.equal(run.correct,0);
+  revealFlash();setTestTime(2750);pauseRun();setTestTime(7750);resumeRun();
+  setTestTime(8300);respond();respond();
+  assert.deepEqual(run.times,[[0,800]]);
+  setTestTime(9300);tick();assert.equal(run.left,59200);
+  nextQuestion();setTestTime(12000);revealFlash();setTestTime(12800);respond();
+  assert.deepEqual(run.times,[[0,800],[1,800]]);
+  finishRun();
+  assert.deepEqual(loadProgress().garden.trends.seats[0].times,[[0,800],[1,800]]);
+  console.log('Coach: 730 dates, gaps, errors, comparable timings, active clock, invalid data, manual changes, goals and draft lock passed');
+}
+`,context);
+vm.runInContext(`
+{
+  assert.deepEqual(cabinPrizes(100).map(p=>p.at),[1,4,8,12,16,20,40,60,80,100]);
+  assert.equal(new Set(cabin.flatMap(r=>r[4].map(v=>v[0]))).size,15);
+  assert.deepEqual(readCabin([null,1,'2',-1,3],4),[0,1,0,0,0]);
+  assert.deepEqual(readCabin([2,2,2,2,2],79),[2,2,2,0,0]);
+  assert.deepEqual(readCabin([2,2,2,2,2],100),[2,2,2,2,2]);
+  state.road=readRoad(null);
+  state.room=readCabin(null,0);
+  persist();state=loadProgress();
+  assert(Object.keys(state.records).length>0);assert(state.garden.goal?.need>=3);
+  const original=JSON.stringify([state.garden,state.mail,state.voyage,state.plan,state.daily,state.records]);
+  for(let k=0;k<100;k++){
+    const expected=nextGift()?.at===k+1;
+    const t={road:true,k,id:roadGames[k],answers:[true,true,false,false,false]};
+    roadSave(t,true);
+    assert.equal(roomReward(t),'');
+    assert.equal(state.road.best.length,k);
+    t.answers[2]=true;roadSave(t,true);
+    assert.equal(!!roomReward(t),expected);
+    const earned=cabinPrizes();
+    assert.equal(earned.length,cabinPrizes(100).filter(x=>x.at<=k+1).length);
+    roadSave(t,true);assert.equal(roomReward(t),'');
+    assert.deepEqual(cabinPrizes(),earned);
+    persist();state=loadProgress();
+    assert.deepEqual(cabinPrizes(),earned);
+  }
+  assert.equal(nextGift(),undefined);
+  assert.equal(JSON.stringify([state.garden,state.mail,state.voyage,state.plan,state.daily,state.records]),original);
+  for(let code=0;code<243;code++){
+    const layout=cabin.map((_,k)=>Math.floor(code/3**k)%3);
+    assert.deepEqual(readCabin(layout,100),layout);
+    const markup=cabinArt(layout,code%24);
+    assert(!/undefined|NaN/.test(markup));
+    for(let n=1;n<=3;n++){
+      const q=roomPuzzle(layout,n,seeded(code*3+n));
+      assert.deepEqual(q.before,layout);
+      assert.equal(new Set(q.changes).size,n);
+      assert.equal(q.after.filter((v,k)=>v!==layout[k]).length,n);
+      assert.deepEqual(readCabin(q.after,100),q.after);
+      assert(q.changes.every(k=>q.before[k]!==q.after[k]));
+    }
+  }
+  console.log('Cabin: 100 failures, 100 first clears, 100 replays, 10 unique gifts, 243 layouts and 729 memory puzzles passed');
+}
+`,context);
+
+vm.runInContext(`
+{
+  // 0.6.4 · missions, chests, streak protection and the weekly chest
+  const at=(s)=>new Date(s+'T12:00:00');
+  let start=at('2026-01-01');
+  for(let n=0;n<730;n++){
+    const key=dateKey(shiftDate(start,n));
+    state.log={};
+    const list=dayMissions(key);
+    assert.deepEqual(list,dayMissions(key));
+    assert.equal(list.length,3);
+    assert.equal(list[0].kind,'sets');
+    assert.equal(new Set(list.map(m=>m.kind)).size,3);
+    for(const m of list){
+      assert(m.need>=1&&m.reward>=8&&m.reward<=15&&!m.done&&m.have===0);
+      assert(!/undefined|NaN/.test(m.text));
+    }
+    state.log[key]={sets:1,correct:30,rounds:9,road:2,trips:1,room:1};
+    assert(dayMissions(key).every(m=>m.done&&m.have===m.need));
+  }
+
+  // Garbage in the save is dropped piece by piece.
+  assert.deepEqual(readWeek({shells:-4,shields:9,frozen:['x','2026-01-02','2026-01-02'],opened:{bad:[1],'2026-01-03':[1,'1',0]},gold:[3]}),
+    {shells:0,shields:2,frozen:['2026-01-02'],opened:{'2026-01-03':[1,0,0]},gold:[],saved:0});
+  assert.deepEqual(readWeek(null),{shells:0,shields:0,frozen:[],opened:{},gold:[],saved:0});
+
+  // Two missed days, two protections: the chain holds, the count does not grow.
+  const today=at('2026-03-12');
+  state.days=new Set(['2026-03-06','2026-03-07','2026-03-08','2026-03-09']);
+  state.week=readWeek({shields:2,shells:5});
+  assert.equal(applyShields(today),2);
+  assert.deepEqual(state.week.frozen,['2026-03-10','2026-03-11']);
+  assert.equal(state.week.shields,0);
+  assert.equal(getStreak(today,state.days,new Set(state.week.frozen)),4);
+  assert.equal(applyShields(today),0);
+  state.days.add('2026-03-12');
+  assert.equal(getStreak(today,state.days,new Set(state.week.frozen)),5);
+  assert.equal(getStreak(today,state.days),1);
+  // Three missed days, two protections: nothing is spent and the streak ends.
+  state.days=new Set(['2026-03-08']);state.week=readWeek({shields:2});
+  assert.equal(applyShields(today),0);
+  assert.equal(state.week.shields,2);
+  assert.equal(getStreak(today,state.days,new Set(state.week.frozen)),0);
+  // A fresh profile and a player who played yesterday spend nothing.
+  state.days=new Set();assert.equal(applyShields(today),0);
+  state.days=new Set(['2026-03-11']);assert.equal(applyShields(today),0);
+  // The protection survives a reload. Spring clock change does not shift days.
+  state.days=new Set(['2026-03-27']);state.week=readWeek({shields:1});
+  assert.equal(applyShields(at('2026-03-29')),1);
+  persist();state=loadProgress();
+  assert.deepEqual(state.week.frozen,['2026-03-28']);
+  assert.equal(getStreak(at('2026-03-29'),state.days,new Set(state.week.frozen)),1);
+
+  // Chests open once, only after the mission. The gold chest needs five closed days this week.
+  view='today';
+  const RealDate=Date;
+  const fixed=(s)=>{Date=class extends RealDate{constructor(...a){super(...(a.length?a:[s+'T12:00:00']))}static now(){return new RealDate(s+'T12:00:00').getTime()}};};
+  state.week=readWeek({});state.log={};state.days=new Set();
+  const week=['2026-03-09','2026-03-10','2026-03-11','2026-03-12','2026-03-13','2026-03-14','2026-03-15'];
+  try{
+    for(const [n,key] of week.entries()){
+      fixed(key);
+      assert(weekClick({chest:'0'}));
+      assert.equal(state.week.opened[key],undefined);
+      state.log[key]={sets:1,correct:40,rounds:9,road:1,trips:1,room:1};
+      const before=state.week.shells,list=dayMissions(key);
+      for(const m of list)weekClick({chest:String(m.slot)});
+      assert.equal(state.week.shells,before+list.reduce((a,m)=>a+m.reward,0));
+      weekClick({chest:'1'});
+      assert.equal(state.week.shells,before+list.reduce((a,m)=>a+m.reward,0));
+      assert.equal(weekProgress(new Date()).n,n+1);
+      const shells=state.week.shells;
+      weekClick({chest:'gold'});
+      if(n<4)assert.equal(state.week.shells,shells);
+      if(n===4){assert.equal(state.week.shells,shells+40);assert.equal(state.week.shields,1);assert.deepEqual(state.week.gold,['2026-03-09']);}
+      if(n>4)assert.equal(state.week.shells,shells);
+    }
+    fixed('2026-03-16');
+    assert.deepEqual(weekProgress(new Date()),{monday:'2026-03-16',n:0});
+    // Buying protection: price, the limit of two and too few shells.
+    state.week.shells=65;state.week.shields=0;
+    weekClick({action:'shield-buy'});weekClick({action:'shield-buy'});weekClick({action:'shield-buy'});
+    assert.equal(state.week.shields,2);assert.equal(state.week.shells,5);
+    state.week.shields=1;weekClick({action:'shield-buy'});assert.equal(state.week.shields,1);
+    assert(!/undefined|NaN/.test(missionsCard(new Date())));
+  }finally{Date=RealDate;}
+  view='today';
+  console.log('Week: 730 mission days, chests once, gold chest after 5 days, new week, protection buys, gaps, reload and clock change passed');
+}
+`,context);
+
+// 0.6.5 · challenge codes and split-screen scoring
+vm.runInContext(`
+{
+  const sets=[0,1,2,1048575];for(let i=0;i<500;i++)sets.push(Math.floor(Math.random()*1048576));
+  for(const set of sets){
+    const boards=chalBoards(set);
+    if(boards.length!==3||new Set(boards.map(b=>GAME[b.id].area)).size!==3)throw new Error('challenge needs 3 areas '+set);
+    if(JSON.stringify(boards)!==JSON.stringify(chalBoards(set)))throw new Error('challenge boards differ '+set);
+    for(const b of boards){const q=makeBoard(GAME[b.id],b.stage,b.seed);if(!q)throw new Error('no board '+b.id);}
+    const a=[0,1,2].map(i=>({ok:Math.random()<.5,sec:Math.floor(Math.random()*70)})),bb=[0,1,2].map(i=>({ok:Math.random()<.5,sec:Math.floor(Math.random()*20)}));
+    const one=chalEncode(set,a),two=chalEncode(set,a,bb);
+    if(one.length!==11||two.length!==15)throw new Error('code length');
+    const d1=chalDecode(fmtCode(one).toLowerCase()),d2=chalDecode('https://ashap.dev/brain/#'+two);
+    const cap=r=>r.map(x=>({ok:x.ok,sec:Math.min(63,x.sec)}));
+    if(d1.set!==set||JSON.stringify(d1.a)!==JSON.stringify(cap(a))||d1.b)throw new Error('decode challenge');
+    if(d2.set!==set||JSON.stringify(d2.b)!==JSON.stringify(cap(bb)))throw new Error('decode reply');
+    // one changed character must not pass
+    const k=Math.floor(Math.random()*11),c=CROCK[(CROCK.indexOf(one[k])+1+Math.floor(Math.random()*30))%32];
+    const broken=one.slice(0,k)+c+one.slice(k+1);
+    if(broken!==one&&chalDecode(broken)?.set===set&&JSON.stringify(chalDecode(broken).a)===JSON.stringify(d1.a))throw new Error('typo accepted');
+  }
+  for(const bad of ['', 'abc', 'ZZZZZZZZZZZ', 'v14a0udr3', '!!!!-????'])if(chalDecode(bad))throw new Error('bad code accepted '+bad);
+  if(chalWinner([{ok:1,sec:9},{ok:1,sec:9},{ok:0,sec:1}],[{ok:1,sec:5},{ok:1,sec:5},{ok:0,sec:1}])!==1)throw new Error('time tiebreak');
+  if(chalWinner([{ok:1,sec:60},{ok:1,sec:60},{ok:1,sec:60}],[{ok:1,sec:1},{ok:1,sec:1},{ok:0,sec:1}])!==0)throw new Error('answers first');
+  const f=readFriends({recent:[{code:'bad',day:'2026-12-13',role:'sent'},{code:chalEncode(5,[{ok:true,sec:3},{ok:true,sec:3},{ok:true,sec:3}]),day:'2026-12-13',role:'sent'},{code:chalEncode(5,[{ok:true,sec:3},{ok:true,sec:3},{ok:true,sec:3}]),day:'x',role:'sent'}]});
+  if(f.recent.length!==1)throw new Error('friends sanitize');
+  // split scores: fast bonus counts double, old matches stay the same
+  const m=readMatch({boards:[1,2,3].map(seed=>({id:'arith',stage:1,seed})),first:0,split:true,hands:[{ok:true,inputs:['1'],fast:true},{ok:true,inputs:['1']}]});
+  if(cupScores(m).join()!=='2,1'||!m.split)throw new Error('split score');
+  const old=readMatch({boards:[1,2,3].map(seed=>({id:'arith',stage:1,seed})),first:0,hands:[{ok:true,inputs:['1'],fast:'yes'},{ok:true,inputs:['1']}]});
+  if(cupScores(old).join()!=='1,1'||old.split)throw new Error('old match score');
+  console.log('Friends: 504 challenge sets, codes, replies, typos, tiebreaks, saved list and split scores passed');
+}
+`, context);
+
+// 0.6.6 · shop: ownership comes from the store, events can repeat, refunds remove it
+vm.runInContext(`
+{
+  const save=state.shop,theme=state.road.theme,r0=render;
+  render=()=>{};
+  state.shop=readShop(null,{theme:0});
+  if(state.shop.legacy||ownsShore())throw new Error('new player owns shore');
+  if(!readShop(undefined,{theme:1}).legacy||readShop({legacy:false},{theme:1}).legacy)throw new Error('legacy');
+  state.road.theme=2;
+  if(shownTheme()!==0)throw new Error('theme without set');
+  storeEvent({type:'products',available:true,price:'1,99 €'});
+  if(store.status!=='ready'||store.price!=='1,99 €')throw new Error('price from store');
+  storeEvent({type:'purchase',status:'cancelled'});
+  storeEvent({type:'purchase',status:'pending'});
+  if(ownsShore()||!store.pending)throw new Error('pending');
+  storeEvent({type:'purchase',status:'purchased',token:'t1'});
+  storeEvent({type:'purchase',status:'purchased',token:'t1'});
+  if(!ownsShore()||state.shop.stats.buys!==1||shownTheme()!==2)throw new Error('purchase once');
+  const back=readShop(JSON.parse(JSON.stringify(state.shop)),state.road);
+  if(!back.owned.includes('shore_set')||back.tokens.length!==1)throw new Error('reload');
+  storeEvent({type:'owned',ids:[]});
+  if(ownsShore()||shownTheme()!==0)throw new Error('refund');
+  storeEvent({type:'owned',ids:['shore_set']});
+  if(!ownsShore())throw new Error('restore');
+  storeEvent(null);storeEvent({type:'products',available:true,price:{}});
+  if(store.price!=='')throw new Error('bad price');
+  state.shop=save;state.road.theme=theme;render=r0;
+  console.log('Shop: store price, cancel, pending, purchase once, reload, refund, restore and early players passed');
+}
+`, context);

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Вызов в Brain Game</title>
+<meta name="robots" content="noindex">
+<style>
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#fff7e9;color:#39291f;font:17px/1.45 system-ui,sans-serif}
+main{max-width:360px;padding:24px;display:grid;gap:14px;text-align:center}
+h1{margin:0;font-size:1.7rem}
+.code{font-weight:800;font-size:1.4rem;letter-spacing:.08em;background:#fffdf8;border:2px dashed #ece5d4;border-radius:16px;padding:10px;user-select:all}
+p{margin:0}
+small{color:#6f6257}
+</style>
+</head>
+<body>
+<main>
+  <h1>Тебя вызвали в Brain Game</h1>
+  <p>Открой приложение, нажми «Вызов другу» и введи код:</p>
+  <p class="code" id="code">—</p>
+  <small>Если приложение установлено, ссылка откроется в нём сама.</small>
+</main>
+<script>
+// The code lives after # and never reaches the server.
+const raw=decodeURIComponent(location.hash.slice(1)).toUpperCase().replace(/[^0-9A-Z]/g,'');
+if(/^[0-9A-HJKMNP-TV-Z]{11}$|^[0-9A-HJKMNP-TV-Z]{15}$/.test(raw))
+  document.getElementById('code').textContent=raw.match(/.{1,4}/g).join('-');
+</script>
+</body>
+</html>

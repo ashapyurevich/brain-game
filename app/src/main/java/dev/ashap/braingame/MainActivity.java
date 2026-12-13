@@ -42,6 +42,8 @@ public final class MainActivity extends Activity {
     private WebView webView;
     private Distribution distribution;
     private boolean homeLoaded;
+    private String pendingChallenge;
+    private Store store;
     private boolean updateAvailable;
     private boolean backEnabled;
     private Object backCallback;
@@ -95,12 +97,18 @@ public final class MainActivity extends Activity {
                 if (!HOME.equals(url)) return;
                 homeLoaded = true;
                 updatePage();
+                deliverChallenge();
                 distribution.pushState();
                 pushReminder();
             }
         });
 
         distribution = new Distribution(this);
+        store = new Store(this, event -> runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed() && homeLoaded)
+                webView.evaluateJavascript("window.storeEvent && window.storeEvent(" + event + ")", null);
+        }));
+        readChallenge(getIntent());
         webView.addJavascriptInterface(new Bridge(), "BrainGameAndroid");
 
         // Target SDK 36 always draws edge-to-edge. WebView ignores its own padding for page layout,
@@ -233,6 +241,36 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void shareChallenge(String code) {
+            if (code == null || !code.matches("[0-9A-HJKMNP-TV-Z]{11}|[0-9A-HJKMNP-TV-Z]{15}")) return;
+            onPage(() -> {
+                String intro = code.length() == 15 ? "Мой ответ на вызов в Brain Game." : "Вызов в Brain Game: три игры, кто больше решит?";
+                Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, intro + "\nКод: " + code + "\nhttps://ashap.dev/brain/#" + code);
+                try {
+                    startActivity(Intent.createChooser(share, "Вызвать друга"));
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(MainActivity.this, "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void storeQuery(String productId) {
+            store.query(productId);
+        }
+
+        @JavascriptInterface
+        public void storeBuy(String productId) {
+            store.buy(productId);
+        }
+
+        @JavascriptInterface
+        public void storeRestore() {
+            store.restore();
+        }
+
+        @JavascriptInterface
         public void dailyRemaining(String day, int remaining) {
             onPage(() -> DailyReminder.progress(MainActivity.this, day, remaining));
         }
@@ -311,9 +349,37 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        readChallenge(intent);
+        deliverChallenge();
+    }
+
+    // Links like https://ashap.dev/brain/#K7M2Q4XPZTA carry only a challenge code.
+    private void readChallenge(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data == null || !"https".equals(data.getScheme()) || !"ashap.dev".equals(data.getHost())) return;
+        String path = data.getPath();
+        if (path == null || !path.startsWith("/brain")) return;
+        String code = data.getFragment();
+        if (code == null) return;
+        code = code.toUpperCase(java.util.Locale.ROOT).replace("-", "");
+        if (code.matches("[0-9A-HJKMNP-TV-Z]{11}|[0-9A-HJKMNP-TV-Z]{15}")) pendingChallenge = code;
+    }
+
+    private void deliverChallenge() {
+        if (!homeLoaded || pendingChallenge == null) return;
+        webView.evaluateJavascript("window.openChallenge && window.openChallenge('" + pendingChallenge + "')", null);
+        pendingChallenge = null;
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         distribution.onResume();
+        // Pending payments finish and refunds arrive while the game is closed.
+        if (homeLoaded) store.restore();
         pushReminder();
     }
 
@@ -348,6 +414,7 @@ public final class MainActivity extends Activity {
     protected void onDestroy() {
         if (barsAnimator != null) barsAnimator.cancel();
         distribution.close();
+        store.close();
         webView.removeJavascriptInterface("BrainGameAndroid");
         webView.destroy();
         super.onDestroy();
