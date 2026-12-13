@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff7e9">
-<title>Brain Game · v0.5.4</title>
+<title>Brain Game · v0.5.11</title>
 <style>
 :root{
   color-scheme:light;
@@ -238,10 +238,11 @@ nav button.is-pressed{transform:scale(.88)}
 .arrows span{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:var(--a);color:#fff;box-shadow:0 3px 0 var(--ad);animation:pop .3s var(--spring) both}
 .arrows span svg{width:22px;height:22px}
 .arrows span.hid{background:var(--chip);box-shadow:0 3px 0 var(--line-dark);color:var(--muted)}
-.floats{position:absolute;left:0;right:0;top:96px;height:0;pointer-events:none;display:flex;justify-content:center}
+.score{position:relative}
+.floats{position:absolute;left:0;right:0;top:-7px;height:0;pointer-events:none;display:flex;justify-content:center}
 .float{position:absolute;font-weight:900;font-size:1.6rem;color:var(--green-ink);animation:floatUp .9s ease-out forwards;text-shadow:0 2px 0 #fff}
 .float.neg{color:var(--coral-ink)}
-@keyframes floatUp{from{opacity:0;transform:translateY(20px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.1)}to{opacity:0;transform:translateY(-40px) scale(1)}}
+@keyframes floatUp{from{opacity:0;transform:translateY(4px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.1)}to{opacity:0;transform:translateY(-40px) scale(1)}}
 .run-over{position:fixed;inset:0;z-index:15;display:grid;place-items:center;background:#fff7e9e8;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:24px}
 .run-over[hidden]{display:none}
 .count{font-size:7rem;font-weight:900;color:var(--a);text-shadow:0 6px 0 var(--ad);animation:countPop .6s var(--spring)}
@@ -640,6 +641,325 @@ body.briefing header{display:none}
 .arch h1{font-size:clamp(1.55rem,7vw,2rem)}
 .arch .btn-quiet{min-height:38px}
 .dock .shells{flex:none}
+.timebar.watching i{background:#a591df;opacity:.65}
+.time.watching{color:#705da2}
+.time.watching:before{content:'Ⅱ';font-size:.77em;margin-right:5px}
+.recall{display:grid;gap:15px}
+.recall .cell{border:0;border-radius:clamp(11px,4vw,20px)}
+.recall .cell.lit{background:#8965db;box-shadow:0 4px #6244ad;animation:none}
+.recall .cell.picked{background:#e8dfff;color:#5d3b9c;box-shadow:0 4px #b19bd8}
+.recall .cell.hint{background:#e2f1dc;color:var(--green-ink);outline:2px solid var(--green);outline-offset:-2px}
+.ready-now{background:#eee6ff;color:#583692;font:inherit;border:0;border-radius:22px;min-height:44px;padding:0 24px;box-shadow:0 3px #cdbce9}
+.ready-now:active{transform:translateY(2px);box-shadow:0 1px #cdbce9}
+.recall-status{min-height:44px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:.94rem;color:var(--ai);font-weight:800}
+.recall-status span{display:flex;gap:5px}
+.recall-status i{width:9px;height:9px;background:#dcd3ea;border-radius:4px}
+.recall-status .marked{background:#8256c8}
+@media(max-height:650px){.recall{gap:9px}.recall .grid{width:min(100%,40dvh)}.voyage .recall-status:empty{display:none}}
+.star-game{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:#f4ead8;color:#786b58}
+.star-game[aria-pressed=true]{color:#a9600b;background:#ffecb5}
+.star-game[aria-pressed=true] svg{fill:#ffbf36}
+.star-game:active{transform:scale(.91)}
+.bookmark{position:absolute;right:10px;bottom:15px;color:#a9600b}
+.gcard:has(.bookmark) small{padding-right:22px}
+.review-link{background:#eee5ff;color:#503777;box-shadow:0 4px #d6c6ed}
+.review-link small{margin-left:auto}
+.review-link svg{flex-shrink:0}
+.review-link:active{transform:translateY(3px);box-shadow:none}
+.run-over .skip-count{border:0;background:transparent;display:grid;justify-items:center;gap:12px;padding:24px;color:var(--muted);font-weight:750}
+.skip-count small{font-size:.92rem}
+@media(max-width:365px){.games-filter button{padding:10px 11px}.gcard .bookmark{bottom:auto;top:10px}.gcard:has(.bookmark) small{padding-right:0}.gcard:has(.bookmark) .new{display:none}}
+.grid:has(.route-trace){position:relative}
+.route-trace{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);color:var(--green-ink);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ .route-trace polyline{stroke-dasharray:1;animation:draw-route .86s ease-out both}
+}
+@keyframes draw-route{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.float{display:none}}
+.games-filter:has([data-filter=star]){display:grid;grid-template-columns:repeat(3,auto) 44px;gap:5px}
+.games-filter:has([data-filter=star]) button{padding:0 6px;min-height:44px}
+.games-filter [data-filter=star]{display:grid;place-items:center}
+.games-filter [data-filter=star] svg{fill:currentColor}
+.gcard:has(.bookmark) .new{display:none}
+.gcard:only-child .bookmark{top:50%;bottom:auto;transform:translateY(-50%)}
+.gcard:only-child:has(.bookmark){padding-right:36px}
+.parcel{background:#e2af6c;position:relative;overflow:hidden;border-bottom:6px solid #b37943}
+.tape{position:absolute;height:100%;width:17%;background:#efca8b;border-inline:2px dashed #d39953}
+.digits{display:flex;position:relative;gap:3px;padding:8px;background:#fff8e6;border-radius:12px}
+.digits b{display:grid;place-items:center;min-width:1.26em;font-size:clamp(1.4rem,7.3vw,2rem);font-variant-numeric:tabular-nums}
+.gap-digit{color:#693bae;background:#dfcbfb;border-radius:8px}
+.stage>.ready-now{justify-self:center}
+.match-lines{display:flex;gap:5px;margin-top:8%}
+.match-lines button{display:grid;flex:1;min-width:0;padding:0;border-radius:14px;font-size:clamp(1.25rem,6.6vw,1.9rem);font-variant-numeric:tabular-nums}
+.match-lines b{padding:18px 0;width:100%}
+.match-lines b+b{border-top:2px dashed #d3c8b3}
+.beads>div{display:flex;align-items:center;gap:5px;width:100%;justify-content:center;background:linear-gradient(transparent 46%,#b4a08b 46% 55%,transparent 55%)}
+.bead{width:36px;height:auto;min-width:0;filter:drop-shadow(0 2px 0 #0002)}
+.beads b{background:#fffaf0;border-radius:50%;min-width:29px;font-size:1.4rem}
+.cargo{display:flex;justify-content:center;align-items:center;gap:7px;font-size:1.3rem}
+.cargo div{display:flex;gap:4px}
+.cargo b{display:grid;place-items:center;width:clamp(35px,12vw,50px);aspect-ratio:1;border-radius:9px;color:#653c18;background:#f8bf68;box-shadow:0 4px #b57837,inset 0 0 0 3px #ffd78b}
+.cargo .missing-box{border:2px dashed #9a570c;background:#fffdf5;box-shadow:none}
+.compass{display:flex;align-items:center;justify-content:center;gap:14px}
+.compass>div{display:grid;place-items:center;background:white;width:60px;height:60px;border-radius:50%;color:var(--ai);box-shadow:0 4px #0001}
+.helm-needle{width:32px;height:32px}
+.compass section{display:flex;gap:5px}
+.compass b{font:800 clamp(1.65rem,8vw,2.1rem) sans-serif;color:var(--ai)}
+.post-hero{position:relative;border-radius:24px;overflow:hidden;padding:0;border:0;text-align:left;background:#fffdf6;box-shadow:0 4px #deceb1}
+.post-hero .scenery{display:block;width:100%}
+.post-hero strong{position:absolute;left:11px;top:10px;border-radius:12px;background:#fff9e9;padding:5px 10px;font-size:.86rem}
+.mailbox{position:absolute;right:4%;bottom:23%;width:21%}
+.mail-caption{display:flex;align-items:center;justify-content:space-between;font-size:.92rem;padding:10px 14px}
+.mail-caption span{color:var(--green-ink);font-weight:780;font-size:.84rem}
+.letter-float{transform-origin:25px 35px;animation:peek-letter 4s ease infinite}
+@keyframes peek-letter{0%,55%,100%{transform:rotate(5deg)}65%,74%{transform:translateY(-7px) rotate(-8deg)}}
+.mail-stops{display:grid;gap:9px}
+.letter-stop,.hat-reward{display:flex;align-items:center;gap:12px;border:0;background:#fffcf5;padding:7px 12px;border-radius:18px;box-shadow:0 3px #e2d4b8;text-align:left}
+.letter-stop span{display:grid;place-items:center;width:39px;height:39px;border-radius:14px;background:var(--as);color:var(--ai)}
+.letter-stop.here{background:#dbedce;color:#245329;box-shadow:0 4px #a5c78b}
+.letter-stop.here span{background:#357c40;color:#fff}
+.letter-stop:disabled{opacity:.64}
+.letter-stop small,.hat-reward small{margin-left:auto;font-size:.8rem;font-weight:750}
+.hat-reward{background:#ffe5a7;padding:12px}
+.hat-reward svg{width:54px}
+.post-map h1{font-size:1.55rem}
+.post-map h2{font-size:1.08rem}
+.post-map .close{font-size:1.9rem}
+.attire>.chameleon{width:43%;height:auto;margin:8px auto}
+.hat-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.hat-list button{display:grid;justify-items:center;gap:4px;border:0;border-radius:16px;background:#f4ead7;padding:8px 2px;font-size:.8rem;font-weight:800}
+.hat-list button[aria-pressed=true]{background:#e2efc9;outline:2px solid #428045}
+.hat-list button:disabled{filter:grayscale(.85);opacity:.69}
+.hat-list svg{width:56px}
+.hat-list small{font-size:.64rem}
+.chameleon{overflow:visible}
+.daily-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:relative}
+.daily-strip:before{content:'';position:absolute;left:16%;right:16%;top:23px;border-top:5px dotted #decfac}
+.daily-strip div{display:grid;justify-items:center;gap:8px;align-content:start;text-align:center;z-index:1}
+.daily-strip span{display:grid;place-items:center;color:var(--ai);background:var(--as);box-shadow:0 4px var(--a);border-radius:18px;width:54px;height:46px;font-weight:900}
+.daily-strip .sent span{background:var(--green);box-shadow:0 4px var(--green-dark);color:#fff}
+.daily-strip b{font-size:clamp(.72rem,3.35vw,.9rem)}
+.home .post-title{display:flex;align-items:center;gap:9px}
+.post-title button{display:grid;place-items:center;border:0;background:#ffebbe;color:#985f0b;width:44px;height:44px;border-radius:50%}
+.home .trip{margin-top:5px}
+@media(max-height:700px){.post-map{gap:9px}.mail-caption{padding:7px 10px}.mail-caption span{font-size:.76rem}.post-map .letter-stop{padding-block:4px}.home .trip{margin:0}.post-title button{width:40px;height:40px}}
+@media(prefers-reduced-motion:reduce){.letter-float{animation:none}}
+.beads{grid-template-columns:minmax(0,1fr)}
+.beads>div{min-width:0}
+.beads .bead{flex:1 1 36px;max-width:36px}
+.ans>.bead,.ans>.helm-needle{display:block;margin:auto}
+.compass b{display:grid;place-items:center;width:clamp(34px,10vw,43px);height:44px;background:#fff9;border-radius:12px}
+.compass b svg{width:85%;height:auto}
+.compass section{gap:4px}
+.cargo{padding-inline:6px;gap:5px}
+.cargo div{align-items:center;gap:2px}
+.cargo i{font-size:.87rem;font-weight:850;font-style:normal}
+.cargo b{width:clamp(32px,10vw,48px);font-size:clamp(1rem,5vw,1.3rem)}
+.letter-intro small{font-weight:720;line-height:1.28}
+.post-map .scenery{max-height:184px}
+@media(max-height:650px){.letter-intro .chameleon{height:20dvh;margin-bottom:4px}.letter-intro .speech{min-height:78px;font-size:.95rem}.letter-intro h1{font-size:1.55rem}.letter-intro{gap:7px}.run .cargo{padding-inline:4px}}
+.post-title small{white-space:nowrap}
+.compass b.turn-result{background:#fffcf4}
+.compass b.turn-result:last-child{color:#246039;background:#d3ebc6}
+.compass b.turn-result svg{width:24px}
+.bead.linked{background:#fffaf0;border-radius:20%;outline:2px solid #33724a}
+@media(min-height:701px) and (max-height:810px){.post-map{gap:10px}.mail-stops{gap:8px}.letter-stop{padding-block:6px}.home{gap:10px}}
+@media(max-height:705px){.letter-intro .chameleon{height:19dvh;max-height:123px}.letter-intro .speech{padding:18px 14px;font-size:.95rem}.letter-intro small{font-size:.77rem}}
+@media(max-height:610px){
+ .home{gap:6px}
+ .home .mail-banner .scenery{margin-top:-4px;margin-bottom:-8px}
+ .home .mail-caption{position:relative;background:#fffcf5;padding:6px 10px}
+ .mailbox{bottom:19%}
+ .daily-strip span{height:39px;width:48px}
+ .daily-strip:before{top:19px}
+ .daily-strip b{font-size:.71rem}
+ .home .post-title button{width:37px;height:37px}
+ .letter-intro .speech{padding-top:23px}
+}
+.cup{text-align:center;gap:14px}
+.cup h1{font-size:clamp(1.48rem,6.6vw,1.9rem);line-height:1.12}
+.cup h1.prompt{font-size:clamp(1.1rem,5vw,1.38rem)}
+.cup .close{font-size:1.7rem}
+.cup-space{width:44px}
+.cup p{font-weight:680;line-height:1.38;margin:auto;max-width:29ch}
+.cup small{font-weight:750;color:#766348}
+.cup-score{font-variant-numeric:tabular-nums;min-width:50px;padding:8px 6px;border-radius:20px;background:#efe5d6}
+.cup-art{display:flex;align-items:end;justify-content:center;gap:9px;border-radius:28px;background:#cbe9ef;position:relative;overflow:hidden;padding:18px 6px 12px;isolation:isolate}
+.cup-art:before,.cup-art:after{content:'';position:absolute;z-index:-1}
+.cup-art:before{width:65px;height:65px;border-radius:50%;background:#fff0a5;top:14px;left:calc(50% - 32px);box-shadow:0 0 0 10px #fffbee38}
+.cup-art:after{left:-20%;right:-20%;bottom:-27%;height:65%;border-radius:50%;background:#acd378;box-shadow:-90px -19px 0 #83b594,100px -10px 0 #82bcaa}
+.cup-art .player{width:58%;max-width:210px}
+.cup-art.both .player{width:46%}
+.cup-art .chameleon{width:100%;height:auto;max-height:24dvh;margin:0 auto 5px}
+.cup .p0 .chameleon{--leaf:#38b399;--shade:#1f846c;transform:scaleX(-1)}
+.cup .p1 .chameleon{--leaf:#ffad36;--shade:#d67c24}
+.team{display:inline-flex;justify-content:center;align-items:center;gap:6px;border-radius:20px;font-size:.92rem;font-weight:850;padding:7px 13px}
+.team-0{background:#d1f4e3;color:#15634c}
+.team-1{background:#ffe5b4;color:#89460b}
+.cup-length,.review-teams{display:flex;padding:5px;border-radius:20px;gap:3px;background:#eee3cf}
+.cup-length button,.review-teams button{border:0;flex:1;background:none;font-size:.85rem;font-weight:800;min-height:44px;padding:3px;border-radius:16px}
+.cup-length [aria-pressed=true],.review-teams [aria-pressed=true]{background:#fffdf8;box-shadow:0 3px #d8c8a9}
+.cup-pool,.past-cup,.match-score,.review-teams button{display:flex;justify-content:space-between;align-items:center;gap:5px}
+.cup-pool,.past-cup{font-weight:800;border:0;border-radius:17px;padding:13px;background:#fffdf8;box-shadow:0 3px #dfceb3}
+.cup-pool b{color:var(--green-ink);font-size:.87rem}
+.cup-strip{display:flex;gap:5px;justify-content:center}
+.cup-strip button{border:0;padding:0;box-shadow:0 3px var(--a);min-height:42px;display:grid;place-items:center;min-width:0;flex:0 1 43px;aspect-ratio:1;border-radius:14px;color:var(--ai);background:var(--as)}
+.cup-strip svg{max-width:72%}
+.cup .match-score{padding:10px 12px;background:#fffdf8;border-radius:20px}
+.match-score b{font-size:2rem;font-variant-numeric:tabular-nums}
+.cup-table{display:grid;gap:5px}
+.cup-table>div,.cup-table>button{display:grid;align-items:center;grid-template-columns:78px 1fr 78px;justify-items:center}
+.cup-table>button{padding:6px 0;min-height:44px;border:0;border-radius:15px;background:#fffefa;box-shadow:0 2px #e3d8c1;font-size:.92rem}
+.cup-mark{width:30px;height:30px;display:grid;place-items:center;font-weight:900;border-radius:50%}
+.cup-mark.yes{background:#d9efd2;color:#226527}
+.cup-mark.no{background:#ffe1d7;color:#9e371f}
+.review-teams button{justify-content:center}
+.pool-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pool-grid button{display:flex;align-items:center;gap:7px;text-align:left;background:var(--as);color:var(--ai);border:0;border-radius:15px;padding:10px;min-height:48px;font-weight:800;font-size:.85rem}
+.pool-grid svg{flex-shrink:0}
+.pool-grid [aria-pressed=true]{outline:2px solid var(--ai)}
+.pool-grid button:last-child{grid-column:1/-1}
+.cup button.is-pressed{transform:translateY(2px)}
+.friends button:first-child{background:#ffdf9c;color:#78431a}
+@media(max-height:700px){.cup{gap:9px}.cup-art{padding:13px 5px 8px}.cup-art .chameleon{max-height:18dvh}.cup .team{padding:5px 10px}.cup p{font-size:.9rem}.cup .btn{min-height:47px}.cup .btn-quiet{min-height:40px}.cup .review-teams{padding:3px}.cup.run .stage{gap:10px}.cup .grid{width:min(100%,42dvh)}.cup .recall-status:empty{display:none}}
+@media(max-width:350px){.cup .team{font-size:.8rem;padding:6px 10px}.cup .past-cup{padding:9px}.cup-length button{font-size:.77rem}.cup-table>button{grid-template-columns:56px 1fr 56px}}
+
+.cup .cup-strip+small{font-size:.77rem;margin-top:-3px}
+.cup .cup-strip button.is-pressed{box-shadow:0 1px var(--a)}
+.cup .cup-art.both .player{width:44%}
+.cup .cup-art.both{gap:16px}
+.cup .cup-art .chameleon{transform-origin:center}
+.cup.setup{gap:11px}
+@media(max-height:650px){.cup.setup{gap:8px}.cup.setup .cup-art .chameleon{max-height:14dvh}.cup.setup .cup-art{padding-top:10px}.cup-pool{padding:10px}.cup .cup-strip+small{font-size:.73rem}}
+.garden-door,.garden-win,.garden-scarf{display:flex;align-items:center;gap:12px;padding:8px 13px;border:0;border-radius:20px;box-shadow:0 4px #b9d1a2;background:#e4f0cf;color:#255333;text-align:left;font-weight:800}
+.garden-door svg{width:43px;flex-shrink:0}
+.garden-door span,.garden-games button div,.garden-badge div{display:grid;gap:3px}
+.garden-door small,.garden-games small,.garden-badge small{font-size:.77rem;font-weight:680;line-height:1.26}
+.garden-door i{font-size:1.5rem;font-style:normal;margin-left:auto}
+.garden-win span{flex:1;text-wrap:balance}
+.garden-win{min-height:44px;background:#ffe8b1;color:#79410b;box-shadow:0 3px #efca78;font-size:.92rem;text-align:center}
+.garden-door.is-pressed,.garden-win.is-pressed,.garden-scarf.is-pressed,.garden-games button.is-pressed{transform:translateY(3px);box-shadow:none}
+.garden{gap:13px;padding-bottom:24px}
+.garden h1{font-size:1.55rem}
+.garden .close{font-size:1.95rem}
+.garden>small{font-size:.85rem;line-height:1.26;color:#6b5b4b;font-weight:680}
+.orchard{border-radius:24px;overflow:hidden;position:relative;box-shadow:0 4px #d5cea3}
+.orchard>svg{width:100%;display:block}
+.tree-targets{position:absolute;inset:0 2%;display:grid;grid-template-columns:repeat(5,1fr)}
+.tree-targets button{background:none;border:none;position:relative;display:grid;justify-items:center;align-content:start;padding:0}
+.tree-targets b{position:absolute;top:61%;border-radius:16px;background:#fff9e9;min-width:28px;padding:3px 6px;font-size:.78rem;color:#473523;box-shadow:0 2px #4e572d55}
+.tree-targets button:nth-child(even) b{top:52%}
+.tree-targets [aria-pressed=true] b{color:#fff;background:var(--fruit);outline:3px solid #fff;transform:scale(1.09)}
+.tree-targets button:active b{transform:translateY(2px)}
+.garden-tabs,.task-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#f0e7d6;border-radius:19px}
+.garden-tabs button,.task-options button{background:transparent;min-height:44px;border:0;padding:4px;border-radius:15px;font-size:.88rem;font-weight:800}
+.garden-tabs [aria-pressed=true]{background:#fffdf6;box-shadow:0 3px #dcceb5;color:#226233}
+.garden-games{display:grid;gap:8px}
+.garden-games button,.garden-badge{display:flex;gap:10px;align-items:center;background:#fffcf6;box-shadow:0 3px #e6d9c0;text-align:left;border:none;padding:9px 10px;border-radius:18px}
+.garden-games button span{width:40px;height:40px;display:grid;place-items:center;flex-shrink:0;border-radius:14px;background:var(--as);color:var(--ai)}
+.garden-games b,.garden-badge b{font-size:.93rem}
+.garden-games small,.garden-badge small{color:#74634d}
+.garden-games i{margin-left:auto;display:flex;gap:3px}
+.garden-games em{width:11px;height:14px;border:2px solid #dfd4bf;border-radius:80% 10% 80% 15%}
+.garden-games em.ripe{border-color:var(--ai);background:var(--a)}
+.garden-scarf{padding:10px;gap:7px;background:#ffe6ad;color:#714611;box-shadow:0 3px #f1ce7c}
+.garden-scarf svg,.garden-badge svg{width:43px;flex-shrink:0}
+.garden-scarf small,.garden-badge>b{margin-left:auto;white-space:nowrap}
+.garden-scarf:disabled{background:#eee5d3;color:#665340;box-shadow:0 3px #dfd2b7}
+.garden-badge:not(.earned) svg{filter:grayscale(1);opacity:.48}
+.garden-badge.earned{background:#ecf4dc;color:#255533}
+.task-flower{display:grid;gap:13px;background:#fffdf7;border-radius:25px;padding:16px;box-shadow:0 4px #e5d7bd}
+.task-flower p{font-size:.97rem;font-weight:680;line-height:1.38}
+.flower-meter{height:13px;background:#ede4cf;border-radius:8px;overflow:hidden}
+.flower-meter i{display:block;background:#58aa58;height:100%;border-radius:8px}
+.task-options{background:none;padding:0;gap:8px}
+.task-options button{color:var(--ai);background:var(--as);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;font-size:.77rem;overflow-wrap:anywhere}
+.task-options [aria-pressed=true]{outline:2px solid var(--ai);outline-offset:1px}
+.chip-tip{font-size:.92rem;color:#59472e;font-weight:680;line-height:1.28;max-width:31ch}
+.flower-hud{font-weight:850;font-size:.85rem;color:#733c0b;background:#ffebbb;display:flex;align-items:center;padding:3px 7px;border-radius:15px;gap:3px}
+.flower-hud svg{width:18px;height:18px}
+.flower-hud.complete{background:#def0cc;color:#245d2b}
+.flower-hud[hidden]{display:none}
+.run-hud:has(.flower-hud:not([hidden])) .milestones{display:none}
+@media(max-width:365px){.garden-games button{gap:7px}.garden-games em{width:9px;height:12px}.garden-scarf{font-size:.9rem}.garden-games small{font-size:.72rem}.flower-hud{font-size:.75rem;padding:4px}.flower-hud svg{width:14px;height:14px}.run-hud:has(.flower-hud:not([hidden])) .combo{min-width:29px;font-size:.85rem;padding-inline:3px}.garden-tabs button{font-size:.79rem}}
+@media(max-width:339px){.run-hud:has(.flower-hud:not([hidden])) .score{padding-inline:6px;font-size:.95rem}.run-hud:has(.flower-hud:not([hidden])) .hud-level{padding-inline:5px}}
+@media(prefers-reduced-motion:no-preference){.garden-win{animation:pop .4s var(--spring)}.orchard .chip-head{animation:wonder 5s ease-in-out infinite}.flower-hud.complete{animation:pop .33s var(--spring)}.garden-badge.earned svg{animation:pop .45s var(--spring)}}
+.skill-page{display:grid;gap:11px;padding:14px;background:#fffdf7;box-shadow:0 4px #e6d9c0;border-radius:22px}
+.skill-page .close{font-size:1.3rem}
+.skill-page small{font-weight:680;line-height:1.3}
+.skill-levels,.attempts{display:flex;gap:6px;align-items:end}
+.skill-levels span{flex:1;background:#eee7d7;text-align:center;padding:7px 0;font-weight:840;border-radius:14px;font-size:.88rem}
+.skill-levels .ripe{color:var(--ai);background:var(--as)}
+.attempts{justify-content:space-evenly;min-height:104px;gap:3px;border-bottom:2px solid #e8dfcb}
+.attempts button{display:grid;justify-items:center;align-content:end;gap:6px;height:104px;flex:1;max-width:48px;background:none;border:0;padding:0 2px;color:var(--muted)}
+.attempts i{width:80%;background:var(--as);border-radius:8px 8px 0 0;border-top:3px solid var(--a)}
+.attempts [aria-pressed=true] i{background:var(--a);border-color:var(--ai)}
+.attempts [aria-pressed=true] b{color:var(--ai)}
+.trend-note{font-size:.84rem;text-align:center;font-weight:740}
+.brief-actions,.free-actions{display:flex;gap:9px}
+.brief-actions .btn,.free-actions .btn{flex:1;padding:6px;font-size:1rem}
+.brief-actions .btn-primary{font-size:1.15rem}
+.brief-actions .btn-quiet{color:#245329;background:#e8f4ce;box-shadow:0 6px #b1cc84}
+.free-level{display:flex;gap:4px;padding-left:10px;align-items:center;font-weight:800;border-radius:16px;background:#eee5d7;color:#423326}
+.free-level select{background:transparent;color:inherit;font:inherit;min-height:44px;min-width:52px;border:0}
+.free-level option{color:#31251e;background:#fff}
+.free-chain{display:flex;gap:6px}
+.free-chain i{flex:1;height:9px;border-radius:9px;background:#e7decf}
+.free-chain i.hit{background:#41954d}
+.free-board .grid{width:min(100%,43dvh)}
+.free-board .run-feedback{line-height:1.28;text-wrap:balance}
+.free-board .recall-status:empty{display:none}
+@media(max-height:650px){.free-board{gap:7px}.free-board .prompt{font-size:1.22rem}.free-board .btn{min-height:46px}.free-board .run-feedback{font-size:.84rem}}
+.seq{width:100%;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.seq:has(span:nth-child(6)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.seq span{min-width:0;padding:0 2px;font-size:clamp(1rem,5vw,1.3rem)}
+.seq span.q{color:#19394d}
+.shore{width:100%;display:block;position:relative;padding:0;isolation:isolate;border:0;overflow:hidden;background:#a0dce8;aspect-ratio:360/142;border-radius:25px}
+.shore-art{width:100%;height:100%;position:absolute;inset:0}
+.shore .chameleon{position:absolute;width:37%;height:auto;left:8%;bottom:10%}
+.shore .bubble{position:absolute;display:grid;place-items:center;top:11%;right:4%;width:52%;min-height:44%;padding:8px 10px;background:#fffcf1;border-radius:21px;color:#422f24;font-size:clamp(.87rem,4vw,1.13rem);font-weight:850;line-height:1.13;box-shadow:0 3px #60402622;text-wrap:balance}
+.shore .bubble:before{content:'';position:absolute;left:-9px;bottom:21px;width:18px;height:14px;background:inherit;clip-path:polygon(100% 0,0 90%,100% 100%)}
+.shore.hello .bubble{animation:shore-talk .38s ease-out}
+.shore.hello .chip-arm{animation:wave-arm 1s ease-in-out}
+.shore.hello .chip-form{animation:shore-hop .65s ease-in-out}
+.shore.hello .chip-shadow{animation:hop-shadow .65s ease-in-out}
+.shore .skiff{transform-box:fill-box;transform-origin:center bottom;animation:bob-boat 4s ease-in-out infinite}
+.shore .tide,.shore .sea-cloud{animation:drift-water 6s ease-in-out infinite alternate}
+.shore .sea-cloud{animation-duration:13s}
+.shore .glints{animation:twinkle-sky 3s ease-in-out infinite alternate}
+@keyframes twinkle-sky{from{opacity:.42}to{opacity:1}}
+@keyframes drift-water{from{transform:translateX(-4px)}to{transform:translateX(10px)}}
+@keyframes bob-boat{0%,100%{transform:translateY(1px) rotate(3deg)}50%{transform:translateY(-2px) rotate(-4deg)}}
+@keyframes shore-hop{20%{transform:scale(1.05,.92)}46%{transform:translateY(-18px) rotate(-5deg)}76%{transform:scale(1.04,.95)}}
+@keyframes shore-talk{from{transform:scale(.94)}55%{transform:scale(1.03)}}
+.home .daily-pack{display:grid;min-width:0;background:#fffdf6;border-radius:26px;box-shadow:0 4px #e6d9c4;gap:12px;padding:0 0 12px}
+.daily-pack .shore{border-radius:25px 25px 0 0}
+.daily-pack .trip,.daily-pack .daily-strip,.daily-pack .launch{margin:0 13px;width:auto}
+.daily-pack .trip small{font-weight:800;font-variant-numeric:tabular-nums}
+.daily-pack .goal-line{margin:3px 4px 0;text-align:center}
+.home .week{margin:0}
+.home .day:not(.done,.today){background:none}
+.home .day.today:not(.done){background:#337f3d;color:#fff;box-shadow:none}
+.home .garden-door{margin-top:5px}
+.home .passport{background:#dceef4;color:#235976;box-shadow:0 4px #b6d6e0}
+.home .passport small,.home .passport>span{color:#235976}
+.home .passport>span{background:none}
+.home .mail-banner{display:flex;align-items:center;padding:8px 12px;background:#ffeac4;box-shadow:0 4px #eccf98;border-radius:18px;gap:10px}
+.home .mailbox{position:static;width:38px;flex:none}
+.home .mail-caption{background:none;padding:0;display:grid;gap:1px;color:#774115;text-align:left;flex:1}
+.home .mail-caption b{font-size:1.08rem}
+.home .mail-caption span{color:#774115;font-size:.81rem}
+.home .mail-banner>i{font-style:normal;font-size:1.45rem;font-weight:900;color:#774115}
+.home .friends{margin-top:4px}
+.home .friends button{background:#fffaf0;box-shadow:0 3px #e9dbc6;color:#644936}
+.home .friends button:first-child{background:#eee7fa;box-shadow:0 3px #d8c6ec;color:#584483}
+@media(max-height:700px){.home .daily-pack{gap:8px;padding-bottom:9px}.daily-pack .launch{min-height:46px}.home .shore{aspect-ratio:360/133}.shore .bubble{font-size:.84rem}}
+@media(prefers-reduced-motion:no-preference){
+ .screen.turn{animation:tab-turn .22s ease-out}
+ @keyframes tab-turn{from{opacity:.45;transform:translateX(var(--turn))}}
+ .brief .chip-stage .chameleon{animation:chip-arrive .42s var(--spring)}
+ @keyframes chip-arrive{from{opacity:.4;transform:translateY(12px) scale(.93)}}
+}
 </style>
 </head>
 <body>
@@ -761,7 +1081,7 @@ body.briefing header{display:none}
 // Keep the 0.1 key so progress (streak days) survives the update.
 const storageKey = 'brain-game-debug-0.1';
 const ROUND_MS = 60000;
-const DAILY_MS = 25000;
+
 const $ = (selector, root = document) => root.querySelector(selector);
 const main = $('#main');
 const nav = $('#nav');
@@ -827,6 +1147,9 @@ const cues={
   stamp:[['lift',1,0,.31,.18],['pluck',1,.11,.52,.24],['glass',1.33,.19,.7,.22],['glass',1.67,.27,.68,.26],['glass',2,.36,.68,.25]],
   start:[['step',.96,0,.38,.07],['glass',1.33,.036,.74,.23]],
   page:[['step',.83,0,.45,.075]],
+  bloom:[['lift',1.22,0,.26,.16],['glass',1.25,.075,.49,.20],['glass',1.5,.165,.49,.21],['pluck',2,.26,.55,.23]],
+  badge:[['wood',1.4,0,.42,.13],['pluck',1.5,.07,.5,.18],['glass',2,.15,.57,.25]],
+  promote:[['pluck',1.12,0,.51,.16],['glass',1.68,.084,.55,.22]],
   count:[['wood',1.86,0,.28,.09]]
 };
 function tone(kind) {
@@ -1031,9 +1354,11 @@ window.handleBack = () => {
     else if (run.phase === 'pause') resumeRun();
     return true;
   }
+  if(view==='garden'){leaveGarden();return true;}
+  if (view==='cup'){cupBack();return true;}
   if (view === 'duel' || view === 'album') { leaveExtra(); return true; }
   if (['task','landing','dock'].includes(view)) { leaveTrip(); return true; }
-  if (view==='islands'){show(tab);return true;}
+  if (view==='islands'||view==='mail'){show(tab);return true;}
   if (view === 'practice') { exitPractice(); return true; }
   if (view === 'intro') { quitFlow(); return true; }
   if (view === 'streak') { show(lastFinal ? 'final' : sampleReturn); return true; }
@@ -1207,36 +1532,132 @@ const GLYPHS = [
 const glyph = (key) => `<span class="glyph" role="img" aria-label="${GLYPHS[key][1]}"><svg aria-hidden="true"><use href="#${GLYPHS[key][0]}"/></svg></span>`;
 const figure = (shape, color) => `<svg class="mini-figure" viewBox="0 0 100 100" aria-hidden="true"><g fill="${FIG_COLORS[color].c}" stroke="${FIG_COLORS[color].c}">${FIG_SHAPES[shape].svg}</g></svg>`;
 
+function routeTrace(q){
+  let x=q.start%q.n+.5,y=Math.floor(q.start/q.n)+.5;
+  const points=[[x,y]];
+  for(const d of q.moves){
+    x+=DIRS[d][0];y+=DIRS[d][1];points.push([x,y]);
+  }
+  return `<svg class="route-trace" viewBox="0 0 ${q.n} ${q.n}" aria-hidden="true">
+    <polyline points="${points.join(' ')}" pathLength="1" fill="none" stroke="currentColor" stroke-width=".08" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${x}" cy="${y}" r=".14" fill="currentColor"/></svg>`;
+}
+// Postal puzzles use only the seeded generator, including all distractors.
+const postagePaths=[
+ 'M3 8h18v12H3zM2 4h20v4H2zM12 9v11M8 13h8',
+ 'M15 5a6 6 0 1 1-9 8 6 6 0 0 1 9-8Zm0 10 6 6M8 10h4',
+ 'M2 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0m7 0 3-4 3 4-3 4zM17 9h5v6h-5z',
+ 'M3 8h7M6.5 4.5v7M14 7h7m-7 4h7M4 17h16',
+ 'M12 2v3m0 14v3M2 12h3m14 0h3m-6-4-2 6-6 2 2-6zM21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0'
+];
+const mailIds=['code','typo','beads','cargo','helm'];
+const mailPick=(q,a)=>Number(a)===q.answer?'ok':'bad';
+const beadShapes=['<circle cx="16" cy="16" r="13"/>','<path d="M16 1 31 29H1Z"/>','<rect x="3" y="3" width="26" height="26" rx="5"/>','<path d="M16 0 32 16 16 32 0 16Z"/>','<path d="M11 1h10v10h10v10H21v10H11V21H1V11h10Z"/>'];
+function bead(i){
+  return `<svg class="bead" viewBox="0 0 32 32" role="img" aria-label="${['Круг','Треугольник','Квадрат','Ромб','Крест'][i]}" fill="${['#cc5541','#247e53','#406cc2','#9851ac','#a5630e'][i]}">${beadShapes[i]}</svg>`;
+}
+const winds=['вверх','вправо','вниз','влево'];
+const arrowAt=d=>`<svg class="helm-needle" viewBox="0 0 32 32" role="img" aria-label="${winds[d]}" style="transform:rotate(${90*d}deg)"><path d="M16 27V5M5 16 16 5l11 11" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+function postalGames(){
+ return [
+  {
+   id:'code',area:'memory',name:'Шифр',how:'Запомни цифры на посылке. Я закрою одну из них, а ты назови её.',
+   make(L,stage=L*2){
+     const n=2+Math.floor(stage/4),digits=sample(10,n),at=ri(0,n-1),answer=digits[at];
+     return {digits,at,answer,show:true,ms:1400+n*260,opts:shuffle([answer,...sample(10,10).filter(d=>!digits.includes(d)).slice(0,stage<3?1:3)])};
+   },
+   start(q,later,paint){later(q.ms,()=>{q.show=false;paint()})},
+   prompt:q=>q.show?'Запомни шифр':'Какой цифры не хватает?',
+   render(q){
+     return `<div class="qcard parcel"><div class="tape"></div><div class="digits">${q.digits.map((v,i)=>`<b class="${i===q.at&&!q.show?'gap-digit':''}">${i===q.at&&!q.show&&!q.done?'?':v}</b>`).join('')}</div></div>`+(q.show?'<button class="ready-now" data-action="ready-now">Запомнил</button>':choiceHtml(q,q.opts,q.answer));
+   },
+   pick:(q,a)=>q.show?null:mailPick(q,a),explain:q=>'Шифр '+q.digits.join(' ')
+  },
+  {
+   id:'typo',area:'attention',name:'Опечатка',how:'Сравни две строки. Нажми на столбик, где знаки разные.',
+   make(L,stage=L*2){
+     const n=3+Math.floor(stage/5),pairs=stage<6?['38','27','16','49']:stage<12?['69','38','56','89']:['НП','ШЩ','ВБ','ЦИ','ЬЪ','ЗЭ'];
+     const top=Array.from({length:n},()=>pick(pairs)[ri(0,1)]),answer=ri(0,n-1),bottom=top.slice();
+     bottom[answer]=pick(pairs.filter(p=>p.includes(top[answer]))).replace(top[answer],'');
+     return {top,bottom,answer};
+   },
+   prompt:()=> 'Где опечатка?',
+   render:q=>`<div class="match-lines">${q.top.map((c,i)=>`<button class="ans ${mark(q,i,q.answer)}" data-a="${i}" ${q.done?'disabled':''}><b>${c}</b><b>${q.bottom[i]}</b></button>`).join('')}</div>`,
+   pick:mailPick,explain:q=>q.top[q.answer]+' и '+q.bottom[q.answer]+' · столбец '+(q.answer+1)
+  },
+  {
+   id:'beads',area:'logic',name:'Бусы',how:'Обе половины нитки одинаковы. Найди пропавшую бусину.',
+   make(L,stage=L*2){
+     const n=stage<5?2:stage<12?3:4, motif=sample(5,n);
+     if(stage>=9)motif[n-1]=motif[0];
+     const row=[...motif,...motif],hole=stage<4?row.length-1:ri(0,row.length-1),answer=row[hole];
+     const opts=shuffle([...new Set([answer,...motif,...sample(5,5)])].slice(0,stage<3?2:4));
+     return {row,hole,answer,opts};
+   },
+   prompt:()=> 'Какой бусины не хватает?',
+   render:q=>`<div class="qcard beads"><div>${q.row.map((i,j)=>j===q.hole&&!q.done?'<b>?</b>':q.done&&j%(q.row.length/2)===q.hole%(q.row.length/2)?bead(i).replace('class="bead"','class="bead linked"'):bead(i)).join('')}</div></div>`+choiceHtml(q,q.opts,q.answer,bead),
+   pick:mailPick,explain:q=>'Обе половины совпадают'
+  },
+  {
+   id:'cargo',area:'math',name:'Балласт',how:'Лодка кренится. Выбери груз для пустого места, чтобы обе стороны весили поровну.',
+   make(L,stage=L*2){
+     const sum=ri(4,8+L*6),answer=ri(1,sum-1),split=v=>{const a=ri(1,v-1);return [a,v-a]};
+     const left=stage<4?[sum]:split(sum),right=stage>=11&&sum-answer>1?split(sum-answer):[sum-answer];
+     return {sum,answer,left,right,opts:numberOptions(answer,[answer+1,answer-1,sum,sum-answer,Math.abs(left[0]-right[0])].filter(v=>v>0),stage<3?2:4)};
+   },
+   prompt:()=> 'Какой груз добавить?',
+   render(q){
+     const crates=a=>a.map(v=>`<b>${v}</b>`).join('<i>+</i>');
+     return `<div class="qcard cargo"><div>${crates(q.left)}</div><strong>=</strong><div>${crates(q.right)}<i>+</i><b class="missing-box">${q.done?q.answer:'?'}</b></div></div>`+choiceHtml(q,q.opts,q.answer)
+   },
+   pick:mailPick,explain:q=>q.sum+' − '+q.right.join(' − ')+' = '+q.answer
+  },
+  {
+   id:'helm',area:'spatial',name:'Штурвал',how:'Начни со стрелки. Поворачивай её по порядку на четверть круга. Куда теперь плыть?',
+   make(L,stage=L*2){
+     const start=stage<2?0:ri(0,3),steps=Array.from({length:1+Math.floor(stage/5)},()=>pick([-1,1]));
+     const answer=(start+8+steps.reduce((a,b)=>a+b,0))%4;
+     return {start,steps,answer,opts:[0,1,2,3]};
+   },
+   prompt:q=>q.done?'Повороты по порядку':'Куда укажет стрелка?',
+   render:q=>`<div class="qcard compass"><div>${arrowAt(q.start)}</div><section>${q.steps.map((s,i)=>q.done?`<b class="turn-result">${arrowAt((q.start+8+q.steps.slice(0,i+1).reduce((v,z)=>v+z,0))%4)}</b>`:`<b aria-label="${s===1?'Направо':'Налево'}"><svg viewBox="0 0 32 32" style="transform:scaleX(${s})" aria-hidden="true"><path d="M6 27v-8Q6 9 17 9h9m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></b>`).join('')}</section></div>`+choiceHtml(q,q.opts,q.answer,arrowAt),
+   pick:mailPick,explain:q=>'В конце стрелка смотрит '+winds[q.answer]
+  }
+ ].map(g=>({...g,since:'0.5.7'}))
+}
+
 const GAMES = [
   {
     id: 'flash', area: 'memory', name: 'Вспышка',
-    how: 'Запомни светящиеся клетки. Когда они погаснут, отметь их на поле.',
+    how: 'Запомни узор и отметь плитки в любом порядке.',
     make(L, stage = L * 2) {
       const n = at([3, 3, 4, 4, 4, 5, 5, 5, 5, 5], L);
       const k = at([2, 3, 4, 5, 5, 6, 7, 7, 8, 9], L) + (stage === 19 ? 1 : 0);
       return { n, cells: new Set(sample(n * n, k)), found: new Set(), show: true,
-        ms: Math.max(1050, 1490 + k * 145 - stage * 55) };
+        ms: 1900 + k*175 };
     },
     start(q, later, redraw) { later(q.ms, () => { q.show = false; redraw(); }); },
-    prompt: (q) => q.done?.ok?'Готово':q.show ? 'Запомни клетки' : `Найди ещё ${q.cells.size - q.found.size}`,
+    prompt:q=>q.done?(q.done.ok?'Точно!':'Вот где были плитки'):q.show?'Запомни узор':'Повтори узор',
     render(q) {
-      return gridHtml(q.n, (i) => {
-        let c = '';
-        if (q.show && q.cells.has(i)) c = 'lit';
-        else if (q.found.has(i)) c = 'good';
-        else if (q.done && !q.done.ok && String(i) === q.done.a) c = 'bad';
-        else if (q.done && !q.done.ok && q.cells.has(i)) c = 'hint';
-        return { c, dis: q.show || !!q.done, t: c === 'bad' ? '×' : '' };
-      });
+      const n=q.cells.size;
+      const count=q.found.size;
+      const status=q.done?'':q.show?'<button class="ready-now" data-action="ready-now">Запомнил</button>':'Выбрано '+count+' из '+n;
+      return '<div class="recall">'+gridHtml(q.n,i=>{
+        const target=q.cells.has(i), chosen=q.found.has(i);
+        const c=q.show&&target?'lit':q.done?chosen?(target?'good':'bad'):target?'hint':'':chosen?'picked':'';
+        const mark=c==='bad'?'×':c==='good'||c==='picked'?'✓':c==='hint'?'●':'';
+        return {c,t:mark,dis:q.show||!!q.done||chosen,
+          label:'Ряд '+(1+Math.floor(i/q.n))+', столбец '+(1+i%q.n)+(chosen?', выбрана':'')};
+      })+`<div class="recall-status" aria-live="polite">${status}${!q.show&&!q.done?`<span aria-hidden="true">${Array.from({length:n},(_,i)=>i<count?'<i class="marked"></i>':'<i></i>').join('')}</span>`:''}</div></div>`;
     },
-    pick(q, a) {
-      if (q.show) return null;
-      const i = Number(a);
-      if (q.found.has(i)) return null;
-      if (!q.cells.has(i)) return 'bad';
+    pick(q,a){
+      const i=Number(a);
+      if(q.show||q.done||!Number.isInteger(i)||i<0||i>=q.n*q.n||q.found.has(i))return null;
       q.found.add(i);
-      return q.found.size === q.cells.size ? 'ok' : 'part';
-    }
+      if(q.found.size<q.cells.size)return 'part';
+      return [...q.cells].every(v=>q.found.has(v))?'ok':'bad';
+    },
+    explain:q=>'Верно '+[...q.found].filter(i=>q.cells.has(i)).length+' из '+q.cells.size
   },
   {
     id: 'order', area: 'memory', name: 'По порядку',
@@ -1246,7 +1667,7 @@ const GAMES = [
       return { n, k, pos: sample(n * n, k), next: 0, hidden: false, ms: stage >= 6 ? Math.max(750, 1200 + k * 260 - stage * 62) : 0 };
     },
     start(q, later, redraw) { if (q.ms) later(q.ms, () => { if (!q.hidden) { q.hidden = true; redraw(); } }); },
-    prompt: (q) => q.done?.ok?'Готово':q.hidden ? `Дальше: ${q.next + 1}` : 'Запомни, где числа',
+    prompt: (q) => q.done?(q.done.ok?'Готово':'Нужно было найти '+(q.next+1)):q.hidden ? `Найди ${q.next + 1}` : 'Запомни и начни с 1',
     render(q) {
       return gridHtml(q.n, (i) => {
         const num = q.pos.indexOf(i);
@@ -1259,6 +1680,7 @@ const GAMES = [
     },
     pick(q, a) {
       const i = Number(a), num = q.pos.indexOf(i);
+      if (!q.hidden && q.next===0 && num!==0)return null;
       if (num >= 0 && num < q.next) return null;
       if (num !== q.next) return 'bad';
       q.next++;
@@ -1324,7 +1746,7 @@ const GAMES = [
       if (type === 'inter') { const a = ri(1, 9), d1 = ri(1, 4), b = ri(10, 30), d2 = ri(2, 5) * (R() < .5 ? 1 : -1); for (let i = 0; i < 6; i++) s.push(i % 2 ? b + (i >> 1) * d2 : a + (i >> 1) * d1); }
       const answer = s.at(-1), shown = s.slice(0, -1);
       const lastDiff = shown.at(-1) - shown.at(-2);
-      return { shown, answer, opts: numberOptions(answer, [shown.at(-1) + lastDiff, answer + 1, answer - 1, answer + 2, answer - 2, answer + lastDiff, answer + 10]) };
+      return { type, shown, answer, opts: numberOptions(answer, [shown.at(-1) + lastDiff, answer + 1, answer - 1, answer + 2, answer - 2, answer + lastDiff, answer + 10]) };
     },
     prompt: () => 'Какое число следующее?',
     render(q) {
@@ -1371,6 +1793,7 @@ const GAMES = [
       const e = expression(L, stage);
       return { t: e.t, answer: e.v, opts: numberOptions(e.v, [e.v + 1, e.v - 1, e.v + 2, e.v - 2, e.v + 10, e.v - 10, e.v + 5]) };
     },
+    explain:q=>q.t+' = '+q.answer,
     prompt: () => 'Сколько будет?',
     render(q) {
       return `<div class="qcard"><span class="expr">${q.t} = ${q.done ? q.answer : '?'}</span></div>` + choiceHtml(q, q.opts, q.answer);
@@ -1393,6 +1816,7 @@ const GAMES = [
       right = best ? best.right : { t: `${left.v + 1}`, v: left.v + 1 };
       return { cards: [left, right], answer: left.v > right.v ? 0 : 1 };
     },
+    explain:q=>q.cards[q.answer].v+' > '+q.cards[1-q.answer].v,
     prompt: () => 'Где больше?',
     render(q) {
       return `<div class="answers">${q.cards.map((c, i) => `<button class="ans big ${mark(q, i, q.answer)}" data-a="${i}"${q.done ? ' disabled' : ''}><span>${c.t}${q.done ? `<br><small style="font-size:.9rem">= ${c.v}</small>` : ''}</span></button>`).join('')}</div>`;
@@ -1435,10 +1859,11 @@ const GAMES = [
       return { n, start, moves, answer: y * n + x, hidden: false, ms: stage >= 13 ? Math.max(1600, 1500 + k * 330 - (stage - 13) * 280) : 0 };
     },
     start(q, later, redraw) { if (q.ms) later(q.ms, () => { q.hidden = true; redraw(); }); },
-    prompt: (q) => q.hidden ? 'Где теперь фишка?' : 'Пройди по стрелкам',
+    explain:q=>'Ряд '+(Math.floor(q.answer/q.n)+1)+', столбец '+(q.answer%q.n+1),
+    prompt: (q) => q.done && !q.done.ok ? 'Вот путь фишки' : q.hidden ? 'Где теперь фишка?' : 'Пройди по стрелкам',
     render(q) {
       const arrows = `<div class="arrows" aria-label="${q.hidden && !q.done ? 'Стрелки скрыты' : `Ходы: ${q.moves.map((d) => DIRS[d][3]).join(', ')}`}">${q.moves.map((d, i) => `<span class="${q.hidden && !q.done ? 'hid' : ''}" style="animation-delay:${i * 60}ms">${q.hidden && !q.done ? '•' : `<svg style="transform:rotate(${DIRS[d][2]}deg)"><use href="#i-arrow"/></svg>`}</span>`).join('')}</div>`;
-      return arrows + gridHtml(q.n, (i) => {
+      const board=gridHtml(q.n, (i) => {
         let c = i === q.start ? 'start' : '';
         if (q.done) {
           if (String(i) === q.done.a) c += q.done.ok ? ' good' : ' bad';
@@ -1446,6 +1871,8 @@ const GAMES = [
         }
         return { c, dis: !!q.done, label: `${i === q.start ? 'Старт. ' : ''}Ряд ${Math.floor(i / q.n) + 1}, столбец ${i % q.n + 1}` };
       });
+      if(!q.done || q.done.ok)return arrows+board;
+      return arrows+board.slice(0,-6)+routeTrace(q)+'</div>';
     },
     pick: (q, a) => Number(a) === q.answer ? 'ok' : 'bad'
   },
@@ -1460,6 +1887,7 @@ const GAMES = [
       return { shown, answer, opts, hidden: false, delay: Math.max(850, 1500 + count * 220 - stage * 55) };
     },
     start(q, later, redraw) { later(q.delay, () => { q.hidden = true; redraw(); }); },
+    explain:q=>'Пропал знак «'+GLYPHS[q.answer][1]+'»',
     prompt: (q) => q.hidden ? 'Что исчезло?' : 'Запомни знаки',
     render(q) {
       const board = q.hidden ? q.shown.filter((key) => key !== q.answer) : q.shown;
@@ -1517,19 +1945,19 @@ const GAMES = [
   },
   {
     id:'switch',since:'0.5.3', area:'memory', name:'Подмена',
-    how:'Запомни рисунки. Когда один из них изменится, нажми на него.',
+    how:'Я подменю один рисунок. Нажми на тот, что изменился.',
     make(L,stage=L*2) {
       const n=stage<6?2:stage<16?3:4;
       const pool=sample(GLYPHS.length,Math.min(GLYPHS.length-1,3+L));
       const cells=Array.from({length:n*n},()=>pick(pool));
       const changed=ri(0,cells.length-1);
       const replacement=pick(pool.filter(x=>x!==cells[changed]));
-      return {cells,changed,replacement,n,phase:'study',ms:1300+n*n*85-stage*52};
+      return {cells,changed,replacement,n,phase:'study',ms:1800+n*n*100};
     },
     start(q,later,redraw) {
-      later(q.ms,()=>{q.phase='blank';redraw();later(370,()=>{q.phase='find';redraw();});});
+      later(q.ms,()=>{q.phase='blank';redraw();later(275,()=>{q.phase='find';redraw();});});
     },
-    prompt:q=>q.phase==='find'?'Что изменилось?':'Запомни рисунки',
+    prompt:q=>q.phase==='find'?'Что изменилось?':q.phase==='blank'?'Сейчас…':'Запомни рисунки',
     render(q) {
       return gridHtml(q.n,i=>{
         const current=q.phase==='find' && i===q.changed?q.replacement:q.cells[i];
@@ -1543,7 +1971,7 @@ const GAMES = [
   },
   {
     id:'flock',since:'0.5.3',area:'attention',name:'В центре',
-    how:'Куда смотрит средняя стрелка? Соседние стрелки могут сбить с толку.',
+    how:'Следи за стрелкой в центре. Остальные я поставил, чтобы тебя запутать.',
     make(L,stage=L*2) {
       const opts=stage<5?[3,1]:[0,1,3,2];
       const answer=pick(opts), other=opts.filter(x=>x!==answer);
@@ -1626,7 +2054,7 @@ const GAMES = [
   },
   {
     id:'queue',since:'0.5.3',area:'logic',name:'Очередь',
-    how:'Все стоят в очереди. Сопоставь подсказки и найди нужное место.',
+    how:'Читай, кто за кем стоит. Я спрошу про одно место в очереди.',
     make(L,stage=L*2) {
       const n=stage<2?2:stage<10?3:4;
       const order=shuffle(['Аня','Лев','Яна','Петя','Марк','Даша']).slice(0,n);
@@ -1661,7 +2089,7 @@ const GAMES = [
   },
   {
     id:'pair',since:'0.5.3',area:'math',name:'Пара',
-    how:'Нажми на два числа, которые в сумме дают цель. Повторный тап отменяет выбор.',
+    how:'Выбери два числа с нужной суммой. Передумал? Нажми на число ещё раз.',
     make(L,stage=L*2) {
       const max=9+L*9, n=stage<4?4:stage<12?6:8;
       const [a,b]=sample(max,2).map(x=>x+1);
@@ -1684,10 +2112,10 @@ const GAMES = [
       return q.selected+v===q.target?'ok':'bad';
     },
     explain:q=>q.pair.join(' + ')+' = '+q.target
-  }
+  },...postalGames()
 ];
 const GAME = Object.fromEntries(GAMES.map((g) => [g.id, g]));
-const icon = (id, size) => `<svg${size ? ` width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#g-${id}"/></svg>`;
+const icon = (id, size=24) => mailIds.includes(id)?`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${postagePaths[mailIds.indexOf(id)]}"/></svg>`:`<svg${size ? ` width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#g-${id}"/></svg>`;
 
 /* ---------- progress storage ---------- */
 const weekdays = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -1824,6 +2252,127 @@ function talkIsland(){
   }
   tickChat();
 }
+// Every stop has a stable seed. Old island and daily checkpoints stay independent.
+const parcels=[
+ ['Письмо из бухты','В порту нашли сумку с письмами. Одно промокло насквозь. Помоги прочесть номер.','Пять писем дошли. На дне сумки нашлась панама!'],
+ ['Смена на маяке','Смотритель зажёг фонарь, а корабли всё кружат. Кажется, на карте ошибка.','Смотритель машет с берега. Смотри, что он нам передал!'],
+ ['Тропа за соснами','Белки разметили тропу бусинами. Одну, кажется, утащила сорока.','Белки получили почту. А мне оставили веточку.'],
+ ['Ярмарка у причала','На борт погрузили ящики с лимонами. Ещё немного, и мы зачерпнём воды.','Лимоны на прилавке. Хозяин дал мне свою кепку.'],
+ ['Ночная почта','На рифе темно. Держи штурвал, а я посвечу.','Все письма на месте. Теперь у нас есть капитанская фуражка!']
+];
+// The last four notes on each island follow the rotating games.
+const letters=[
+ ['В адресе две разные цифры. Хорошо, что мы взяли копию.','Моллюск заказал бусы. По дороге одна бусина укатилась в песок.','Два ящика на левый борт. Так… А почему у меня лапы уже в воде?','За буйком повернём к маяку. Я за руль, ты за карту.'],
+ ['Фонарь мигает в такт узору. Какого сигнала не хватает?','Запасные лампы едут в трюме. Расставим их поровну.','В тумане видно только первую стрелку. Остальное подскажет смотритель.','Ключ от маяка под кодовым замком. Соль разъедает цифры.'],
+ ['На весах орехи. Белки сразу заметят, если кому-то достанется больше.','На каждой сосне стрелка. Вот только тропу под хвоей не видно.','Белки прячут орехи в дуплах с номерами. Сейчас покажу нужный.','Проверь эти две записки. Одну переписали с ошибкой.'],
+ ['Лавка за поворотом. Или за двумя? Сверимся с картой.','На ярмарке выдали номерок. Запомни его, я пока найду нашу корзину.','Ценник и чек должны совпасть. Покажи, где продавец ошибся.','Перед закрытием развесим гирлянду. Одного фонарика не хватает.'],
+ ['У каждой лодки свой позывной. Наш сейчас мелькнёт на экране.','В лунном свете всё двоится. Эти строчки точно одинаковые?','Звёзды складываются в узор. Одну закрыла туча.','Остался один ящик. Уравновесим лодку и домой.']
+];
+function deliveryNote(t){return t.stage?letters[t.index][t.stage-1]:parcels[t.index][1]}
+
+const hats=['Без шляпы','Панама','Маячок','Веточка','Кепка','Капитан'];
+function hatArt(id){
+ const drawing=[
+ '',
+ '<path fill="#f3b84d" d="M37 21Q39-13 68-14Q98-17 108 25Z"/><path d="M38 10Q75 3 105 13L108 29 36 25" fill="#db643b"/><path d="M11 27Q16 10 119 20Q139 24 126 36L22 38Q7 38 11 27" fill="#ffdb7c"/>',
+ '<rect x="36" y="-6" width="72" height="37" rx="18" fill="#28536d"/><path d="M19 30Q64 15 126 30" stroke="#326987" stroke-width="16" stroke-linecap="round"/><circle cx="87" cy="12" r="20" fill="#ef953b"/><circle cx="87" cy="12" r="13" fill="#ffed99"/><circle cx="91" cy="7" r="5" fill="#fffdf2"/>',
+ '<path d="M77 26Q71-4 58-17" stroke="#397353" stroke-width="7" fill="none"/><path fill="#31875b" d="M67 11Q28 9 23-22Q62-27 67 11"/><path fill="#57af5b" d="M73 15Q74-26 117-30Q114 9 73 15"/><circle cx="71" cy="18" r="10" fill="#f88153"/>',
+ '<path fill="#e0523d" d="M27 27Q37-14 71-9Q107-10 115 26Z"/><path d="M27 26Q101 14 146 29Q155 41 99 37L26 37Z" fill="#b63f30"/><circle cx="79" cy="9" r="10" fill="#ffe382"/>',
+ '<path d="M35 22Q-3-7 37-14Q81-29 118-10Q143 1 105 28" fill="#fffaf0" stroke="#274367" stroke-width="5"/><path d="M33 18H113Q163 30 134 36L34 35Z" fill="#274367"/><path fill="#f7be35" d="M78-8 83 1 94 3 86 10 87 20 78 15 68 20 70 10 62 3 73 1Z"/>'
+ ][id];
+ return drawing?`<g transform="rotate(-9 71 35)">${drawing}</g>`:'';
+}
+function mailId(k){return mailIds[(Math.floor(k/5)+k%5)%5]}
+function mailStage(k,j){return Math.min(19,Math.floor(k/5)*4+Math.floor((k%5+j)/2))}
+function mailSeed(k,j){return (0x570b26+Math.imul(5*k+j,2654435761))>>>0}
+function readMail(raw){
+ const scores=Array.from({length:25},(_,k)=>{
+   const v=raw?.scores?.[k];return Number.isInteger(v)&&v>=0&&v<=5?v:0;
+ });
+ const first=scores.findIndex(n=>n<3),next=first===-1?25:first;
+ scores.fill(0,next+1);
+ const d=raw?.draft;
+ const draft=d&&Number.isInteger(d.k)&&d.k>=0&&d.k<=next&&d.k<25&&Array.isArray(d.answers)&&d.answers.length>0&&d.answers.length<5&&d.answers.every(a=>typeof a==='boolean')?{k:d.k,answers:d.answers.slice()}:null;
+ const hat=Number.isInteger(raw?.hat)&&raw.hat>=0&&raw.hat<=Math.floor(next/5)?raw.hat:0;
+ return {scores,draft,hat};
+}
+function delivered(){
+ const k=state.mail.scores.findIndex(n=>n<3);return k<0?25:k;
+}
+function mailNext(){return state.mail.draft?.k??Math.min(24,delivered())}
+let mailPage=null;
+function mailMap(){
+ const next=delivered(),m=state.mail,d=m.draft;
+ const chapter=mailPage??Math.floor(mailNext()/5),land=islands[chapter],base=chapter*5;
+ const completed=Math.max(0,Math.min(5,next-base));
+ return `<section class="screen post-map">
+   <div class="between"><div class="row"><button class="close" data-action="map-back" aria-label="Назад">‹</button><h1 tabindex="-1">Почта Чипа</h1></div><b>${next}/25</b></div>
+   <div class="island-tabs">${islands.map((i,j)=>`<button data-chapter="${j}" aria-label="${i.name}" aria-pressed="${chapter===j}" style="--hue:${i.land}">${next>=5*j+5?'✓':j+1}</button>`).join('')}</div>
+   <div class="post-hero">${islandScene(chapter)}<strong>${land.name}</strong></div>
+   <div class="between"><h2>${parcels[chapter][0]}</h2><small>${completed}/5</small></div>
+   ${d&&Math.floor(d.k/5)!==chapter?`<button class="recover" data-letter="${d.k}">Продолжить · ${GAME[mailId(d.k)].name} (${d.answers.length}/5)</button>`:''}
+   <div class="mail-stops">${Array.from({length:5},(_,j)=>{
+     const k=base+j,g=GAME[mailId(k)],score=m.scores[k],open=k<=next;
+     return `<button class="letter-stop area-${g.area} ${k===next?'here':''}" data-letter="${k}" ${open?'':'disabled'}><span>${icon(g.id,24)}</span><b>${g.name}</b><small>${d?.k===k?'Продолжить':!open?'№ '+(k+1):score>=3?(score===5?'★ 5/5':score+'/5'):score?'Ещё раз':'В путь ›'}</small></button>`;
+   }).join('')}</div>
+   <button class="hat-reward" data-action="wardrobe"><svg viewBox="0 -35 155 85">${hatArt(chapter+1)}</svg><b>${hats[chapter+1]}</b><small>${completed===5?'Примерить ›':base>next?'Сначала пройди «'+islands[chapter-1].name+'»':'За пять доставок'}</small></button>
+ </section>`
+}
+function startMail(k){
+ if(!Number.isInteger(k)||k<0||k>=25||k>delivered())return;
+ mailPage=Math.floor(k/5);
+ const d=state.mail.draft;
+ trip={mail:true,k,index:mailPage,stage:k%5,id:mailId(k),answers:d?.k===k?d.answers.slice():[]};
+ show('landing');
+}
+function mailLanding(){
+ const t=trip,g=GAME[t.id],d=state.mail.draft,replace=d&&d.k!==t.k;
+ const line=t.answers.length?g.how:deliveryNote(t);
+ main.innerHTML=`<section class="screen landing letter-intro">
+   <div class="between"><button class="close" data-action="chart" aria-label="К почте">×</button><b>${islands[t.index].name} · ${t.stage+1}/5</b></div>
+   <h1 tabindex="-1">${g.name}</h1>
+   ${chameleon('<g transform="translate(-22 -22)">'+icon(t.id,44)+'</g>')}
+   <button class="speech" data-action="speech" aria-label="Чип. ${line}"><b>Чип</b><span id="chip-line" data-full="${line}">${line}</span><i></i></button>
+   ${line!==g.how?`<small>${g.how}</small>`:''}
+   <p class="muted">${replace?'Это заменит попытку «'+GAME[mailId(d.k)].name+'».':t.answers.length?'Уже решено '+t.answers.length+' из 5':'Для доставки нужны 3 из 5'}</p>
+   <button class="btn btn-primary" data-action="sail">${replace?'Заменить попытку':t.answers.length?'Продолжить':'Начать'}</button>
+ </section>`;
+ speakChip();
+}
+function saveMail(t,last){
+ const m=state.mail;
+ if(!last){m.draft={k:t.k,answers:t.answers.slice()};return}
+ m.draft=null;
+ const correct=t.answers.filter(Boolean).length,day=dateKey(new Date());
+ const before=delivered();
+ m.scores[t.k]=Math.max(m.scores[t.k],correct);
+ t.reward=delivered()>before&&t.stage===4;
+ if(t.reward)m.hat=t.index+1;
+ state.days.add(day);state.plays[t.id]++;
+ tally(day,{rounds:1,correct,wrong:5-correct});
+}
+function mailDock(){
+ const t=trip, points=t.answers.filter(Boolean).length,win=points>=3;
+ const title=t.reward?'Награда · '+hats[t.index+1]:win?'Письмо доставлено':points===2?'Не хватило одного ответа':'Попробуем ещё раз?';
+ main.innerHTML=`<section class="screen overlay dock mail-dock">
+ <span class="pill honey">${islands[t.index].name} · ${points} из 5</span>
+ ${chameleon('',win?'proud':'curious')}
+ <h1 tabindex="-1">${title}</h1>
+ <div class="shells">${t.answers.map(ok=>`<span class="${ok?'yes':'no'}">${ok?'✓':'×'}</span>`).join('')}</div>
+ <p>${t.reward?parcels[t.index][2]:!win?'Нужно три верных ответа.':t.k===24?'Вся почта доставлена!':points===5?'Ни одной ошибки.':'Следующее письмо уже в сумке.'}</p>
+ <div class="actions stack">
+ ${win&&t.k<24?`<button class="btn btn-primary" data-letter="${t.k+1}">Дальше · ${GAME[mailId(t.k+1)].name}</button>`:''}
+ ${win&&t.k===24?'<button class="btn btn-primary" data-action="mail-home">На главную</button>':''}
+ <button class="btn ${win?'btn-secondary':'btn-primary'}" data-letter="${t.k}">Ещё раз</button>
+ <button class="btn btn-quiet" data-action="chart">Все письма</button></div></section>`;
+ if(win){tone('stamp');flecks(main.querySelector('.dock'),t.reward?24:9)}
+}
+function wardrobe(){
+ const unlocked=Math.floor(delivered()/5);
+ return `<section class="card stack attire"><div class="between"><h2>Гардероб Чипа</h2><b>${unlocked}/5</b></div>
+ ${chameleon()}<div class="hat-list">${hats.map((h,j)=>`<button data-hat="${j}" aria-pressed="${state.mail.hat===j}" ${j>unlocked?'disabled':''}><svg viewBox="0 -35 155 85">${j?hatArt(j):'<path d="M56-10 99 33m0-43L56 33" stroke="currentColor" stroke-width="12" stroke-linecap="round"/>'}</svg>${h}<small>${j>unlocked?islands[j-1].name:state.mail.hat===j?'Надето':'Выбрать'}</small></button>`).join('')}</div></section>`;
+}
+
 function visit(id) {
   const v=state.voyage;
   if(!canVisit(id,v.best))return;
@@ -1835,6 +2384,7 @@ function visit(id) {
   show('landing');
 }
 function renderLanding() {
+  if(trip.mail)return mailLanding();
   const g=GAME[trip.id], i=islands[trip.index];
   const replace=state.voyage.draft && state.voyage.draft.id!==trip.id;
   main.innerHTML=`<section class="screen landing">
@@ -1849,11 +2399,12 @@ function renderLanding() {
 }
 function leaveTrip() {
   clearTimeout(trip?.timer);
-  trip=null;
-  show('islands');
+  const mail=trip?.mail;trip=null;
+  show(mail?'mail':'islands');
 }
 function tripBoard(t) {
   const j=t.answers.length;
+  if(t.mail)return makeBoard(GAME[t.id],mailStage(t.k,j),mailSeed(t.k,j));
   return makeBoard(GAME[t.id],routes[t.stage][j],(0x54a927+Math.imul(t.index*20+t.stage*5+j,2654435761))>>>0);
 }
 function renderTask() {
@@ -1891,7 +2442,8 @@ function tripPick(a) {
   t.paint();
   const dot=main.querySelectorAll('.shells span')[t.answers.length-1];
   if(dot){dot.className=ok?'yes':'no';dot.textContent=ok?'✓':'×';}
-  if(last){
+  if(t.mail)saveMail(t,last);
+  else if(last){
     const correct=t.answers.filter(Boolean).length;
     v.best[t.id]=Math.max(v.best[t.id]||0,correct);
     v.draft=null;
@@ -1903,9 +2455,10 @@ function tripPick(a) {
   persist();
   haptic(ok?'confirm':'reject');
   tone(ok?'hit':'miss');
-  $('#trip-foot').innerHTML=`<p class="run-feedback" data-tone="${ok?'good':'bad'}">${ok?'Верно':g.explain?.(q)||'Посмотри, где правильный ответ.'}</p><button class="btn btn-primary" data-action="onward">${last?'Итоги':'Дальше'}</button>`;
+  $('#trip-foot').innerHTML=`<p class="run-feedback" data-tone="${ok?'good':'bad'}">${ok?'Верно':g.explain?.(q)||'Ответ выделен зелёным.'}</p><button class="btn btn-primary" data-action="onward">${last?'Итоги':'Дальше'}</button>`;
 }
 function renderDock() {
+  if(trip.mail)return mailDock();
   const t=trip, points=t.answers.filter(Boolean).length, passed=points>=3;
   const land=islands[t.index], finished=passed&&t.stage===3;
   const title=finished?'Остров пройден':points===5?'Все пять!':passed?'Этап пройден':'Почти!';
@@ -1924,6 +2477,514 @@ function renderDock() {
   if(passed){tone('stamp');flecks(main.querySelector('.dock'),14);}
 }
 
+// Two players share a phone. Keep only the seeds and completed choices in the save.
+// The second player gets a fresh board, even for games with mutable selections.
+let cup=null;
+function readMatch(data){
+  if(!data || ![3,5,7].includes(data.boards?.length)||!Array.isArray(data.boards)||![0,1].includes(data.first))return null;
+  const boards=data.boards.map(b=>readReview([b])[0]);
+  if(boards.some(b=>!b)||!Array.isArray(data.hands)||data.hands.length>boards.length*2)return null;
+  const hands=[];
+  for(const h of data.hands){
+    if(typeof h?.ok!=='boolean'||!Array.isArray(h.inputs)||!h.inputs.length||h.inputs.length>16||
+      !h.inputs.every(a=>typeof a==='string' && /^[а-яёА-ЯЁa-zA-Z0-9-]{1,20}$/.test(a)))return null;
+    hands.push({ok:h.ok,inputs:h.inputs.slice()});
+  }
+  return {boards,hands,first:data.first};
+}
+function readCups(raw){
+  const draft=readMatch(raw?.draft);
+  return {draft:draft&&draft.hands.length<draft.boards.length*2?draft:null,
+    recent:(Array.isArray(raw?.recent)?raw.recent:[]).slice(0,8).flatMap(r=>{
+      const match=readMatch(r);
+      return match && match.hands.length===match.boards.length*2 && validDay(r.day)?[{...match,day:r.day}]:[];
+    })};
+}
+function cupScores(m){
+  const scores=[0,0];
+  for(let i=0;i<Math.floor(m.hands.length/2);i++){
+    const first=(m.first+i)%2;
+    for(let j=0;j<2;j++) if(m.hands[2*i+j].ok)scores[(first+j)%2]++;
+  }
+  return scores;
+}
+function cupRound(m){return Math.floor(m.hands.length/2)}
+function mover(m){return (m.first+cupRound(m)+m.hands.length%2)%2}
+function cupNames(i){return i?'Манго':'Мята'}
+function side(i){return `<span class="team team-${i}">${cupNames(i)}</span>`}
+function cupLineup(n,pool='mix'){
+  if(pool!=='mix')return Array(n).fill(pool);
+  const areas=shuffle(AREA_ORDER),used=new Set();
+  return Array.from({length:n},(_,i)=>{
+    const g=pick(GAMES.filter(g=>g.area===areas[i%5]&&!used.has(g.id)));
+    used.add(g.id);return g.id;
+  });
+}
+function cupOpen(){
+  clearTimeout(cup?.timer);
+  cup={back:view==='final'?'final':cup?.back??tab,phase:'setup',pool:'mix',ids:cupLineup(5),debug:!!(app.debug&&shortRounds.checked)};
+  show('cup');
+}
+function cupClose(){
+  clearTimeout(cup?.timer);
+  const back=cup?.back??tab;
+  cup=null;show(back);
+}
+function cupBack(){
+  clearTimeout(cup?.timer);
+  if(cup.phase==='review'){cup.phase=cup.returnTo;show('cup');return}
+  if(cup.phase==='picker'||cup.phase==='replace'){cup.phase='setup';show('cup');return}
+  if(cup.phase==='setup'){cupClose();return}
+  if(cup.phase==='play'){cup.phase='ready';cup.q=null;cup.paint=null;show('cup');return}
+  cupOpen();
+}
+function cupSave(){
+  if(cup.debug)return;
+  const m=cup.match;
+  if(m.hands.length===m.boards.length*2){
+    const day=dateKey(new Date());
+    state.cups.recent=[{...m,day},...state.cups.recent].slice(0,8);
+    state.cups.draft=null;
+    tally(day,{duels:1});
+  }else state.cups.draft=m;
+  persist();
+}
+function cupStart(mode){
+  if(!cup)return;
+  clearTimeout(cup.timer);
+  if(mode==='resume'){
+    if(!state.cups.draft||cup.debug)return;
+    cup.match=state.cups.draft;
+    cup.ids=cup.match.boards.map(b=>b.id);
+  }else{
+    if(mode==='new'&&state.cups.draft&&!cup.debug){cup.phase='replace';show('cup');return}
+    const prev=mode==='rematch'?cup.match:null;
+    const ids=prev?prev.boards.map(b=>b.id):cup.ids;
+    const boards=ids.map((id,i)=>{
+      const stage=Math.round(i*12/(ids.length-1));
+      let seed=Math.floor(Math.random()*4294967296);
+      if(prev){
+        const g=GAME[id],before=g.render(makeBoard(g,stage,prev.boards[i].seed));
+        for(let attempt=0;attempt<32&&g.render(makeBoard(g,stage,seed))===before;attempt++)seed=(seed+2654435761)>>>0;
+      }
+      return {id,stage,seed};
+    });
+    cup.match={boards,first:prev?1-prev.first:0,hands:[]};
+    cupSave();
+  }
+  cup.phase='ready';tone('start');show('cup');
+}
+function cupPlay(){
+  const c=cup;
+  if(!c||c.phase!=='ready'||view!=='cup')return;
+  const b=c.match.boards[cupRound(c.match)],g=GAME[b.id];
+  c.phase='play';c.id=b.id;c.inputs=[];
+  const q=c.q=makeBoard(g,b.stage,b.seed);
+  show('cup');
+  const paint=c.paint=()=>{
+    $('#cup-prompt').textContent=g.prompt(q);
+    $('#cup-board').innerHTML=g.render(q);
+  };
+  paint();
+  const later=(ms,fn)=>{
+    clearTimeout(c.timer);
+    c.timer=setTimeout(()=>{
+      if(cup===c&&view==='cup'&&c.phase==='play'&&c.q===q)fn();
+    },ms);
+  };
+  g.start?.(q,later,paint);
+}
+function cupPick(a){
+  const c=cup;
+  if(!c||c.phase!=='play'||view!=='cup')return;
+  const q=c.q,g=GAME[c.id],res=g.pick(q,a);
+  if(!res)return;
+  if(g.id==='pair')c.inputs=q.selected===null?[]:[String(q.selected)];
+  else if(g.id==='order')c.inputs=q.pos.slice(0,q.next).map(String);
+  else c.inputs.push(a);
+  if(res==='part'){c.paint();tone('step');return}
+  if(g.id==='pair'||(g.id==='order'&&res==='bad'))c.inputs.push(a);
+  clearTimeout(c.timer);
+  const m=c.match;
+  m.hands.push({ok:res==='ok',inputs:c.inputs.slice()});
+  c.q=null;c.paint=null;c.inputs=[];
+  c.phase=m.hands.length%2?'ready':'reveal';
+  cupSave();haptic('tick');tone(c.phase==='ready'?'page':'stamp');
+  show('cup');
+}
+function cupHeader(label){
+  return `<div class="between"><button class="close" aria-label="Назад" data-action="cup-back">‹</button><b>${label}</b>${cup.match?`<b class="cup-score">${cupScores(cup.match).join(' : ')}</b>`:'<span class="cup-space"></span>'}</div>`;
+}
+function cupArt(who=-1,proud=false){
+  return `<div class="cup-art ${who===-1?'both':''}">${[0,1].filter(i=>who===-1||who===i).map(i=>`<div class="player p${i}">${chameleon('',proud?'proud':'')}${side(i)}</div>`).join('')}</div>`;
+}
+function cupSetup(){
+  const c=cup,d=!c.debug&&state.cups.draft,items=state.cups.recent;
+  return `<section class="screen cup setup">
+    ${cupHeader('Один телефон')}
+    <h1 tabindex="-1">Кубок на двоих</h1>
+    ${d?`<button class="btn btn-primary" data-action="cup-resume">Продолжить · раунд ${cupRound(d)+1} из ${d.boards.length}</button>`:''}
+    ${cupArt()}
+    <p>Решайте по очереди. За каждый верный ответ получаете очко.</p>
+    <div class="cup-length">${[3,5,7].map(n=>`<button data-length="${n}" aria-pressed="${c.ids.length===n}">${n} ${n===3?'раунда':'раундов'}</button>`).join('')}</div>
+    <button class="cup-pool" data-action="cup-pick"><span>${c.pool==='mix'?'Разные игры':c.pool==='custom'?'Свой набор':GAME[c.pool].name}</span><b>Выбрать ›</b></button>
+    <div class="cup-strip">${c.ids.map((id,j)=>`<button data-slot="${j}" class="area-${GAME[id].area}" aria-label="Раунд ${j+1}, ${GAME[id].name}. Заменить">${icon(id,22)}</button>`).join('')}</div>
+    <small>Нажми на значок, чтобы заменить игру</small>
+    <button class="btn ${d?'btn-secondary':'btn-primary'}" data-action="cup-new">${d?'Новый матч':'Начать матч'}</button>
+    ${c.pool==='mix'?'<button class="btn btn-quiet" data-action="cup-shuffle">Сменить игры</button>':''}
+    ${c.debug?'<small>Короткие раунды включены. Матч не сохранится.</small>':''}
+    ${items.length?`<h2>Последние матчи</h2>${items.map((m,i)=>`<button class="past-cup" data-past="${i}"><small>${m.day.slice(8)}.${m.day.slice(5,7)}</small>${side(0)}<b>${cupScores(m).join(' : ')}</b>${side(1)} ›</button>`).join('')}`:''}
+    <button class="btn btn-quiet" data-action="classic">Три маршрута · классика</button></section>`;
+}
+function cupPicker(){
+ return `<section class="screen cup">${cupHeader(cup.slot==null?'Выбор игр':'Раунд '+(cup.slot+1))}
+  <h1 tabindex="-1">${cup.slot==null?'На весь матч':'Заменить игру'}</h1>
+  <button class="btn btn-primary" data-pool="mix">${cup.slot==null?'Разные игры':'Случайная игра'}</button>
+  ${AREA_ORDER.map(area=>`<h2>${AREAS[area].name}</h2><div class="pool-grid">${GAMES.filter(g=>g.area===area).map(g=>`<button class="area-${area}" data-pool="${g.id}" aria-pressed="${(cup.slot==null?cup.pool:cup.ids[cup.slot])===g.id}">${icon(g.id,22)}${g.name}</button>`).join('')}</div>`).join('')}</section>`;
+}
+function cupSummary(){
+  const m=cup.match,s=cupScores(m),winner=s[0]===s[1]?-1:Number(s[1]>s[0]);
+  return `<section class="screen cup">${cupHeader(cup.phase==='history'?'Прошлый матч':'Итоги матча')}
+    ${cupArt(winner,true)}
+    <h1 tabindex="-1">${winner<0?'Ничья':winner?'Победа Манго':'Победа Мяты'}</h1>
+    <div class="cup-table"><div>${side(0)}<small>Разбор раундов</small>${side(1)}</div>
+    ${m.boards.map((b,i)=>`<button data-breakdown="${i}" class="area-${GAME[b.id].area}">${cupMark(m,i,0)}<b>${GAME[b.id].name}</b>${cupMark(m,i,1)}</button>`).join('')}</div>
+    ${cup.phase==='history'?'<button class="btn btn-primary" data-action="cup-copy">Взять эти игры</button>':`<button class="btn btn-primary" data-action="cup-rematch">Реванш на новых полях</button>`}
+    <button class="btn btn-secondary" data-action="cup-back">К выбору матча</button><button class="btn btn-quiet" data-action="cup-exit">Закрыть</button></section>`;
+}
+function cupMark(m,i,p){
+  const ok=m.hands[i*2+((p+m.first+i)%2)].ok;
+  return `<span class="cup-mark ${ok?'yes':'no'}" aria-label="${cupNames(p)} · ${ok?'верно':'ошибка'}">${ok?'✓':'×'}</span>`;
+}
+function cupReview(){
+  const c=cup,m=c.match,i=c.inspect,b=m.boards[i],g=GAME[b.id],h=m.hands[i*2+((m.first+i+c.player)%2)];
+  const q=makeBoard(g,b.stage,b.seed);
+  if(['flash','code'].includes(g.id))q.show=false;
+  if(['missing','order'].includes(g.id))q.hidden=true;
+  if(g.id==='switch')q.phase='find';
+  for(const a of h.inputs)g.pick(q,a);
+  q.done={ok:h.ok,a:h.inputs.at(-1)};
+  return `<section class="screen run cup area-${g.area}">${cupHeader(g.name)}
+    <div class="review-teams">${[0,1].map(p=>`<button data-player="${p}" aria-pressed="${p===c.player}">${side(p)}${cupMark(m,i,p)}</button>`).join('')}</div>
+    <h1 tabindex="-1" class="prompt">${g.prompt(q)}</h1>
+    <div class="stage">${g.render(q)}</div>
+    <div class="run-feedback">${g.explain?.(q) || (h.ok?'Верно':'Правильный ответ выделен')}</div>
+    <button class="btn btn-secondary" data-action="cup-back">Назад</button></section>`;
+}
+function renderCup(){
+  const c=cup,m=c.match;
+  if(c.phase==='setup'){main.innerHTML=cupSetup();return}
+  if(c.phase==='picker'){main.innerHTML=cupPicker();return}
+  if(c.phase==='replace'){
+    main.innerHTML=`<section class="screen cup">${cupHeader('Новый матч')}<h1 tabindex="-1">Начать заново?</h1><p>Текущий матч не сохранится.</p><button class="btn btn-primary" data-action="cup-resume">Продолжить матч</button><button class="btn btn-secondary" data-action="cup-replace">Начать новый</button></section>`;return
+  }
+  if(['history','finish'].includes(c.phase)){main.innerHTML=cupSummary();return}
+  if(c.phase==='review'){main.innerHTML=cupReview();return}
+  const i=cupRound(m),p=mover(m),b=m.boards[i],g=b&&GAME[b.id];
+  if(c.phase==='ready'){
+    const pass=m.hands.length%2;
+    main.innerHTML=`<section class="screen cup ready">
+      ${cupHeader('Раунд '+(i+1)+' из '+m.boards.length)}
+      <h1 tabindex="-1">${pass?'Передай телефон':'Ходит '+cupNames(p)}</h1>
+      ${cupArt(p)}
+      <h2>${g.name}</h2><p>${prompts[g.id]||g.how}</p>
+      <button class="btn btn-primary" data-action="cup-play">${cupNames(p)} · начать</button>
+      <small>${pass?'Первый ответ скрыт':'Второй игрок пока отворачивается'}</small>
+    </section>`;return
+  }
+  if(c.phase==='play'){
+    main.innerHTML=`<section class="screen run cup area-${g.area}">${cupHeader(g.name)}
+    <div class="between">${side(p)}<small>Раунд ${i+1} из ${m.boards.length}</small></div>
+    <h1 class="prompt" id="cup-prompt" tabindex="-1"></h1><div id="cup-board" class="stage"></div></section>`;return
+  }
+  const last=i===m.boards.length,round=i-1,results=m.hands.slice(-2),both=results[0].ok===results[1].ok;
+  const winner=both?-1:(m.first+round+Number(results[1].ok))%2;
+  main.innerHTML=`<section class="screen cup">${cupHeader('Раунд '+i+' из '+m.boards.length)}
+   ${cupArt(winner,winner>=0||results[0].ok)}
+   <h1 tabindex="-1">${both?results[0].ok?'Оба ответили верно':'Оба ошиблись':'Очко у '+(winner?'Манго':'Мяты')}</h1>
+   <div class="match-score">${side(0)}<b>${cupScores(m).join(' : ')}</b>${side(1)}</div>
+   <button class="btn btn-primary" data-action="cup-next">${last?'Итоги матча':'Раунд '+(i+1)+' · '+g.name}</button>
+   <button class="btn btn-secondary" data-breakdown="${round}">Сравнить ответы</button>
+  </section>`;
+}
+
+// Keep a short timeline of timed attempts. The old records only have a peak,
+// so only real rounds played after the upgrade can appear on the chart.
+function readTrends(data){
+  const out={};
+  for(const g of GAMES){
+    const rows=data?.[g.id];
+    if(!Array.isArray(rows))continue;
+    out[g.id]=rows.slice(-7).filter(r=>r&&validDay(r.day)&&validNum(r.level)&&r.level<=20&&
+      validNum(r.correct)&&validNum(r.wrong)&&r.wrong+r.correct>0&&DIFF_ORDER.includes(r.diff))
+      .map(({day,level,correct,wrong,diff})=>({day,level,correct,wrong,diff}));
+  }
+  return out;
+}
+function addTrend(r,day){
+  const a=state.garden.trends[r.id]??=[];
+  a.push({day,level:r.solved,correct:r.correct,wrong:r.wrong,diff:r.diff});
+  if(a.length>7)a.shift();
+}
+let gardenDetail=null,trendIndex=-1;
+function gardenChart(book,id){
+  const rows=state.garden.trends[id]||[],g=GAME[id],rank=book.rank[id];
+  const index=trendIndex>=0&&trendIndex<rows.length?trendIndex:rows.length-1,selected=rows[index];
+  return `<section class="skill-page area-${g.area}">
+   <div class="between"><b>${g.name}</b><button class="close" aria-label="Закрыть график" data-action="skill-close">×</button></div>
+   <div class="skill-levels">${gardenRanks.map((n,j)=>`<span class="${rank>j?'ripe':''}">${rank>j?'✓ ':''}${n}</span>`).join('')}</div>
+   <small>${rank>=4?'Все четыре знака твои.':('Следующий знак за решение задачи уровня '+gardenRanks[rank]+'.')}</small>
+   ${selected?`<div class="between"><b>Уровень за раунд</b><small>${rows.length} из 7</small></div>
+   <div class="attempts">${rows.map((r,j)=>`<button data-attempt="${j}" aria-label="Раунд ${j+1}, уровень ${r.level}" aria-pressed="${index===j}"><b>${r.level}</b><i style="height:${Math.max(4,r.level*3.6)}px"></i></button>`).join('')}</div>
+   <div class="trend-note" aria-live="polite">${selected.day.slice(8)}.${selected.day.slice(5,7)} · ${DIFFS[selected.diff].name} · верно ${selected.correct} из ${selected.correct+selected.wrong}</div>`:'<small>После первой минутной игры здесь появится график.</small>'}
+   <button class="btn btn-area" data-grow="${id}">Играть · ${app.debug&&shortRounds.checked?15:60} с</button>
+ </section>`;
+}
+// The garden is derived from existing peaks. A new game must never erase an old best.
+const gardenRanks=[3,7,12,20];
+const gardenColors=['#8659c3','#287bb1','#378457','#b3691b','#c14861'];
+const scarfNames=['Сирень','Море','Хвоя','Мёд','Вишня'];
+let gardenArea=null,gardenBack='today',gardenPanel='trees';
+function readGarden(data){
+  const flowers=Array.isArray(data?.flowers)?[...new Set(data.flowers.filter(validDay))].sort():[];
+  const scarf=Number.isInteger(data?.scarf)&&data.scarf>=0&&data.scarf<=5?data.scarf:0;
+  const g=data?.goal;
+  const goal=g&&validDay(g.day)&&typeof g.id==='string'&&Object.hasOwn(GAME,g.id)&&
+    validNum(g.need)&&g.need>=3&&g.need<=14&&validNum(g.hits)&&g.hits<=g.need?
+    {day:g.day,id:g.id,need:g.need,hits:g.hits}:null;
+  return {flowers,scarf,goal,trends:readTrends(data?.trends)};
+}
+function skillBook(){
+  const peak=Object.fromEntries(GAMES.map(g=>[g.id,0]));
+  for(const [key,r] of Object.entries(state.records)){
+    const id=key.split('/').at(-1);
+    if(Object.hasOwn(peak,id))peak[id]=Math.max(peak[id],r.peak,r.solved);
+  }
+  const rank={},areas=AREA_ORDER.map(()=>0);
+  for(const g of GAMES){
+    rank[g.id]=gardenRanks.filter(n=>peak[g.id]>=n).length;
+    areas[AREA_ORDER.indexOf(g.area)]+=rank[g.id];
+  }
+  return {peak,rank,areas,total:areas.reduce((a,b)=>a+b,0)};
+}
+function dailyCandidates(day){
+  if(state.draft?.day===day)return state.draft.ids;
+  return dailyGames(new Date(day+'T12:00:00'));
+}
+function makeGoal(day,id){
+  const best=skillBook().peak;
+  const ids=dailyCandidates(day);
+  id=ids.includes(id)?id:ids.reduce((a,b)=>best[b]<best[a]?b:a);
+  const recent=recordOf('daily',id,'medium')??recordOf('single',id,state.diff);
+  const need=recent?Math.max(3,Math.min(14,Math.ceil(recent.correct*.85)+1)):Math.min(10,3+Math.floor(best[id]/2));
+  return {day,id,need,hits:state.garden.flowers.includes(day)?need:0};
+}
+function gardenGoal(day=dateKey(new Date())){
+  return state.garden.goal?.day===day?state.garden.goal:makeGoal(day);
+}
+function freezeGoal(day){
+  if(state.garden.goal?.day!==day){
+    state.garden.goal=makeGoal(day);
+    persist();
+  }
+  return state.garden.goal;
+}
+function scoreGarden(r,before,day){
+  addTrend(r,day);
+  const book=skillBook(),a=AREA_ORDER.indexOf(GAME[r.id].area);
+  if(book.rank[r.id]>before.rank[r.id])r.badges=book.rank[r.id]-before.rank[r.id];
+  if(book.areas[a]>=4&&before.areas[a]<4)r.scarf=a+1;
+  const goal=state.garden.goal;
+  if(goal?.day!==day||goal.id!==r.id||goal.hits>=goal.need)return;
+  goal.hits=Math.min(goal.need,goal.hits+r.correct);
+  if(goal.hits===goal.need&&!state.garden.flowers.includes(day)){
+    state.garden.flowers.push(day);r.bloom=true;
+  }
+  r.gardenHits=goal.hits;r.gardenNeed=goal.need;
+}
+function scarfArt(i){
+  if(!i)return '';
+  return `<g fill="${gardenColors[i-1]}"><path d="M66 138Q44 145 19 131L23 145 9 154Q35 165 65 152Z"/>
+    <path d="M54 128Q82 152 131 131L142 145Q107 173 51 149Q44 140 54 128Z"/>
+    <path d="M64 142Q85 163 66 191L52 183 40 185Q63 162 56 143Z"/>
+    <path d="M87 145l-2 12m14-12-2 13M44 145l-2 11" stroke="#fff9df" opacity=".75" stroke-width="5"/>
+    <circle cx="60" cy="145" r="13"/></g>`;
+}
+function petal(x,y,col,scale=1){
+  return `<g transform="translate(${x} ${y}) scale(${scale})"><g fill="${col}">${[0,72,144,216,288].map(d=>`<circle cy="-4" r="3.5" transform="rotate(${d})"/>`).join('')}</g><circle r="3" fill="#ffcc47"/></g>`;
+}
+function treeArt(i,n){
+  const c=gardenColors[i],x=39+65*i,y=[102,88,98,88,102][i],s=.5+.5*Math.sqrt(n/20);
+  return `<g transform="translate(${x} ${y})"><ellipse cy="4" rx="26" ry="6" fill="#568348" opacity=".26"/>
+    <g transform="scale(${s})">
+      <path d="M-7 4L-4-46H4L7 4Z" fill="#955d39"/>
+      <path d="M0-12l-18-19M0-19l17-14" stroke="#955d39" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <g fill="${n?'#4c9560':'#86ad62'}"><circle cx="-13" cy="-37" r="21"/><circle cx="13" cy="-39" r="20"/><circle cy="-55" r="23"/></g>
+      <path d="M-32-37Q-35-55-21-56Q-15-82 7-77Q21-74 23-58Q34-54 32-42Q19-30 3-40Q-11-29-32-37" fill="${n?'#89c552':'#afce76'}"/>
+      ${[[0,-59],[-17,-43],[16,-40],[-2,-30],[12,-62]].map(([x,y],j)=>n>j*4?petal(x,y,c,1.05):'').join('')}
+    </g></g>`;
+}
+function gardenScene(book){
+  const count=state.garden.flowers.length;
+  return `<div class="orchard"><svg viewBox="0 0 338 155" aria-hidden="true">
+   <rect width="338" height="155" fill="#bce6f0"/><circle cx="281" cy="31" r="22" fill="#fff3ac"/>
+   <path d="M-5 38q6-13 18-11 13-27 31-4 12-1 18 15M117 22q4-8 13-7 12-21 25 0 9-1 11 7" fill="#fffef0"/>
+   <path d="M0 72Q68 39 150 66T338 58V155H0" fill="#79b088"/>
+   <path d="M0 91Q130 49 338 87V155H0" fill="#bfdb76"/>
+   <path d="M122 155Q105 126 165 104Q136 130 204 155" fill="#fbe1a5"/>
+   ${book.areas.map((n,i)=>treeArt(i,n)).join('')}
+   <path d="M0 126Q64 104 138 141L146 155H0M338 121Q270 105 182 148L176 155H338" fill="#95c459"/>
+   ${Array.from({length:Math.min(count,14)},(_,i)=>petal(i%2?317-16*Math.floor(i/2):18+16*Math.floor(i/2),i%4<2?132:144,['#fffef1','#ff8270','#f8a7c8'][i%3])).join('')}
+   <g transform="translate(137 87) scale(.24)">${chameleon()}</g>
+  </svg>
+  <div class="tree-targets">${AREA_ORDER.map((a,i)=>`<button data-tree="${i}" aria-label="${AREAS[a].name}, ${book.areas[i]} из 20" aria-pressed="${gardenArea===i}" style="--fruit:${gardenColors[i]}"><b>${book.areas[i]}</b></button>`).join('')}</div></div>`;
+}
+function gardenDoor(compact=false){
+  const goal=gardenGoal(),done=goal.hits>=goal.need;
+  const label=done?'Цветок дня получен':GAME[goal.id].name+' · '+goal.hits+'/'+goal.need;
+  const book=skillBook();
+  return `<button class="garden-door" data-action="garden"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M22 40V18M21 39Q8 38 6 25Q20 23 21 39M23 36Q24 23 39 24Q35 36 23 36" stroke="#397948" fill="#599747" stroke-width="2"/>${petal(22,14,'#e96658',1.65)}</svg>
+   <span><b>Сад Чипа</b><small>${compact?'Знаки мастерства · '+book.total+'/100':label}</small></span><i>›</i></button>`;
+}
+function gardenAchievements(book){
+ const entries=[
+ ['Первый росток','Получи знак в любой игре',book.total,1],
+ ['Пять веток','Заработай по знаку в каждом навыке',book.areas.filter(Boolean).length,5],
+ ['Букет','Выполни цель дня семь раз',state.garden.flowers.length,7],
+ ['Ни дня без игры','Сыграй семь дней подряд',longestChain(),7],
+ ['Почтальон','Доставь все письма',delivered(),25],
+ ['Архипелаг','Пройди все этапы на островах',islands.reduce((s,i)=>s+explored(i),0),20],
+ ['Высшая лига','Реши задачу уровня 20 в пяти играх',Object.values(book.peak).filter(n=>n===20).length,5],
+ ['Сад в цвету','Собери все знаки мастерства',book.total,100]
+ ];
+ return `<div class="between"><h2>Достижения</h2><b>${entries.filter(e=>e[2]>=e[3]).length}/8</b></div>
+ ${entries.map(([name,desc,n,max],i)=>`<div class="garden-badge ${n>=max?'earned':''}"><svg viewBox="0 0 50 54" aria-hidden="true"><path fill="${gardenColors[i%5]}" d="M9 49l4-22h24l4 22-16-6Z"/><circle cx="25" cy="21" r="20" fill="#ffd567"/><circle cx="25" cy="21" r="15" fill="#fff1b6"/>${petal(25,21,gardenColors[i%5],1.53)}</svg><div><b>${name}</b><small>${desc}</small></div><b>${n>=max?'✓':n+'/'+max}</b></div>`).join('')}`;
+}
+function longestChain(){
+  let best=0,n=0,previous='';
+  for(const key of [...state.days].sort()){
+    n=previous===key?n+1:1;
+    previous=dateKey(shiftDate(new Date(key+'T12:00:00'),1));
+    best=Math.max(best,n);
+  }
+  return best;
+}
+function gardenTask(goal){
+  const done=goal.hits===goal.need;
+  return `<section class="task-flower">
+   <div class="between"><h2>${done?'Цветок дня получен':'Цель дня'}</h2><b>${goal.hits}/${goal.need}</b></div>
+   <div class="flower-meter"><i style="width:${100*goal.hits/goal.need}%"></i></div>
+   <p>${done?'В саду '+state.garden.flowers.length+' '+plural(state.garden.flowers.length,'цветок','цветка','цветков')+'. Завтра вырастим ещё один.':'«'+GAME[goal.id].name+'» · '+goal.need+' '+plural(goal.need,'верный ответ','верных ответа','верных ответов')+'. Можно за несколько раундов.'}</p>
+   ${!goal.hits?`<div class="task-options">${dailyCandidates(goal.day).map(id=>`<button class="area-${GAME[id].area}" data-flower="${id}" aria-pressed="${goal.id===id}">${icon(id,21)}${GAME[id].name}</button>`).join('')}</div>`:''}
+   ${!done?`<button class="btn btn-primary" data-grow="${goal.id}">Играть · ${GAME[goal.id].name}</button>`:''}
+  </section>`;
+}
+function renderGarden(){
+  const goal=gardenGoal(),book=skillBook();
+  if(gardenArea===null)gardenArea=AREA_ORDER.indexOf(GAME[goal.id].area);
+  const a=AREA_ORDER[gardenArea],n=book.areas[gardenArea];
+  main.innerHTML=`<section class="screen garden">
+   <div class="between"><div class="row"><button class="close" data-action="garden-back" aria-label="Назад">‹</button><h1 tabindex="-1">Сад Чипа</h1></div><b>${book.total}/100</b></div>
+   ${gardenScene(book)}
+   <div class="garden-tabs">${[['trees','Навыки'],['day','Цель дня'],['awards','Награды']].map(([key,title])=>`<button data-gpanel="${key}" aria-pressed="${key===gardenPanel}">${title}</button>`).join('')}</div>
+   ${gardenPanel==='day'?gardenTask(goal):gardenPanel==='awards'?gardenAchievements(book):`
+   <div class="between"><h2>${AREAS[a].name}</h2><b>${n}/20</b></div>
+   ${gardenDetail?gardenChart(book,gardenDetail):`<small>Выбери дерево и нажми на игру. Знаки дают за уровни 3, 7, 12 и 20.</small>
+   <div class="garden-games">${GAMES.filter(g=>g.area===a).map(g=>{
+     const rank=book.rank[g.id],peak=book.peak[g.id];
+     return `<button class="area-${a}" data-skill="${g.id}"><span>${icon(g.id,22)}</span><div><b>${g.name}</b><small>${rank===4?'Все знаки':(peak?'Лучший уровень '+peak+' · ':'')+'Цель '+gardenRanks[rank]}</small></div><i aria-label="${rank} из 4">${gardenRanks.map((_,j)=>`<em class="${j<rank?'ripe':''}"></em>`).join('')}</i></button>`
+   }).join('')}</div>
+   `}
+   <button class="garden-scarf" data-action="garden-scarf" ${n<4?'disabled':''}><svg viewBox="0 0 55 42"><g transform="translate(-5 -51) scale(.46)">${scarfArt(gardenArea+1)}</g></svg><b>Шарф «${scarfNames[gardenArea]}»</b><small>${n<4?n+'/4 знаков':state.garden.scarf===gardenArea+1?'Снять':'Надеть'}</small></button>`}
+   ${app.debug&&shortRounds.checked?'<small>Короткие раунды не учитываются в саду.</small>':''}
+  </section>`;
+}
+function openGarden(panel,area=null){
+  gardenDetail=null;gardenBack=view;gardenPanel=panel;gardenArea=area;show('garden');
+}
+function roundGarden(results){
+  const bloom=results.some(r=>r.bloom),badges=results.reduce((a,r)=>a+(r.badges||0),0),scarf=results.find(r=>r.scarf)?.scarf;
+  const partial=results.find(r=>r.gardenNeed);
+  if(!(bloom||badges||scarf||partial))return '';
+  const label=[bloom?'Цветок дня':partial?'Цель дня '+partial.gardenHits+'/'+partial.gardenNeed:'',badges?'+'+badges+' '+plural(badges,'знак','знака','знаков'):'',scarf?'Шарф «'+scarfNames[scarf-1]+'»':''].filter(Boolean).join(' · ');
+  const area=scarf?scarf-1:AREA_ORDER.indexOf(results.find(r=>r.badges)?.area);
+  return `<button class="garden-win" data-action="garden" data-branch="${area}"><span>${label}</span><b aria-hidden="true">›</b></button>`;
+}
+function resultTip(r){
+  if(r.debug)return 'Короткий раунд. Результат не записан.';
+  if(r.bloom)return 'В саду распустился новый цветок!';
+  if(r.scarf)return 'Мне уже можно примерить шарф «'+scarfNames[r.scarf-1]+'»!';
+  if(r.badges)return 'Новый знак за уровень '+gardenRanks[skillBook().rank[r.id]-1]+'!';
+  if(!r.correct&&!r.wrong)return 'В этот раз я не увидел ни одного ответа.';
+  if(r.gardenNeed>r.gardenHits){
+    const left=r.gardenNeed-r.gardenHits;
+    return 'До цветка ещё '+left+' '+plural(left,'верный ответ','верных ответа','верных ответов')+'.';
+  }
+  if(r.wrong&&r.wrong>=r.correct){
+    const hints={
+      flash:'Я сначала запоминаю плитки по углам.',
+      order:'Сначала найди глазами двойку. Потом нажимай на единицу.',
+      code:'Я разбиваю длинный шифр на пары цифр.',
+      beads:'Мысленно раздели нитку пополам. Где такая же бусина?',
+      pair:'Вычти первое число из суммы. Теперь ищи разницу.',
+      change:'Я вычитаю цены из купюры по одной.',
+      helm:'Поворот вправо и сразу влево можно пропустить.',
+      fold:'Посчитай клетки от точки до сгиба.',
+      queue:'Начни с того, перед кем никого нет.',
+      typo:'Я сравниваю знаки сверху вниз, по одному столбцу.',
+      blocks:'Считай по столбикам, вместе со скрытыми кубиками.'
+    };
+    return hints[r.id]||'Давай ещё раз посмотрим на сложные задачи.';
+  }
+  if(r.wrong===0&&r.correct>=3)return 'Ни одного промаха за минуту!';
+  if(r.previousSolved>0&&r.solved>r.previousSolved)return 'В прошлый раз дошли до уровня '+r.previousSolved+'. Сейчас уже '+r.solved+'!';
+  return comparison(r);
+}
+function goalMeter(){
+  const g=run?.flower;
+  if(!g)return '';
+  const count=Math.min(g.need,g.hits+run.correct);
+  return `<svg viewBox="0 0 20 20" aria-hidden="true">${petal(10,10,'#ee7361',1.22)}</svg>${count}/${g.need}`;
+}
+function gardenClick(d){
+  if(d.action==='garden'){
+    const idx=Number(d.branch);
+    openGarden(idx>=0||view==='progress'?'trees':'day',idx>=0?idx:null);
+    return true;
+  }
+  if(view!=='garden')return false;
+  if(d.action==='garden-back'){leaveGarden();return true;}
+  if(d.action==='skill-close'){gardenDetail=null;renderGarden();return true;}
+  if(d.skill&&Object.hasOwn(GAME,d.skill)){
+    gardenDetail=d.skill;trendIndex=-1;haptic('tick');renderGarden();return true;
+  }
+  if(d.attempt!==undefined){
+    trendIndex=Number(d.attempt);haptic('tick');renderGarden();return true;
+  }
+  if(d.grow&&Object.hasOwn(GAME,d.grow)){
+    unlockSound();startFlow('single',[d.grow],state.diff);flow.fromGarden=true;return true;
+  }
+  if(d.tree!==undefined){
+    gardenDetail=null;gardenArea=Number(d.tree);gardenPanel='trees';tone('step');
+  }else if(d.gpanel){
+    gardenDetail=null;gardenPanel=d.gpanel;
+  }else if(d.flower){
+    const g=gardenGoal();
+    if(!g.hits&&dailyCandidates(g.day).includes(d.flower)){
+      state.garden.goal=makeGoal(g.day,d.flower);gardenArea=AREA_ORDER.indexOf(GAME[gardenGoal().id].area);persist();
+    }
+  }else if(d.action==='garden-scarf'&&skillBook().areas[gardenArea]>=4){
+    state.garden.scarf=state.garden.scarf===gardenArea+1?0:gardenArea+1;
+    persist();tone('hit');
+  }else return false;
+  haptic('tick');renderGarden();return true;
+}
+
+function leaveGarden(){
+  if(gardenDetail){gardenDetail=null;renderGarden();return}
+  show(gardenBack);
+}
+
 let state = loadProgress();
 let canSave = true;
 let view = 'today';
@@ -1936,6 +2997,15 @@ let recordMode = 'daily';
 let duel = null;
 let sampleReturn = 'today';
 
+function readQuarterRecords(saved) {
+  const prior={};
+  for(const kind of ['daily','retry']) for(const {id} of GAMES){
+    const key='5/'+kind+'/25/medium/'+id;
+    const score=saved?.records?.[key]?.best ?? saved?.archive25?.[key];
+    if(validNum(score))prior[key]=score;
+  }
+  return prior;
+}
 function readRecords(data) {
   const clean = {};
   for (const kind of ['single','daily','test','retry']) {
@@ -1964,10 +3034,25 @@ function tally(day, changes) {
   if (Object.keys(state.log).length > 28) state.log = readLog(state.log);
 }
 function recordKey(kind,id,diff) {
-  return [5,kind,kind === 'daily' || kind === 'retry' ? 25 : 60,diff,id].join('/');
+  return [5,kind,ROUND_MS/1000,diff,id].join('/');
 }
 function recordOf(kind,id,diff) {
   return state.records[recordKey(kind,id,diff)];
+}
+function sameBoard(a,b){
+  return a.id===b.id && a.stage===b.stage && a.seed===b.seed;
+}
+function readReview(list){
+  const out=[];
+  if(Array.isArray(list))for(const item of list){
+    if(!item || typeof item.id!=='string' || !Object.hasOwn(GAME,item.id) ||
+      !Number.isInteger(item.stage)||item.stage<0||item.stage>MAX_LEVEL||
+      !Number.isInteger(item.seed)||item.seed<0||item.seed>0xffffffff||
+      out.some(other=>sameBoard(other,item)))continue;
+    out.push({id:item.id,stage:item.stage,seed:item.seed});
+    if(out.length===12)break;
+  }
+  return out;
 }
 function loadProgress() {
   let saved = null;
@@ -1988,9 +3073,15 @@ function loadProgress() {
     history: Array.isArray(saved?.history) ? saved.history.filter((e) => e && validDay(e.day) && Number.isInteger(e.score)).slice(0, 10) : [],
     days: new Set(Array.isArray(saved?.days) ? saved.days.filter(validDay) : []),
     // v0.3
+    garden:readGarden(saved?.garden),
+    cups:readCups(saved?.cups),
+    mail:readMail(saved?.mail),
+    review:readReview(saved?.review),
+    favorites:Array.isArray(saved?.favorites)?[...new Set(saved.favorites.filter(id=>typeof id==='string' && Object.hasOwn(GAME,id)))]:[],
     v: 5, voyage:readVoyage(saved?.voyage),
     // v4 scores mixed durations. Preserve them in the archive only.
     records: readRecords(saved?.records),
+    archive25: readQuarterRecords(saved),
     log: readLog(saved?.log),
     diff: DIFF_ORDER.includes(saved?.diff) ? saved.diff : 'medium',
     coat: validNum(saved?.coat) && saved.coat<6 ? saved.coat : 0,
@@ -2092,7 +3183,7 @@ function testGames() {
 }
 const bestTest = (diff) => state.testBest[diff] || 0;
 const dailyGoal = (day) => [75, 80, 85][Number(day.slice(-2)) % 3];
-const roundDuration = (kind, debug) => debug ? 15000 : (kind === 'daily' || kind === 'retry') ? DAILY_MS : ROUND_MS;
+const roundDuration = (kind, debug) => debug ? 15000 : ROUND_MS;
 const accuracy = (correct, wrong) => correct + wrong ? Math.round(correct / (correct + wrong) * 100) : 0;
 const homeTab = () => tab;
 
@@ -2102,9 +3193,10 @@ function segHtml(current) {
 }
 
 /* ---------- screens ---------- */
-let fromIslands=false;
+let fromIslands=false,fromMail=false;
 function show(next) {
   if(view==='islands'){clearTimeout(chatTimer);stopClips('speech');}
+  fromMail=next==='album'&&view==='mail';
   fromIslands=next==='album'&&view==='islands';
   view = next;
   if (['today', 'games', 'test', 'progress'].includes(next)) tab = next;
@@ -2120,7 +3212,7 @@ function render() {
   const today = new Date();
   const streak = getStreak(today, state.days);
   nav.hidden = !['today', 'games', 'test', 'progress'].includes(view);
-  document.body.classList.toggle('playing', ['run','practice','task','landing','dock'].includes(view));
+  document.body.classList.toggle('playing', ['cup','run','practice','task','landing','dock'].includes(view));
   [...nav.querySelectorAll('button')].forEach((button, index) => {
     if (button.dataset.tab === tab) { button.setAttribute('aria-current', 'page'); nav.style.setProperty('--tab', index); }
     else button.removeAttribute('aria-current');
@@ -2130,10 +3222,11 @@ function render() {
   chip.setAttribute('aria-label', `Серия: ${streak} ${pluralDays(streak)}`);
   $('#streak-chip-num').textContent = streak;
 
+  if(state.garden.scarf && skillBook().areas[state.garden.scarf-1]<4)state.garden.scarf=0;
   if(state.coat && coatProgress()[state.coat]<coats[state.coat][4]) state.coat=0;
   document.body.style.setProperty('--coat',coats[state.coat][1]);
   document.body.style.setProperty('--coat-edge',coats[state.coat][2]);
-  const screens = { islands:()=>{main.innerHTML=islandHub();},landing:renderLanding,task:renderTask,dock:renderDock, practice:renderPractice, today: renderToday, games: renderGames, test: renderTest, progress: renderProgress, intro: renderIntro, run: renderRun, result: renderResult, final: renderFinal, streak: renderStreak, duel: renderDuel, album: renderAlbum };
+  const screens = { garden:renderGarden,cup:renderCup,mail:()=>{main.innerHTML=mailMap();},islands:()=>{main.innerHTML=islandHub();},landing:renderLanding,task:renderTask,dock:renderDock, practice:renderPractice, today: renderToday, games: renderGames, test: renderTest, progress: renderProgress, intro: renderIntro, run: renderRun, result: renderResult, final: renderFinal, streak: renderStreak, duel: renderDuel, album: renderAlbum };
   screens[view]();
   if (!canSave && (!nav.hidden || ['islands','dock'].includes(view))) main.insertAdjacentHTML('beforeend', '<p class="notice">Браузер заблокировал сохранение. Прогресс доступен, пока эта вкладка открыта.</p>');
 }
@@ -2188,6 +3281,7 @@ function renderAlbum() {
   book[now] ??= 0;
   main.innerHTML = `<section class="screen">
     <div class="between"><h1 tabindex="-1">Коллекция</h1><button class="close" aria-label="Назад" data-action="back-tab">×</button></div>
+    ${wardrobe()}
     ${fromIslands?badgeShelf()+coatPicker():coatPicker()+badgeShelf()}
     <p class="muted">Каждый день с игрой добавляет деталь. За четыре дня в неделю ты получишь открытку. Ещё три дня — ещё три украшения.</p>
     ${Object.keys(book).sort().reverse().filter(k=>k===now || book[k]>=4).map(k=>
@@ -2201,7 +3295,7 @@ const coats = [
   ['Манго','#ffaf3e','#db8028','Дни с игрой',3],
   ['Слива','#b296ec','#8963c8','Печати',3],
   ['Лагуна','#42b3d4','#1d8aad','Игры с уровнем 10',5],
-  ['Коралл','#fa8163','#d45142','Все игры',20]
+  ['Коралл','#fa8163','#d45142','Разные игры',20]
 ];
 function coatProgress() {
   const tried=GAMES.filter(g=>state.plays[g.id]>0).length;
@@ -2217,19 +3311,75 @@ function coatPicker() {
         <span>${state.coat===i?'✓':open?'':earned[i]+'/'+goal}</span><b>${title}</b><small>${open?state.coat===i?'Выбран':'Примерить':label}</small></button>`;
     }).join('')}</div></section>`;
 }
-function trail(ids,done) {
-  return `<div class="trail">
-    <svg class="track" viewBox="0 0 320 232" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M66 44C66 79 175 78 175 116S66 150 66 191" fill="none" stroke="#e5d7b8" stroke-linecap="round" stroke-width="8" stroke-dasharray="2 13"/>
-      <g fill="#c1dba0"><path d="M269 67q-20-4-17-16 13 1 17 16m1 0q1-23 13-21 1 14-13 21M20 124q-16-5-14-14 10 1 14 14m2 0q-2-17 10-19 0 12-10 19"/></g>
-    </svg>
-    ${ids.map((id,i)=>`<div class="stop area-${GAME[id].area} ${i<done?'passed':i===done?'current':''}">
-      <span>${i<done?'✓':icon(id,31)}</span>
-      <div><small>${AREAS[GAME[id].area].name}</small><b>${GAME[id].name}</b></div>
-    </div>`).join('')}
-    <button class="companion" data-action="colors" aria-label="Выбрать цвет Чипа">${chameleon()}</button>
-  </div>`;
+const shores=[
+  ['#364678','#958aca','#535e94','#394b74','#57879e','#335e62','#497c68','Доброй ночи!'],
+  ['#ffbe95','#ffe7ad','#db9c86','#809584','#6cbaba','#51825d','#a4bc59','Доброе утро!'],
+  ['#95dbe7','#e7f6d5','#8fc9af','#63a28c','#5cb6b4','#31735d','#8fc256','Привет!'],
+  ['#f39b87','#ffdb95','#b08494','#806b85','#708ea6','#425f65','#7da05e','Добрый вечер!']
+];
+function shoreTime(hour){return hour<5||hour>=22?0:hour<11?1:hour<17?2:3;}
+function shoreArt(k){
+  const [sky,haze,far,near,sea,pine,grass]=shores[k];
+  const fir=(x,y,n)=>`<g transform="translate(${x} ${y}) scale(${n})"><path d="M-2 0v-15h4V0" fill="#604433"/><path d="M0-57l-14 26h6l-12 21q20 6 40 0L8-31h6Z" fill="${pine}"/></g>`;
+  return `<svg class="shore-art" viewBox="0 0 360 142" aria-hidden="true" preserveAspectRatio="xMidYMax slice">
+    <defs><linearGradient id="skyline" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient></defs>
+    <path d="M0 0h360v101H0Z" fill="url(#skyline)"/>
+    ${!k?'<path fill="#fff2b1" d="M34 14a18 18 0 1 0 21 25Q32 42 34 14"/><path class="glints" stroke="#fffacc" stroke-width="2" stroke-linecap="round" d="M71 18v6m-3-3h6m43-8v4m-2-2h4m49 4v8m-4-4h8m171-9v5m-2-3h5M9 49v4m-2-2h4"/>':
+    '<circle cx="41" cy="33" r="20" fill="#fff4ae"/><path class="sea-cloud" d="M4 47q0-9 13-9 9-22 25-2 18-1 18 11M117 25q0-7 11-7 14-21 26 0 14-2 14 7" fill="#fffaf0" opacity=".8"/>'}
+    <path d="M0 75Q42 29 109 69T242 66Q292 43 360 61V99H0" fill="${far}"/>
+    <path d="M0 62Q48 62 91 85T230 77Q270 55 360 78V102H0" fill="${near}"/>
+    <path d="M0 86H360V142H0Z" fill="${sea}"/>
+    <g class="tide" fill="none" stroke="#fffae3" stroke-width="3" stroke-linecap="round" opacity=".65"><path d="M164 99h37m10 0h9m8 16h18m12 0h6m44-20h40m-146 36h26m11 0h8m32-26h13"/></g>
+    <g class="skiff"><path d="M264 106h37l-7 7h-23Z" fill="#884432"/><path d="M284 104V76l-18 28Z" fill="#fff5da"/><path d="M287 104V87l12 17Z" fill="#f97354"/></g>
+    ${fir(12,104,1.04)+fir(37,103,.7)+fir(346,132,1.25)+fir(323,137,.78)}
+    <path d="M0 102Q85 76 189 121L153 142H0Z" fill="${pine}"/>
+    <path d="M0 119Q99 82 226 142H0ZM271 142Q323 114 360 121V142Z" fill="${grass}"/>
+    ${petal(23,126,'#fff6de',1.22)+petal(41,118,'#ffb74a',.91)+petal(171,129,'#fff9ec',1.14)+petal(330,132,'#ffae79',1.03)}
+    </svg>`;
 }
+function greeting(today,ids,done,stamp){
+  const k=shoreTime(today.getHours()),goal=gardenGoal();
+  const next=done===3?'Все три игры позади.':(done?'Дальше':'Начнём с игры')+' «'+GAME[ids[done]].name+'».';
+  const lines=[done===3?'Все три пройдены!':done?'Продолжим?':shores[k][7],next,
+    goal.hits===goal.need?'В саду новый цветок!':'«'+GAME[goal.id].name+'» · до цветка ещё '+(goal.need-goal.hits)+' '+plural(goal.need-goal.hits,'ответ','ответа','ответов')+'.',
+    stamp?'Печать за сегодня уже есть.':'На этой лодке я вожу письма.'];
+  return `<button class="shore" data-action="greet" aria-label="Поговорить с Чипом" data-lines="${lines.join('|')}">
+    ${shoreArt(k)}${chameleon('',done===3?'proud':'')}
+    <span class="bubble" aria-live="polite"><span id="chip-line" data-full="${lines[0]}">${lines[0]}</span></span>
+  </button>`;
+}
+function greetChip(button){
+  if(button.classList.contains('talking')){finishSpeech();return;}
+  const lines=button.dataset.lines.split('|');
+  const i=(Number(button.dataset.step||0)+1)%lines.length;
+  button.dataset.step=i;
+  const line=$('#chip-line');
+  line.textContent=line.dataset.full=lines[i];
+  button.classList.remove('hello');
+  void button.offsetWidth;
+  button.classList.add('hello');
+  unlockSound();
+  speakChip();
+}
+
+function mailBanner(){
+ const k=mailNext(),i=Math.floor(k/5),land=islands[i],d=state.mail.draft;
+ return `<button class="post-hero mail-banner" data-action="mail" aria-label="Почта Чипа, ${land.name}, ${delivered()} из 25">
+ <svg class="mailbox" viewBox="0 0 90 100" aria-hidden="true">
+ <ellipse cx="46" cy="90" rx="33" ry="5" fill="#503116" opacity=".17"/>
+ <path d="M37 47h13v42H37z" fill="#865435"/><path d="M40 55h4v34h-4z" fill="#b57744"/>
+ <path d="M9 33Q9 12 28 12H59Q78 12 78 33V59H9Z" fill="#e35438"/>
+ <path d="M9 32Q9 12 28 12Q46 12 46 32V59H9Z" fill="#ff8453"/>
+ <path d="M16 33H39" stroke="#753229" stroke-width="6" stroke-linecap="round"/>
+ <path d="M60 38V3h22v12H61" fill="#ffd765" stroke="#71332b" stroke-width="4" stroke-linejoin="round"/>
+ <circle cx="60" cy="38" r="5" fill="#ffda89"/>
+ <g class="letter-float"><rect x="8" y="34" width="32" height="21" rx="3" fill="#fffdf3"/><path d="M9 36l15 10 15-10" fill="none" stroke="#c79162" stroke-width="2"/></g></svg>
+ <span class="mail-caption"><b>Почта Чипа</b><span>${land.name} · ${d?'Продолжить · '+d.answers.length+'/5':delivered()===25?'Все 25 доставлены':'Письмо '+(k+1)+' из 25'}</span></span><i>›</i></button>`
+}
+function dailyStrip(ids,done){
+ return `<div class="daily-strip">${ids.map((id,j)=>`<div class="area-${GAME[id].area} ${j<done?'sent':''}"><span>${j<done?'✓':icon(id,27)}</span><b>${GAME[id].name}</b></div>`).join('')}</div>`;
+}
+
 function renderToday() {
   const today=new Date(), key=dateKey(today), monday=mondayOf(key);
   const completed=Object.hasOwn(state.daily,key), stamp=state.stamps.has(key);
@@ -2237,15 +3387,20 @@ function renderToday() {
   const draft=state.draft?.day===key?state.draft:null;
   const ids=draft?.ids??dailyGames(today), done=draft?.results.length??(completed?3:0);
   main.innerHTML=`<section class="screen home">
-    <div class="between"><h1 tabindex="-1">${draft?'Продолжим?':completed?'День пройден':'Сегодня'}</h1><small>${today.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small></div>
+    <div class="between"><h1 tabindex="-1">${completed&&!draft?'Готово!':'Сегодня'}</h1><div class="post-title"><small>${today.toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</small><button data-action="colors" aria-label="Гардероб и коллекция"><svg width="26" height="26" viewBox="0 0 30 30" aria-hidden="true"><path d="M4 20Q5 7 11 7h8q6 0 7 13M2 21h26M6 16h18" stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"/></svg></button></div></div>
     ${week(today,state.days)}
-    <div class="between trip"><h2>Тренировка дня</h2><small>${draft?done+' из 3':completed?fmt(state.daily[key])+' '+pts(state.daily[key]):'3 × 25 с'}</small></div>
-    ${trail(ids,done)}
+    <section class="daily-pack">
+    ${greeting(today,ids,done,stamp)}
+    <div class="between trip"><h2>Тренировка дня</h2><small>${draft?done+' из 3':completed?fmt(state.daily[key])+' '+pts(state.daily[key]):'3 × 60 с'}</small></div>
+    ${dailyStrip(ids,done)}
     <button class="btn btn-primary launch" data-action="daily">${draft?'Продолжить':completed?'Улучшить результат':'Начать тренировку'}</button>
-    <small class="goal-line">${sparkIcon(16)}${stamp?'Печать получена':'Печать за 6 верных и точность от '+dailyGoal(key)+'%'}</small>
+    <small class="goal-line">${sparkIcon(16)}${stamp?'Печать получена':'6 верных ответов · точность от '+dailyGoal(key)+'%'}</small>
+    </section>
+    ${gardenDoor()}
+    ${mailBanner()}
     ${passport()}
-    <div class="friends"><button class="duel-link" data-action="duel">На одном экране</button>
-    <button class="duel-link" data-action="invite">Вызвать друга</button></div>
+    <div class="friends"><button class="duel-link" data-action="duel">${state.cups.draft?'Продолжить матч':'Кубок на двоих'}</button>
+    <button class="duel-link" data-action="invite">Маршрут по ссылке</button></div>
     <button class="paper" data-action="album" aria-label="Открытки недели">
       <span class="caption"><b>${count>=4?'Открытка собрана':'Открытка недели · '+count+'/4'}</b><span>${count<7?'Дальше · '+layerNames[count]:'Все детали'} ›</span></span>
       ${postcard(monday,count)}
@@ -2254,19 +3409,35 @@ function renderToday() {
   </section>`;
 }
 
+function starIcon(){
+  return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.2 6.4 7 1-5.1 5 1.2 7L12 18l-6.3 3.4 1.2-7-5.1-5 7-1z"/></svg>';
+}
+function favoriteLabel(on){return on?'Убрать из избранного':'В избранное'}
+function toggleFavorite(button){
+  if(view!=='intro'||flow.kind!=='single')return;
+  const id=flow.ids[flow.i],on=!state.favorites.includes(id);
+  state.favorites=on?[id,...state.favorites]:state.favorites.filter(x=>x!==id);
+  if(!state.favorites.length && gameFilter==='star')gameFilter='all';
+  persist();
+  button.setAttribute('aria-pressed',String(on));
+  button.setAttribute('aria-label',favoriteLabel(on));
+  haptic('tick');
+  if(on)tone('step');
+}
 let gameFilter='all';
 function renderGames() {
-  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='new'?g.since==='0.5.3':state.plays[g.id]>0));
+  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since==='0.5.7':state.plays[g.id]>0));
   main.innerHTML = `<section class="screen">
     <div class="between"><h1 tabindex="-1">Игры</h1><small>60 с на раунд</small></div>
     ${segHtml(state.diff)}
     ${passport()}
-    <div class="games-filter">${[['all','Все · '+GAMES.length],['new','Новые · 7'],['played','Играл']].map(([key,title])=>`<button data-filter="${key}" aria-pressed="${gameFilter===key}">${title}</button>`).join('')}</div>
+    ${state.review.length?`<button class="passport review-link" data-action="review"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg><b>Повторить ошибки</b><small>${state.review.length} ›</small></button>`:''}
+    <div class="games-filter">${[['all','Все · '+GAMES.length],['new','Новые'],['played','Играл'],...(state.favorites.length?[['star','Избранное']]:[])].map(([key,title])=>`<button data-filter="${key}" aria-label="${title}" aria-pressed="${gameFilter===key}">${key==='star'?starIcon():title}</button>`).join('')}</div>
     ${games.length?'':'<p class="muted">Здесь появятся игры после первого раунда.</p>'}
     ${AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${games.filter(g=>g.area===area).map(g=>{
         const best=recordOf('single',g.id,state.diff)?.best;
-        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.5.3'&&!state.plays[g.id]?'<span class="new">Новое</span>':''}<h3>${g.name}</h3><small class="${best?'best':'muted'}">${best?'Рекорд '+fmt(best):state.plays[g.id]?'Без рекорда':'Ещё не играл'}</small></button>`;
+        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.5.7'&&!state.plays[g.id]?'<span class="new">Новое</span>':''}${state.favorites.includes(g.id)?'<span class="bookmark" aria-label="В избранном">'+starIcon()+'</span>':''}<h3>${g.name}</h3><small class="${best?'best':'muted'}">${best?'Рекорд '+fmt(best):state.plays[g.id]?'Без рекорда':'Ещё не играл'}</small></button>`;
       }).join('')}</div>`).join('')}
   </section>`;
 }
@@ -2320,8 +3491,8 @@ function renderProgress() {
   const total = field => keys.reduce((s,k)=>s+(state.log[k]?.[field]||0),0);
   const correct = total('correct'), wrong = total('wrong');
   const modeNames = {daily:'День',single:'Игры',test:'Тест',retry:'Реванш'};
-  const short = ['daily','retry'].includes(recordMode);
-  const diff = short ? 'medium' : state.diff;
+  const fixedPace = ['daily','retry'].includes(recordMode);
+  const diff = fixedPace ? 'medium' : state.diff;
   const archive = GAMES.filter(g=>Object.keys(state.scores[g.id]).length);
   main.innerHTML = `<section class="screen">
     <div class="lead"><h1 tabindex="-1">Прогресс</h1><p class="muted">За последние семь дней</p></div>
@@ -2331,15 +3502,19 @@ function renderProgress() {
       <div class="tile-stat"><b>${correct+wrong?accuracy(correct,wrong)+'%':'—'}</b><small>Точность</small></div>
     </div>
     ${weekChart(keys)}
+    ${gardenDoor(true)}
     <div class="between"><small>Тренировки · ${total('sets')}</small><small>Реванши · ${total('retries')}</small><small>Дуэли · ${total('duels')}</small></div>
+    ${state.cups.recent.length?`<button class="past-cup" data-action="duel"><b>Кубок</b>${side(0)}<b>${cupScores(state.cups.recent[0]).join(' : ')}</b>${side(1)} ›</button>`:''}
     <button class="card stamp-book" data-action="album"><b>Открытки · ${Object.values(collection()).filter(v=>v>=4).length}</b><span>Печати · ${state.stamps.size} ›</span></button>
-    <div class="between"><h2>Мои рекорды</h2><small>${short?25:60} секунд</small></div>
+    <div class="between"><h2>Мои рекорды</h2><small>60 секунд</small></div>
     <div class="modes">${Object.entries(modeNames).map(([v,n])=>`<button data-mode="${v}" aria-pressed="${v===recordMode}">${n}</button>`).join('')}</div>
-    ${short?'':segHtml(diff)}
+    ${fixedPace?'':segHtml(diff)}
     <section class="card recap">${GAMES.map(g=>{
       const r = recordOf(recordMode,g.id,diff);
-      return `<div class="row area-${g.area}"><span class="route-ic">${icon(g.id,20)}</span><div><b>${g.name}</b>${r?`<small>Решённый уровень · ${r.solved||'—'} / лучший ${r.peak||'—'}</small>`:''}</div><b>${r?fmt(r.best):'—'}</b></div>`;
+      return `<div class="row area-${g.area}"><span class="route-ic">${icon(g.id,20)}</span><div><b>${g.name}</b>${r?`<small>Уровень ${r.solved||'—'} · лучший ${r.peak||'—'}</small>`:''}</div><b>${r?fmt(r.best):'—'}</b></div>`;
     }).join('')}</section>
+    ${Object.keys(state.archive25).length?`<details class="card"><summary>Архив · раунды по 25 секунд</summary>
+      ${Object.entries(state.archive25).map(([k,v])=>`<p class="between"><span>${GAME[k.split('/').at(-1)].name} · ${k.includes('/retry/')?'реванш':'день'}</span><b>${fmt(v)}</b></p>`).join('')}</details>`:''}
     <details class="card"><summary>История · ${state.testCount} ${plural(state.testCount,'тест','теста','тестов')}</summary>
       ${state.tests.map(t=>`<p class="between"><small>${t.day} · ${DIFFS[t.diff].name}</small><b>${fmt(t.total)}</b></p>`).join('') || '<p>Здесь появятся пройденные тесты.</p>'}
     </details>
@@ -2358,7 +3533,7 @@ function startFlow(kind, ids, diff) {
   if (kind !== 'retry') show('intro');
 }
 function quitFlow() {
-  const back = flow?.kind === 'retry' ? 'final' : flow?.kind === 'single' ? 'games' : flow?.kind === 'test' ? 'test' : 'today';
+  const back = flow?.fromGarden?'garden':flow?.kind === 'retry' ? 'final' : flow?.kind === 'single' ? 'games' : flow?.kind === 'test' ? 'test' : 'today';
   stopRun();
   flow = null;
   show(back);
@@ -2375,11 +3550,13 @@ function chameleon(prop = '', mood = '') {
       <path d="M49 105C-2 143 37 211 135 205C240 201 298 130 271 80C248 38 181 59 187 107C193 149 250 142 246 105C244 82 213 83 215 103Q218 113 225 104C227 120 209 115 207 103C203 73 249 71 253 100C262 169 108 183 49 105Z"/>
       <path d="M48 124Q85 181 179 164Q88 193 48 124" fill="var(--shade)"/>
       <path class="chip-arm" d="M117 178q20-6 19 13l-6 22q-5 13-22 8-7-3-4-15z"/>
+      ${scarfArt(state.garden.scarf)}
       <g class="chip-head">
         <path d="M52 119C70 87 27 9 75 13Q144 18 174 104Q115 162 65 144Q43 136 52 119Z"/>
         <g class="blink"><ellipse cx="123" cy="76" rx="32" ry="36" fill="#fffdf5"/>
         <ellipse class="chip-eye" cx="141" cy="71" rx="10" ry="13" fill="#38221e"/></g>
         ${mood==='curious'?'<path class="chip-brow" d="M98 38q9-10 23-8" fill="none" stroke="#38221e" stroke-width="6" stroke-linecap="round"/>':''}
+        ${hatArt(state.mail.hat)}
         <path class="chip-mouth" d="${mood==='proud'?'M131 109Q142 130 163 102':mood==='curious'?'M145 111Q153 101 163 106':'M145 110l19-8'}" fill="${mood==='proud'?'#39231f':'none'}" stroke="#38221e" stroke-width="6" stroke-linecap="round"/>
       </g>
     </g>
@@ -2388,19 +3565,19 @@ function chameleon(prop = '', mood = '') {
 }
 
 const prompts = {
-  flash:'Запомни клетки. Когда они погаснут, нажми на них.',
-  order:'Запомни числа и нажимай от 1 по порядку. После первого хода они исчезнут.',
+  flash:'Запомни узор. Когда плитки погаснут, отметь их в любом порядке.',
+  order:'Начни с единицы. Когда числа спрячутся, найди остальные по порядку.',
   shade:'Какой кружок отличается по цвету?',
-  stroop:'Смотри на вопрос. Что нужно выбрать — цвет букв или само слово?',
+  stroop:'Иногда я спрашиваю, что написано, а иногда — какого цвета буквы.',
   sequence:'Какое число будет следующим?',
   rule:'Проверь, подходит ли фигура под условие.',
-  arith:'Сколько получится? Выбери ответ.',
+  arith:'Я показываю пример, ты выбираешь ответ.',
   compare:'У какого примера ответ больше?',
   mirror:'Поверни правую фигуру в уме. Они совпадут?',
   path:'Куда придёт фишка? Пройди по стрелкам и нажми на последнюю клетку.',
-  missing:'Запомни знаки. Какой из них исчез?',
+  missing:'Один знак исчезнет. Запомни все и найди пропажу.',
   match:'Найди такой же знак. Проверь форму и цвет.',
-  balance:'Сравни вес коробок. Сколько весит последняя посылка?'
+  balance:'Сначала выясни, сколько весит одна коробка. Потом сложи веса.'
 };
 let speechTimer, voiceNode;
 function finishSpeech() {
@@ -2410,14 +3587,14 @@ function finishSpeech() {
   const line = $('#chip-line');
   if (line?.dataset.full && line.closest('.talking')) {
     line.textContent = line.dataset.full;
-    line.closest('.brief,.landing').classList.remove('talking','saying');
+    line.closest('.brief,.landing,.shore').classList.remove('talking','saying');
   }
 }
 function speakChip() {
   const line = $('#chip-line');
   if (!line?.dataset.full || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
   const phrase = line.dataset.full;
-  const host = line.closest('.brief,.landing');
+  const host = line.closest('.brief,.landing,.shore');
   host.classList.add('talking');
   const rest = document.createElement('span');
   rest.style.visibility = 'hidden';
@@ -2425,7 +3602,7 @@ function speakChip() {
   line.replaceChildren(visible,rest);
   let i = 0, beat = 0;
   function step() {
-    if (!['intro','landing'].includes(view) || document.hidden) return finishSpeech();
+    if (!['intro','landing','today'].includes(view) || document.hidden) return finishSpeech();
     visible.data = phrase.slice(0,++i);
     rest.textContent = phrase.slice(i);
     if (i===phrase.length) return finishSpeech();
@@ -2449,6 +3626,7 @@ function renderIntro(animate = true) {
   main.innerHTML = `<section class="screen brief area-${g.area}">
     <div class="row"><button class="close" data-action="quit" aria-label="Закрыть"><svg width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button>
       ${multi ? `<div class="steps" style="flex:1" aria-label="Игра ${flow.i+1} из ${flow.ids.length}">${flow.ids.map((_,i)=>`<span class="${i<flow.i?'done':i===flow.i?'now':''}"></span>`).join('')}</div>` : '<span style="flex:1"></span>'}
+      ${flow.kind==='single'?`<button class="star-game" data-action="favorite" aria-label="${favoriteLabel(state.favorites.includes(g.id))}" aria-pressed="${state.favorites.includes(g.id)}">${starIcon()}</button>`:''}
       <b>${roundDuration(flow.kind,flow.debug)/1000} с${flow.debug?' · debug':''}</b></div>
     ${flow.empty?'<div class="prev">Нет ответов. Попробуй ещё раз.</div>':prev?`<div class="prev">${GAME[prev.id].name} · +${fmt(prev.score)} ${pts(prev.score)}</div>`:''}
     <h1 tabindex="-1">${g.name}</h1>
@@ -2458,7 +3636,10 @@ function renderIntro(animate = true) {
     </button>
     ${flow.kind==='single'?segHtml(flow.diff):''}
     ${flow.kind==='single' && best?`<small>Рекорд · ${fmt(best)}</small>`:''}
-    <button class="btn btn-primary" data-action="begin">${flow.i?'Дальше':'Начать'}</button>
+    <div class="brief-actions">
+      ${flow.kind==='single'?'<button class="btn btn-quiet" data-action="free">Без таймера</button>':''}
+      <button class="btn btn-primary" data-action="begin">${flow.i?'Дальше':flow.kind==='single'?'На время':'Начать'}</button>
+    </div>
   </section>`;
   if (animate) speakChip();
 }
@@ -2476,6 +3657,10 @@ function beginRun() {
   run = { def: g, diff: flow.diff, target:target || 0, solved:0, missed:null, feat:0, L: 0, maxL: 0, score: 0, correct: 0, wrong: 0, combo: 0,
     highScore:previous?.best||0, mistakes:[], bestCombo: 0, total, left: total, phase: 'count', started: false, q: null, tick: 0, qTimer: null,
     uiTimers: [], random: flow.kind === 'daily' ? seeded(seed) : Math.random };
+  if(!flow.debug){
+    const goal=freezeGoal(dateKey(new Date()));
+    if(goal.id===g.id && goal.hits<goal.need)run.flower={...goal};
+  }
   show('run');
   countdown();
 }
@@ -2488,11 +3673,11 @@ function renderRun() {
       <div class="timebar" id="tbar" role="progressbar" aria-label="Время" aria-valuemin="0" aria-valuemax="${run.total / 1000}"><i id="tb"></i></div>
       <span class="time" id="tt">${Math.ceil(run.left / 1000)}</span>
     </div>
-    <div class="run-hud"><span class="score" id="sc" aria-live="polite">${sparkIcon(18)}<span id="scn">${fmt(run.score)}</span></span><span class="combo" id="cb" hidden></span><span class="milestones" id="chain" aria-label="До двойных очков ещё 4">${"<i></i>".repeat(4)}</span><span class="hud-level" id="lv">Уровень ${run.L + 1}/${MAX_LEVEL + 1}</span></div>
+    <div class="run-hud"><span class="score" id="sc" aria-live="polite">${sparkIcon(18)}<span id="scn">${fmt(run.score)}</span><span class="floats" id="fl" aria-hidden="true"></span></span><span class="combo" id="cb" hidden></span>${run.flower?`<span class="flower-hud" id="flower-counter" aria-label="Цель дня">${goalMeter()}</span>`:''}<span class="milestones" id="chain" aria-label="До двойных очков ещё 4">${"<i></i>".repeat(4)}</span><span class="hud-level" id="lv">Уровень ${run.L + 1}/${MAX_LEVEL + 1}</span></div>
     <h1 class="prompt" id="prompt" tabindex="-1">&nbsp;</h1>
     <div class="stage" id="stage"></div>
     <p class="run-feedback" id="feedback" aria-live="polite"></p>
-    <div class="floats" id="fl" aria-hidden="true"></div>
+
   </section>
   <div class="run-over area-${g.area}" id="ov" hidden></div>`;
   drawClock();
@@ -2510,27 +3695,38 @@ function countdown() {
   clearTimers(run.uiTimers);
   const steps = flow.kind === 'daily' ? ['2', '1', 'Старт'] : ['3', '2', '1', 'Старт'];
   steps.forEach((s, i) => uiLater(i * 600, () => {
-    overlay(`<span class="count${i === steps.length - 1 ? ' go' : ''}">${s}</span>`);
+    overlay(`<button class="skip-count" data-action="skip-count" aria-label="Начать сразу"><span class="count${i === steps.length - 1 ? ' go' : ''}">${s}</span><small>Начать сразу</small></button>`);
     haptic(i === steps.length - 1 ? 'confirm' : 'tick');
     tone(i===steps.length-1?'start':'count');
   }));
-  uiLater(steps.length * 600 - 200, () => {
-    overlay('');
-    run.phase = 'play';
-    run.started = true;
-    startClock();
-    nextQuestion();
-  });
+  uiLater(steps.length * 600 - 200, startNow);
+}
+function startNow(){
+  if(!run || run.phase!=='count')return;
+  clearTimers(run.uiTimers);
+  overlay('');
+  run.phase='play';
+  run.started=true;
+  startClock();
+  nextQuestion();
 }
 function startClock() {
   clearInterval(run.tick);
   run.lastTs = performance.now();
   run.tick = setInterval(tick, 100);
 }
+// Do not charge the player for a locked board or for seeing the answer.
+function studying(id,q) {
+  return !!q && !q.done && ((['flash','code'].includes(id) && q.show) ||
+    (id==='missing' && !q.hidden) || (id==='switch' && q.phase!=='find'));
+}
+function clockHeld(){
+  return !!run?.q && (!!run.q.done || studying(run.def.id,run.q));
+}
 function tick() {
   if (!run || run.phase !== 'play') return;
   const now = performance.now();
-  run.left -= now - run.lastTs;
+  if(!clockHeld())run.left -= now - run.lastTs;
   run.lastTs = now;
   drawClock();
   if (run.left <= 0) endRun();
@@ -2576,6 +3772,77 @@ function makeBoard(game,stage,seed) {
   } finally { R=prior; }
 }
 let practice=null;
+function freeStart() {
+  const id=flow.ids[flow.i];
+  practice={free:true,back:'intro',temporary:true,index:0,chain:0,items:[{id,stage:0,seed:0}]};
+  freeBoard(0);
+}
+function freeBoard(stage) {
+  const p=practice,item=p.items[0];
+  if(stage!==item.stage)p.chain=0;
+  item.stage=Math.max(0,Math.min(MAX_LEVEL,stage));
+  const game=GAME[item.id];
+  // Small boards can repeat even with a different seed.
+  for(let i=0;i<12;i++){
+    item.seed=Math.floor(Math.random()*4294967296);
+    const q=makeBoard(game,item.stage,item.seed);
+    const key=game.prompt(q)+game.render(q);
+    if(key!==p.previous||i===11){p.previous=key;break;}
+  }
+  p.repeat=false;
+  show('practice');
+}
+function freeHeader(p,item){
+  return `<div class="between"><button class="close" data-action="practice-exit" aria-label="К выбору режима">×</button>
+    <b>Без таймера</b><label class="free-level">Ур. <select aria-label="Уровень" id="free-stage">${Array.from({length:MAX_LEVEL+1},(_,i)=>`<option value="${i+1}" ${i===item.stage?'selected':''}>${i+1}</option>`).join('')}</select></label></div>
+    ${freeChain(p)}`;
+}
+function freeChain(p){
+  return `<div class="free-chain" aria-label="Верно подряд ${p.chain} из 3">${[0,1,2].map(n=>`<i class="${p.chain>n?'hit':''}"></i>`).join('')}</div>`;
+}
+function freeActions(p,ok){
+  const stage=p.items[0].stage;
+  let buttons='<button class="btn btn-primary" data-action="free-next">Дальше</button>';
+  if(!ok)buttons='<button class="btn btn-quiet" data-action="free-next">Другая задача</button><button class="btn btn-primary" data-action="practice-again">Повторить</button>';
+  else if(p.chain===3 && stage<MAX_LEVEL)buttons=`<button class="btn btn-quiet" data-action="free-next">Остаться</button><button class="btn btn-primary" data-action="free-up">Уровень ${stage+2}</button>`;
+  return `<div class="free-actions">${buttons}</div>`;
+}
+function lesson(id,q) {
+  if(id==='sequence'){
+    const a=q.shown,x=a.at(-1),d=q.answer-x;
+    const step=n=>n<0?' − '+Math.abs(n):' + '+n;
+    switch(q.type){
+      case 'alt':return 'Чередуй'+step(a[1]-a[0])+' и'+step(a[2]-a[1])+'. Сейчас '+x+step(d)+' = '+q.answer;
+      case 'inter':return 'Смотри через одно число. '+a[1]+', '+a[3]+', '+q.answer+' (шаг'+step(q.answer-a[3])+')';
+      case 'fib':return 'Сложи два последних числа. '+a.at(-2)+' + '+x+' = '+q.answer;
+      case 'sq':return 'Квадраты чисел. '+Math.sqrt(q.answer)+' × '+Math.sqrt(q.answer)+' = '+q.answer;
+      case 'grow':return 'Прибавляй по очереди'+a.slice(1).map((v,i)=>step(v-a[i])).join(',')+','+step(d)+'. Ответ '+q.answer;
+      case 'mul':return 'Каждый раз умножай на '+q.answer/x+'. '+x+' × '+q.answer/x+' = '+q.answer;
+      default:return 'Шаг'+step(d)+'. '+x+step(d)+' = '+q.answer;
+    }
+  }
+  if(id==='balance'){
+    const weights={};
+    for(const {keys,value} of q.equations){
+      const [a,b]=keys;
+      if(keys.length===1||a===b)weights[a]=value/keys.length;
+      else weights[b]=value-weights[a];
+    }
+    const parts=Object.entries(weights).map(([k,v])=>GLYPHS[k][1]+' = '+v);
+    if(q.target.length>1)parts.push(q.target.map(k=>weights[k]).join(' + ')+' = '+q.answer);
+    return parts.join(' · ');
+  }
+  if(id==='stroop')return (q.ask==='ink'?'Цвет букв — ':'Написано «')+INKS[q.answer].n+(q.ask==='word'?'»':'');
+  if(id==='rule')return (q.answer==='yes'?'Да':'Нет')+'. На рисунке '+FIG_COLORS[q.c][FIG_SHAPES[q.s].g]+' '+FIG_SHAPES[q.s].n;
+  if(id==='mirror')return q.answer==='same'?'Фигуры совпадают при повороте.':'Для совпадения нужно ещё и отражение.';
+  if(id==='order')return q.done.ok?'Все числа по порядку':'Следующее число — '+(q.next+1);
+  if(id==='shade'||id==='match'){
+    const index=id==='shade'?q.odd:q.answer;
+    return 'Ряд '+(1+Math.floor(index/q.n))+', столбец '+(index%q.n+1);
+  }
+  return GAME[id].explain?.(q);
+}
+
 function missedBoards(results) {
   return results.flatMap(r=>(Array.isArray(r.mistakes)?r.mistakes:[])
     .filter(m=>m && Number.isInteger(m.seed) && m.seed>=0 && m.seed<=0xffffffff &&
@@ -2589,7 +3856,7 @@ function practiceButton(results) {
 function openPractice() {
   const items=missedBoards(view==='final'?lastFinal.results:[lastSingle]);
   if(!items.length)return;
-  practice={items,index:0,back:view};
+  practice={items,index:0,back:view,temporary:view==='final'?lastFinal.debug:lastSingle.debug};
   show('practice');
 }
 function exitPractice() {
@@ -2603,22 +3870,30 @@ function renderPractice() {
   clearTimeout(p.timer);
   const q=p.q=makeBoard(game,item.stage,item.seed);
   main.innerHTML=`<section class="screen run area-${game.area}">
-    <div class="between"><button class="close" data-action="practice-exit" aria-label="К результату">×</button>
-    <b>Разбор · ${p.index+1} из ${p.items.length}</b><span class="hud-level">${item.stage+1} ур.</span></div>
+    ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='games'?'К играм':'К результату'}">×</button>
+    <b>${p.back==='games'?'Повтор':'Разбор'} · ${p.index+1} из ${p.items.length}</b><span class="hud-level">${item.stage+1} ур.</span></div>`}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
     <p class="run-feedback" aria-live="polite" id="practice-note">Без таймера и очков</p>
     <div class="stack" id="practice-actions"></div></section>`;
+  if(p.free){
+    main.firstElementChild.classList.add('free-board');
+    $('#free-stage').onchange=e=>freeBoard(Number(e.target.value)-1);
+    $('#practice-note').textContent='Реши три задачи подряд, чтобы подняться выше.';
+    if(item.stage===MAX_LEVEL)$('#practice-note').textContent='Уровень 20. Попробуй решить три подряд.';
+  }
   const paint=()=>{
     $('#practice-title').textContent=game.prompt(q);
     $('#practice-board').innerHTML=game.render(q);
   };
   p.paint=paint;
   paint();
-  const later=(ms,fn)=>{
-    p.timer=setTimeout(()=>{if(practice===p && p.q===q && !q.done)fn();},ms);
-  };
-  game.start?.(q,later,paint);
+  if(item.id==='missing'||item.id==='switch'){
+    $('#practice-actions').innerHTML='<button class="btn btn-primary" data-action="free-hide">Запомнил</button>';
+    $('#practice-note').textContent='Смотри столько, сколько нужно.';
+  }
+  // Other study screens already have a ready button or allow a first move.
+  // Leave their clues visible and avoid scheduling any automatic hide.
 }
 function practicePick(a) {
   const p=practice, game=GAME[p.items[p.index].id], q=p.q;
@@ -2632,32 +3907,77 @@ function practicePick(a) {
   p.paint();
   haptic(ok?'confirm':'reject');
   tone(ok?'hit':'miss');
+  if(ok && !p.temporary){
+    const keep=state.review.filter(m=>!sameBoard(m,p.items[p.index]));
+    if(keep.length!==state.review.length){state.review=keep;persist();}
+  }
   const note=$('#practice-note');
   note.dataset.tone=ok?'good':'bad';
-  note.textContent=ok?'Верно!':game.explain?.(q)||'Посмотри на подсвеченный ответ.';
+  const why=lesson(game.id,q);
+  note.textContent=why || (ok?'Верно!':'Ответ выделен зелёным.');
+  if(p.free){
+    if(!ok)p.chain=0;
+    else if(!p.repeat)p.chain=Math.min(3,p.chain+1);
+    main.querySelector('.free-chain').outerHTML=freeChain(p);
+    $('#practice-actions').innerHTML=freeActions(p,ok);
+    return;
+  }
+  if(ok && p.back==='games'&&!state.review.length)note.textContent='Все ошибки исправлены';
   $('#practice-actions').innerHTML=`${ok?'':'<button class="btn btn-primary" data-action="practice-again">Попробовать ещё</button>'}
-    <button class="btn ${ok?'btn-primary':'btn-quiet'}" data-action="practice-next">${p.index+1===p.items.length?'К результату':'Следующая задача'}</button>`;
+    <button class="btn ${ok?'btn-primary':'btn-quiet'}" data-action="practice-next">${p.index+1===p.items.length?(p.back==='games'?'К играм':'К результату'):'Следующая задача'}</button>`;
 }
 
 function nextQuestion() {
   cancelQuestionTimer();
   run.seed=Math.floor(run.random()*4294967296);
   run.q=makeBoard(run.def,run.L,run.seed);
+  run.lastTs=performance.now();
   $('#feedback').textContent='';
   drawStage();
   const stage = $('#stage');
   stage.classList.remove('swap');
   void stage.offsetWidth;
   stage.classList.add('swap');
-  run.def.start?.(run.q, laterQ, drawStage);
+  run.def.start?.(run.q,laterQ,()=>{
+    if(run.wasStudying&&!studying(run.def.id,run.q)){
+      run.lastTs=performance.now();
+      haptic('tick');
+      tone('step');
+    }
+    drawStage();
+  });
+}
+function revealFlash(){
+  if(view==='run' && run?.phase==='play' && ['flash','code'].includes(run.def.id) && run.q?.show && run.qTimer){
+    const reveal=run.qTimer.fn;
+    cancelQuestionTimer();
+    reveal();
+    return;
+  }
+  const session=view==='task'?trip:view==='practice'?practice:view==='cup'&&cup?.phase==='play'?cup:null;
+  if(!session?.q?.show || session.q.done || !['flash','code'].includes(session.id||session.items?.[session.index]?.id))return;
+  clearTimeout(session.timer);
+  session.q.show=false;
+  session.paint();
+  haptic('tick');
+  tone('step');
 }
 function drawStage() {
   if (!run?.q) return;
+  run.wasStudying=studying(run.def.id,run.q);
+  $('#tbar').classList.toggle('watching',run.wasStudying);
+  $('#tt').classList.toggle('watching',run.wasStudying);
   $('#prompt').textContent = run.def.prompt(run.q);
   $('#stage').innerHTML = run.def.render(run.q);
+  if(run.wasStudying){
+    $('#feedback').textContent='Таймер на паузе';
+    $('#feedback').dataset.tone='';
+  }else if(!run.q.done && ['switch','flash','code','missing'].includes(run.def.id)){
+    $('#feedback').textContent='';
+  }
 }
 function onPick(el) {
-  if (!run || run.phase !== 'play' || !run.q || run.q.done) return;
+  if (!run || run.phase !== 'play' || !run.q || run.q.done || el.isConnected===false) return;
   tick();
   if (run.phase !== 'play') return;
   const res = run.def.pick(run.q, el.dataset.a, el);
@@ -2675,7 +3995,7 @@ function onPick(el) {
   run.q.done = { ok, a: el.dataset.a };
   award(ok);
   drawStage();
-  laterQ(ok ? 420 : 900, nextQuestion);
+  laterQ(ok ? 360 : ['path','helm'].includes(run.def.id)?1800:run.def.area==='memory'?1350:1100, nextQuestion);
 }
 function award(ok) {
   const L = run.L;
@@ -2685,17 +4005,17 @@ function award(ok) {
     run.correct++;
     run.solved = Math.max(run.solved, L + 1);
     const q = run.q;
-    const size = q?.cells?.size ?? q?.moves?.length ?? q?.shown?.length ?? q?.k ?? 0;
+    const size = q?.digits?.length ?? q?.cells?.size ?? q?.moves?.length ?? q?.shown?.length ?? q?.k ?? 0;
     run.feat = Math.max(run.feat,size);
     run.bestCombo = Math.max(run.bestCombo, run.combo);
     const mult = run.combo >= 8 ? 3 : run.combo >= 4 ? 2 : 1;
     delta = (10 + 2 * L) * mult;
     run.score += delta;
     const every = DIFFS[run.diff].every;
-    const short = flow.kind === 'daily' || flow.kind === 'retry';
-    const recall = ['flash','missing','order','switch'].includes(run.def.id);
-    const boost = short && recall ? (run.combo >= 3 ? 2 : 1)
-      : (run.diff === 'hard' || short) && run.combo % 3 === 0 ? 1 : 0;
+    const adaptive = flow.kind === 'daily' || flow.kind === 'retry';
+    const recall = ['flash','missing','order','switch','code'].includes(run.def.id);
+    const boost = adaptive && recall ? (run.combo >= 3 ? 2 : 1)
+      : (run.diff === 'hard' || adaptive) && run.combo % 3 === 0 ? 1 : 0;
     if (run.combo % every === 0) {
       // Daily practice approaches the previous result over several clean answers.
       // A targeted retry must still reach the exact requested task immediately.
@@ -2735,6 +4055,11 @@ function award(ok) {
     chain.innerHTML=Array.from({length:4},(_,j)=>j<count?'<i class="full"></i>':'<i></i>').join('');
   }
   if (mult >= 2 && cb.textContent !== `×${mult}`) { cb.textContent = `×${mult}`; cb.style.animation = 'none'; void cb.offsetWidth; cb.style.animation = ''; }
+  if(run.flower && ok){
+    const el=$('#flower-counter');
+    el.innerHTML=goalMeter();
+    el.classList.toggle('complete',run.flower.hits+run.correct>=run.flower.need);
+  }
   const indicator = $('#lv');
   indicator.textContent = `Уровень ${run.L + 1}/${MAX_LEVEL + 1}`;
   if (run.L > L) {
@@ -2744,11 +4069,11 @@ function award(ok) {
   }
   const feedback = $('#feedback');
   feedback.dataset.tone = ok ? 'good' : 'bad';
-  feedback.textContent = !ok ? (run.def.explain?.(run.q) || 'Ошибка') : run.combo === 4 || run.combo === 8 ? `Серия ×${mult}` :
+  feedback.textContent = !ok ? (run.q && run.def.explain?.(run.q) || 'Ошибка') : run.combo === 4 || run.combo === 8 ? `Серия ×${mult}` :
     run.L > L ? `Уровень ${run.L + 1}` : 'Верно';
   if(ok && run.highScore && run.score>run.highScore && !run.crossed){
     run.crossed=true;
-    feedback.textContent='Выше рекорда на '+fmt(run.score-run.highScore);
+    feedback.textContent='Новый рекорд!';
     flecks($('#fl'),12);
   } else if (ok && (run.combo === 4 || run.combo === 8)) flecks($('#fl'), 8);
   const f = document.createElement('span');
@@ -2814,14 +4139,17 @@ function finishRun() {
   r.record = !flow.debug && r.score > r.prevBest;
   r.previousSolved = prior?.solved ?? null;
   if (!flow.debug && r.correct + r.wrong > 0) {
+    const bookBefore=skillBook();
     state.records[key] = { best:Math.max(r.prevBest,r.score), last:r.score,
       correct:r.correct, wrong:r.wrong, solved:r.solved, peak:Math.max(prior?.peak || 0,r.solved) };
+    scoreGarden(r,bookBefore,run.flower?.day??dateKey(new Date()));
     state.plays[r.id]++;
     const day = flow.kind === 'daily' ? flow.day : dateKey(new Date());
     r.mark = !state.days.has(day);
     state.days.add(day);
     const after=coatProgress();
     r.unlocked=coats.filter((c,i)=>colorsBefore[i]<c[4] && after[i]>=c[4]).map(c=>c[0]);
+    state.review=readReview([...missedBoards([r]).reverse(),...state.review]);
     tally(day,{rounds:1,correct:r.correct,wrong:r.wrong,retries:Number(flow.kind === 'retry')});
     persist();
   }
@@ -2837,6 +4165,7 @@ function finishRun() {
     r.goal = flow.goal;
     lastSingle = r;
     show('result');
+    if(r.bloom||r.badges){tone(r.bloom?'bloom':'badge');flecks(main.querySelector('.overlay'),12)}
     return;
   }
   if (flow.i < flow.ids.length - 1) {
@@ -2918,17 +4247,19 @@ function statsHtml(r) {
 function milestone(r) {
   if (!r.correct) return 'Попробуй ещё раз';
   const n = r.feat;
-  if (n && r.id === 'flash') return `Узор из ${n} ${plural(n,'клетки','клеток','клеток')}`;
+  if (n && r.id === 'code') return `Шифр из ${n} цифр`;
+  if (n && r.id === 'flash') return `Узор из ${n} клеток`;
   if (n && r.id === 'order') return `${n} ${plural(n,'число','числа','чисел')} по порядку`;
   if (n && r.id === 'missing') return `${n} ${plural(n,'знак','знака','знаков')} в памяти`;
   if (n && r.id === 'path') return `Маршрут за ${n} ${plural(n,'шаг','шага','шагов')}`;
+  if (r.bestCombo === 1) return r.correct === 1 ? 'Один верный ответ' : 'Верно ' + r.correct + ' из ' + (r.correct + r.wrong);
   return `${r.bestCombo} ${plural(r.bestCombo,'ответ','ответа','ответов')} подряд`;
 }
 function comparison(r) {
-  if (!r.correct) return r.wrong ? 'В этот раз без верных ответов' : 'Нет ответов';
-  if (!r.solved) return 'Раунд из прошлой версии';
-  const base = `Решён уровень ${r.solved}`;
-  return base + (r.previousSolved != null ? ` · в прошлый раз ${r.previousSolved}` : '');
+  if (!r.correct) return r.wrong ? 'Можно повторить без таймера' : 'Нет ответов';
+  if (!r.solved) return 'Уровень не записан';
+  const base = `Уровень ${r.solved}`;
+  return base + (r.previousSolved > 0 && r.previousSolved!==r.solved ? ` · в прошлый раз ${r.previousSolved}` : '');
 }
 // Recompute the route from the saved moves. Never trust a cached answer.
 function challengeOf(result) {
@@ -2985,9 +4316,10 @@ function giveRoute() {
 function renderResult() {
   const r = lastSingle, g = GAME[r.id];
   main.innerHTML = `<section class="screen overlay area-${g.area}">
-    ${chameleon('',r.record?'proud':r.wrong>r.correct?'curious':'')}
+    ${chameleon(r.bloom?petal(0,0,'#e96556',3.3):'',r.record||r.bloom||r.badges?'proud':r.wrong>r.correct?'curious':'')}
     <span class="pill area">${g.name} · ${r.retry?'Реванш':'Свободная игра'}</span>
-    <h1 tabindex="-1">${milestone(r)}</h1><p class="muted">${comparison(r)}</p>
+    <h1 tabindex="-1">${milestone(r)}</h1><p class="chip-tip">${resultTip(r)}</p>
+    ${roundGarden([r])}
     ${statsHtml(r)}
     ${r.unlocked?.length?`<span class="pill honey">Новый цвет · ${r.unlocked.join(", ")}</span>`:""}
     <div class="card summary-line"><b>${fmt(r.score)} ${pts(r.score)}</b>
@@ -3031,12 +4363,13 @@ function renderFinal() {
     <span class="pill honey">${sparkIcon(16)}${label}</span>
     <h1 tabindex="-1">${daily?hits+' '+plural(hits,'верный ответ','верных ответа','верных ответов'):fmt(f.total)+' '+pts(f.total)}</h1>
     <p class="muted">Точность ${f.precision}%${daily?' · '+fmt(f.total)+' '+pts(f.total):' · рекорд '+fmt(bestTest(f.diff))}</p>
+    ${roundGarden(f.results)}
     ${f.colors?.length?`<span class="pill honey">Новый цвет · ${f.colors.join(', ')}</span>`:''}
     <section class="card recap">${f.results.map(x=>`<div class="row area-${x.area}"><span class="route-ic">${icon(x.id,20)}</span><div><b>${GAME[x.id].name}</b><small>${comparison(x)}</small></div><b>${x.correct}/${x.correct+x.wrong}</b></div>`).join('')}</section>
     ${!f.debug && streak ? `<div class="credit">${sparkIcon(18)}${streak} ${pluralDays(streak)} подряд · ${state.stamps.size} ${plural(state.stamps.size,'печать','печати','печатей')}</div>` : ''}
     <div class="actions stack">
     ${daily?`<p><b>${GAME[r.id].name}</b> · цель — уровень ${retryTarget(r)+1}</p>
-      <button class="btn btn-primary" data-action="retry">Реванш · 25 с</button>`:'<button class="btn btn-primary" data-action="test">Пройти ещё раз</button>'}
+      <button class="btn btn-primary" data-action="retry">Реванш · 60 с</button>`:'<button class="btn btn-primary" data-action="test">Пройти ещё раз</button>'}
       ${practiceButton(f.results)}
       ${f.results.some(challengeOf)?'<button class="btn btn-secondary" data-action="send-route">Отправить маршрут</button><button class="btn btn-quiet" data-action="give-route">Передать телефон</button>':'<button class="btn btn-secondary" data-action="duel">Сыграть вдвоём</button>'}
       <button class="btn btn-quiet" data-action="home">На главную</button>
@@ -3045,7 +4378,7 @@ function renderFinal() {
 }
 /* A shared device. No previews of player one's answer until both have picked. */
 function leaveExtra() {
-  const back = fromIslands?'islands':duel?.back ?? tab;
+  const back = fromMail?'mail':fromIslands?'islands':duel?.back ?? tab;
   duel = null;
   show(back);
 }
@@ -3109,7 +4442,7 @@ function renderDuel() {
     <h1 tabindex="-1">${title}</h1>
     <p class="muted">${pass?'Ответ скрыт. Теперь ход второго игрока.':reveal?'Зелёный — финиш. Цифры — ваши ответы.':'Пройди по стрелкам от точки. Нажми на финиш.'}</p>
     ${pass ? `<div class="paper">${postcard(mondayOf(dateKey(new Date())),2)}</div><button class="btn btn-area" data-action="pass">Я готов</button>` : board}
-    ${reveal?`<button class="btn btn-primary" data-action="${done?'duel':'duel-next'}">${duel.one?'Сыграть три раунда':done?'Сыграть ещё':'Дальше'}</button><button class="btn btn-quiet" data-action="back-tab">Закончить</button>`:''}
+    ${reveal?`<button class="btn btn-primary" data-action="${done?'classic':'duel-next'}">${duel.one?'Сыграть три раунда':done?'Сыграть ещё':'Дальше'}</button><button class="btn btn-quiet" data-action="back-tab">Закончить</button>`:''}
   </section>`;
 }
 
@@ -3131,7 +4464,18 @@ function renderStreak() {
 /* ---------- events ---------- */
 nav.addEventListener('click', (event) => {
   const button = event.target.closest('[data-tab]');
-  if (button && !nav.hidden && button.dataset.tab !== view) {unlockSound();tone('page');show(button.dataset.tab);}
+  if (!button || nav.hidden || button.dataset.tab===view) return;
+  const tabs=[...nav.querySelectorAll('[data-tab]')];
+  const index=tabs.indexOf(button),forward=index>tabs.findIndex(b=>b.dataset.tab===view);
+  unlockSound();
+  show(button.dataset.tab);
+  const screen=main.firstElementChild;
+  screen.style.setProperty('--turn',forward?'14px':'-14px');
+  screen.classList.add('turn');
+  clipsReady?.then(()=>{
+    if(screen!==main.firstElementChild)return;
+    playClip([.9,1,1.125,1.25][index],0,.43,.09,bank.step);
+  });
 });
 $('#sample').addEventListener('click', () => {
   sampleReturn = ['today', 'games', 'test', 'progress'].includes(view) ? view : 'today';
@@ -3144,10 +4488,78 @@ document.querySelector('.app').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button || button.disabled || button.closest('nav') || button.closest('header')) return;
   if (button.dataset.a !== undefined) {
-    if(view==='task') tripPick(button.dataset.a);
+    if(view==='cup') cupPick(button.dataset.a);
+    else if(view==='task') tripPick(button.dataset.a);
     else if (view==='practice') practicePick(button.dataset.a);
     else if (view === 'duel') duelPick(Number(button.dataset.a));
     else onPick(button);
+    return;
+  }
+  if(view==='cup' && cup){
+    const c=cup,d=button.dataset;
+    if(d.length&&c.phase==='setup'){
+      const n=Number(d.length);
+      if(c.pool==='custom'){
+        const more=shuffle(GAMES.map(g=>g.id).filter(id=>!c.ids.includes(id)));
+        c.ids=[...c.ids,...more].slice(0,n);
+      }else if(c.ids.length!==n)c.ids=cupLineup(n,c.pool);
+      haptic('tick');renderCup();return;
+    }
+    if(d.slot!==undefined && c.phase==='setup'){
+      c.slot=Number(d.slot);c.phase='picker';show('cup');return;
+    }
+    if(d.pool&&c.phase==='picker'&&c.slot!=null){
+      c.ids[c.slot]=d.pool==='mix'?pick(GAMES.filter(g=>!c.ids.includes(g.id))).id:d.pool;
+      c.pool='custom';c.slot=null;c.phase='setup';show('cup');return;
+    }
+    if(d.pool&&c.phase==='picker'){
+      c.pool=d.pool;c.ids=cupLineup(c.ids.length,d.pool);c.phase='setup';show('cup');return;
+    }
+    if(d.past!==undefined&&c.phase==='setup'){
+      c.match=state.cups.recent[Number(d.past)];c.phase='history';show('cup');return;
+    }
+    if(d.breakdown!==undefined&&['history','finish','reveal'].includes(c.phase)){
+      c.inspect=Number(d.breakdown);c.player=0;c.returnTo=c.phase;c.phase='review';show('cup');return;
+    }
+    if(d.player!==undefined&&c.phase==='review'){
+      c.player=Number(d.player);haptic('tick');renderCup();return;
+    }
+    switch(d.action){
+      case 'cup-back':cupBack();return;
+      case 'cup-exit':cupClose();return;
+      case 'cup-copy':{
+        const ids=c.match.boards.map(b=>b.id);
+        cupOpen();cup.pool='custom';cup.ids=ids;renderCup();return;
+      }
+      case 'cup-pick':c.slot=null;c.phase='picker';show('cup');return;
+      case 'cup-shuffle':c.ids=cupLineup(c.ids.length);haptic('tick');tone('step');renderCup();return;
+      case 'cup-new':cupStart('new');return;
+      case 'cup-replace':cupStart('replace');return;
+      case 'cup-resume':cupStart('resume');return;
+      case 'cup-rematch':cupStart('rematch');return;
+      case 'cup-play':cupPlay();return;
+      case 'cup-next':
+        if(c.phase!=='reveal')return;
+        c.phase=c.match.hands.length===2*c.match.boards.length?'finish':'ready';
+        show('cup');
+        if(c.phase==='finish'){tone('stamp');flecks(main.querySelector('.cup'),18)}
+        return;
+      case 'classic':{const back=c.back;cup=null;newDuel();duel.back=back;return}
+    }
+  }
+
+  if(gardenClick(button.dataset))return;
+  if(button.dataset.chapter!==undefined && view==='mail'){
+    mailPage=Number(button.dataset.chapter);haptic('tick');main.innerHTML=mailMap();window.scrollTo(0,0);return;
+  }
+  if(button.dataset.letter!==undefined){
+    unlockSound();haptic('tick');startMail(Number(button.dataset.letter));return;
+  }
+  if(button.dataset.hat!==undefined && view==='album'){
+    const id=Number(button.dataset.hat);
+    if(hats[id] && id<=Math.floor(delivered()/5)){
+      state.mail.hat=id;persist();renderAlbum();tone('step');haptic('tick');
+    }
     return;
   }
   if(button.dataset.island!==undefined){
@@ -3186,22 +4598,49 @@ document.querySelector('.app').addEventListener('click', (event) => {
   if (button.dataset.game || ['daily','test','again','colors','album'].includes(button.dataset.action)) unlockSound();
   if (button.dataset.game) { startFlow('single', [button.dataset.game], state.diff); return; }
   switch (button.dataset.action) {
+    case 'greet': greetChip(button);break;
+    case 'mail': mailPage=null;unlockSound();tone('page');show('mail');break;
+    case 'mail-home': trip=null;show('today');break;
+    case 'wardrobe': show('album');break;
     case 'island-talk': unlockSound();haptic('tick');talkIsland();break;
     case 'map-back': show(tab);break;
     case 'island-album': show('album');break;
     case 'chart': unlockSound(); leaveTrip(); break;
     case 'sail':
       if(trip){
-        if(state.voyage.draft?.id!==trip.id){state.voyage.draft=null;persist();}
+        if(trip.mail){
+          if(state.mail.draft?.k!==trip.k){state.mail.draft=null;persist();}
+        }else if(state.voyage.draft?.id!==trip.id){state.voyage.draft=null;persist();}
         tone('start');show('task');
       }
       break;
     case 'onward':
       if(trip?.q?.done)show(trip.answers.length===5?'dock':'task');
       break;
+    case 'favorite': toggleFavorite(button);break;
+    case 'review':
+      if(view==='games' && state.review.length){
+        practice={items:state.review.slice(),index:0,back:'games'};
+        show('practice');
+      }
+      break;
+    case 'free': if(view==='intro'&&flow.kind==='single')freeStart();break;
+    case 'free-hide': {
+      const p=practice,q=p.q;
+      $('#practice-actions').innerHTML='';
+      $('#practice-note').textContent='';
+      if(p.items[p.index].id==='missing')q.hidden=true;
+      else {
+        q.phase='blank';
+        p.timer=setTimeout(()=>{if(practice===p&&p.q===q){q.phase='find';p.paint();}},275);
+      }
+      p.paint();tone('step');haptic('tick');break;
+    }
+    case 'free-next': freeBoard(practice.items[0].stage);break;
+    case 'free-up': tone('promote');freeBoard(practice.items[0].stage+1);break;
     case 'practice': openPractice(); break;
     case 'practice-exit': exitPractice(); break;
-    case 'practice-again': renderPractice(); window.scrollTo(0,0); break;
+    case 'practice-again': practice.repeat=true;renderPractice(); window.scrollTo(0,0); break;
     case 'practice-next':
       if(practice.index+1>=practice.items.length) exitPractice();
       else {practice.index++;renderPractice();window.scrollTo(0,0);}
@@ -3210,8 +4649,10 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'daily': startFlow('daily', dailyGames(), 'medium'); break;
     case 'test': startFlow('test', testGames(), state.diff); break;
     case 'goto-test': show('test'); break;
-    case 'begin': if (flow) beginRun(); break;
+    case 'skip-count': startNow();break;
+    case 'begin': if (flow && view==='intro') beginRun(); break;
     case 'quit': quitFlow(); break;
+    case 'ready-now': revealFlash(); break;
     case 'pause': pauseRun(); break;
     case 'resume': resumeRun(); break;
     case 'restart': stopRun(); flow.results.length = flow.i; beginRun(); break;
@@ -3223,7 +4664,8 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'invite': newDuel(true); break;
     case 'send-route': sendChallenge(button); break;
     case 'give-route': giveRoute(); break;
-    case 'duel': newDuel(); break;
+    case 'duel': unlockSound();cupOpen();break;
+    case 'classic': newDuel();break;
     case 'pass': duel.phase = 'second'; show('duel'); break;
     case 'duel-next': nextDuel(); break;
     case 'to-games': show('games'); break;
@@ -3233,6 +4675,7 @@ document.querySelector('.app').addEventListener('click', (event) => {
 });
 
 window.pauseIfPlaying = () => {
+  if(view==='cup'&&cup?.phase==='play')cupBack();
   stopClips();
   finishSpeech();
   if (run?.phase === 'play' || run?.phase === 'count') pauseRun();
@@ -3243,7 +4686,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('focus', () => { if (!nav.hidden) render(); });
 
 // In a plain browser (no Android bridge) show the settings sheet in preview mode.
-if (!android) window.configureApp({ version: 'v0.5.4 Preview', debug: true, updates: false, available: false });
+if (!android) window.configureApp({ version: 'v0.5.11 Preview', debug: true, updates: false, available: false });
 render();
 syncBack();
 </script>

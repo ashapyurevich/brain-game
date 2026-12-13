@@ -53,10 +53,10 @@ public final class DailyReminder extends BroadcastReceiver {
     static String message(SharedPreferences prefs, String today) {
         if (today.equals(prefs.getString("draftDay", ""))) {
             int remaining = prefs.getInt("remaining", 0);
-            if (remaining == 1) return "Остался один раунд. Ещё 25 секунд игры.";
-            if (remaining == 2) return "Первый раунд позади. До финиша ещё два.";
+            if (remaining == 1) return "Осталась одна игра. Сыграем?";
+            if (remaining == 2) return "Ещё две игры. Продолжим?";
         }
-        return "Три игры по 25 секунд. Начнём?";
+        return "Три игры по минуте. Начнём?";
     }
 
     static void complete(Context context) {
