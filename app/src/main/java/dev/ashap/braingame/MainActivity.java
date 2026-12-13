@@ -50,6 +50,10 @@ public final class MainActivity extends Activity {
     private ValueAnimator barsAnimator;
     private long lastBackAt;
 
+    private boolean en() {
+        return DailyReminder.english(this);
+    }
+
     @Override
     public void onCreate(Bundle savedState) {
         super.onCreate(savedState);
@@ -86,7 +90,7 @@ public final class MainActivity extends Activity {
                     try {
                         startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://ashap.dev/")));
                     } catch (ActivityNotFoundException e) {
-                        Toast.makeText(MainActivity.this, "Браузер не найден", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(MainActivity.this, en() ? "No browser found" : "Браузер не найден", Toast.LENGTH_SHORT).show();
                     }
                 }
                 return true;
@@ -189,6 +193,11 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void setLanguage(String lang) {
+            DailyReminder.language(MainActivity.this, lang);
+        }
+
+        @JavascriptInterface
         public void setRepository(String repository) {
             onPage(() -> distribution.setRepository(repository == null ? "" : repository.trim()));
         }
@@ -231,11 +240,11 @@ public final class MainActivity extends Activity {
             if (code == null || !code.matches("v1[345][0-9a-o][udlr]{2,11}[0-9a-o]")) return;
             onPage(() -> {
                 Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, "Найдёшь финиш с первого раза?\nhttps://ashap-route.inform76.chatgpt.site/#" + code);
+                        .putExtra(Intent.EXTRA_TEXT, (en() ? "Can you find the finish on the first try?" : "Найдёшь финиш с первого раза?") + "\nhttps://ashap-route.inform76.chatgpt.site/#" + code);
                 try {
-                    startActivity(Intent.createChooser(share, "Вызвать друга"));
+                    startActivity(Intent.createChooser(share, en() ? "Challenge a friend" : "Вызвать друга"));
                 } catch (ActivityNotFoundException e) {
-                    Toast.makeText(MainActivity.this, "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, en() ? "No apps to share with" : "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
                 }
             });
         }
@@ -244,13 +253,16 @@ public final class MainActivity extends Activity {
         public void shareChallenge(String code) {
             if (code == null || !code.matches("[0-9A-HJKMNP-TV-Z]{11}|[0-9A-HJKMNP-TV-Z]{15}")) return;
             onPage(() -> {
-                String intro = code.length() == 15 ? "Мой ответ на вызов в Brain Game." : "Вызов в Brain Game: три игры, кто больше решит?";
+                boolean en = en();
+                String intro = code.length() == 15
+                        ? (en ? "My answer to a Brain Game challenge." : "Мой ответ на вызов в Brain Game.")
+                        : (en ? "A Brain Game challenge: three games, who solves more?" : "Вызов в Brain Game: три игры, кто больше решит?");
                 Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, intro + "\nКод: " + code + "\nhttps://ashap.dev/brain/#" + code);
+                        .putExtra(Intent.EXTRA_TEXT, intro + (en ? "\nCode: " : "\nКод: ") + code + "\nhttps://ashap.dev/brain/#" + code);
                 try {
-                    startActivity(Intent.createChooser(share, "Вызвать друга"));
+                    startActivity(Intent.createChooser(share, en() ? "Challenge a friend" : "Вызвать друга"));
                 } catch (ActivityNotFoundException e) {
-                    Toast.makeText(MainActivity.this, "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, en() ? "No apps to share with" : "Нет приложений для отправки", Toast.LENGTH_SHORT).show();
                 }
             });
         }

@@ -26,7 +26,7 @@ let saved = JSON.stringify({
 });
 let time = 0;
 const context = vm.createContext({
-  console, document, assert, window: { addEventListener() {}, scrollTo() {} }, navigator: {},
+  console, document, assert, window: { addEventListener() {}, scrollTo() {} }, navigator: { language: 'ru-RU' },
   localStorage: { getItem() { return saved; }, setItem(_key, value) { saved = value; } },
   setTimeout() { return 1; }, setInterval() { return 1; }, clearTimeout() {}, clearInterval() {},
   performance: { now() { return time; } }, setTestTime(value) { time = value; }

@@ -26,6 +26,16 @@ public final class DailyReminder extends BroadcastReceiver {
         return context.getSharedPreferences("daily_reminder", Context.MODE_PRIVATE);
     }
 
+    static void language(Context context, String lang) {
+        settings(context).edit().putString("lang", "en".equals(lang) ? "en" : "ru").apply();
+    }
+
+    // The game sends its language. Before that, follow the phone.
+    static boolean english(Context context) {
+        String lang = settings(context).getString("lang", "");
+        return lang.isEmpty() ? !"ru".equals(Locale.getDefault().getLanguage()) : "en".equals(lang);
+    }
+
     static boolean allowed(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         NotificationChannel channel = manager.getNotificationChannel(CHANNEL);
@@ -50,13 +60,13 @@ public final class DailyReminder extends BroadcastReceiver {
         settings(context).edit().putString("draftDay", day).putInt("remaining", remaining).apply();
     }
 
-    static String message(SharedPreferences prefs, String today) {
+    static String message(SharedPreferences prefs, String today, boolean en) {
         if (today.equals(prefs.getString("draftDay", ""))) {
             int remaining = prefs.getInt("remaining", 0);
-            if (remaining == 1) return "Осталась одна игра. Сыграем?";
-            if (remaining == 2) return "Ещё две игры. Продолжим?";
+            if (remaining == 1) return en ? "One game left. Shall we play?" : "Осталась одна игра. Сыграем?";
+            if (remaining == 2) return en ? "Two games left. Shall we go on?" : "Ещё две игры. Продолжим?";
         }
-        return "Три игры по минуте. Начнём?";
+        return en ? "Three one-minute games. Shall we start?" : "Три игры по минуте. Начнём?";
     }
 
     static void complete(Context context) {
@@ -96,15 +106,17 @@ public final class DailyReminder extends BroadcastReceiver {
         if (!FIRE.equals(intent.getAction()) || !prefs.getBoolean("active", false) || !allowed(context)) return;
         String today = LocalDate.now().toString();
         if (today.equals(prefs.getString("completed", "")) || today.equals(prefs.getString("notified", ""))) return;
+        boolean en = english(context);
+        String title = en ? "Daily training" : "Тренировка дня";
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Тренировка дня", NotificationManager.IMPORTANCE_DEFAULT));
+        manager.createNotificationChannel(new NotificationChannel(CHANNEL, title, NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent open = PendingIntent.getActivity(context, NOTICE,
                 new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         manager.notify(NOTICE, new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_reminder)
-                .setContentTitle("Тренировка дня")
-                .setContentText(message(prefs, today))
+                .setContentTitle(title)
+                .setContentText(message(prefs, today, en))
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build());
