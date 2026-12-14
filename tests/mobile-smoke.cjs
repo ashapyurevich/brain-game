@@ -105,6 +105,7 @@ if(width===360){
 await page.emulateMedia({reducedMotion:'no-preference'})
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>show('today'))
+await click('[data-action=more]')
 await click('[data-action="colors"]')
 await page.waitForTimeout(380);await page.screenshot({path:out+'album.png'})
 await click('[data-action="back-tab"]')
@@ -115,7 +116,7 @@ await page.waitForTimeout(380);await page.screenshot({path:out+'games.png'})
 await click('[data-filter=all]')
 await click('[data-game=change]')
 await page.waitForTimeout(300)
-console.log('audio',await page.evaluate(()=>[audio?.state,!!fx,Object.keys(cues).length]))
+console.log('audio',await page.evaluate(()=>[audio?.state,!!fx,cueNames.length]))
 await click('.speech')
 await click('[data-action=begin]')
 await page.waitForSelector('#stage .ans',{timeout:5000})
@@ -137,6 +138,7 @@ assert.deepEqual(await withoutReview(),saved)
 assert.equal(await page.evaluate(()=>loadProgress().review.length),0)
 console.log('practice OK')
 await click('[data-action=home]')
+await click('[data-action=coach]')
 await click('[data-action=daily]')
 await page.waitForTimeout(1700)
 await page.waitForTimeout(380);await page.screenshot({path:out+'daily.png'})
@@ -148,7 +150,7 @@ await page.evaluate(()=>{award(true);finishRun()})
 await page.reload()
 await page.waitForTimeout(400)
 await page.waitForTimeout(380);await page.screenshot({path:out+'saved.png'})
-await click('[data-action=daily]')
+await click('[data-action=resume-training]')
 assert.equal(await page.evaluate(()=>flow.i),1)
 console.log('resume ok')
 await click('[data-action=quit]');await click('[data-tab=progress]');await click('[data-history]');await page.waitForTimeout(400);await page.waitForTimeout(380);await page.screenshot({path:out+'progress.png'})
@@ -196,7 +198,7 @@ await page.locator('#effects-level').fill('40')
 await page.locator('#speech-level').fill('25')
 await page.waitForTimeout(240)
 await page.screenshot({path:out+'settings.png'})
-assert.equal(await page.evaluate(()=>!!fx&&Object.keys(cues).length),10)
+assert.equal(await page.evaluate(()=>!!fx&&cueNames.length),10)
 await click('#sound')
 assert(await page.locator('#effects-level').isDisabled())
 assert(await page.locator('#speech-level').isDisabled())
@@ -273,6 +275,7 @@ console.log('Real taps, favorites, route replay after reload and review removal 
 
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>show('today'))
+await click('[data-action=more]')
 await click('[data-action=mail]')
 await page.screenshot({path:out+'mail.png'})
 await click('[data-letter="0"]')
@@ -282,6 +285,7 @@ await click('[data-action=ready-now]')
 const num=await page.evaluate(()=>trip.q.answer)
 await click('[data-a="'+num+'"]')
 await page.reload()
+await click('[data-action=more]')
 await click('[data-action=mail]')
 await click('[data-letter="0"]')
 await click('[data-action=sail]')
@@ -331,6 +335,7 @@ await page.evaluate(()=>window.scrollTo(0,0))
 assert(await page.evaluate(()=>document.querySelector('.launch').getBoundingClientRect().bottom+3<=nav.getBoundingClientRect().top))
 
 await page.setViewportSize({width:360,height:740})
+await click('[data-action=more]')
 await click('.tile-friends')
 await click('[data-action=duel]')
 await page.screenshot({path:out+'cup.png'})
@@ -347,6 +352,7 @@ for(let i=0;i<3;i++){
   if(i===0&&j===1){
     await page.screenshot({path:out+'pass.png'})
     await page.reload()
+    await click('[data-action=more]')
     await click('.tile-friends')
     await click('[data-action=duel]')
     await click('[data-action=cup-resume]')
@@ -402,6 +408,7 @@ await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>{localStorage.removeItem(storageKey)})
 await page.reload()
 await tutorTap("out")
+await click('[data-action=more]')
 await click('[data-action=garden]')
 await page.screenshot({path:out+'goal.png'})
 await page.locator('[data-flower]').last().tap()
@@ -412,6 +419,7 @@ await click('[data-action=skip-count]')
 await page.evaluate(()=>{award(true);award(true);finishRun()})
 assert.equal(await page.evaluate(()=>state.garden.goal.hits),2)
 await page.reload()
+await click('[data-action=more]')
 await click('[data-action=garden]')
 assert.equal(await page.locator('[data-flower]').count(),0)
 await click('[data-grow]')
@@ -531,12 +539,12 @@ await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height,k] of [[320,568,0],[360,740,1],[390,844,2],[412,892,3]]){
  await page.setViewportSize({width,height})
  await page.evaluate(k=>{
-   show('today')
+   show('coach')
    const hero=document.querySelector('.shore')
    hero.querySelector('.shore-art').outerHTML=shoreArt(k)
    document.querySelector('#chip-line').textContent=shores[k][7]
  },k)
- assert(await page.evaluate(()=>document.querySelector(".day-go").getBoundingClientRect().right<document.querySelector(".daily-pack").getBoundingClientRect().right))
+ assert(await page.evaluate(()=>document.querySelector('[data-action=daily]').getBoundingClientRect().right<=innerWidth))
  await page.screenshot({path:out+'coast'+k+'.png',fullPage:k===2})
  for(let i=0;i<4;i++){
    await click('.shore')
@@ -548,6 +556,7 @@ await page.emulateMedia({reducedMotion:'no-preference'})
 await click('.shore')
 await click('.shore')
 assert.equal(await page.evaluate(()=>$('#chip-line').textContent===$('#chip-line').dataset.full),true)
+await click('[data-action=coach-back]')
 await click('[data-tab=games]')
 await click('[data-tab=today]')
 await page.waitForTimeout(360)
@@ -565,7 +574,7 @@ for(let j=0;j<5;j++){
   if(j===1){
     await page.reload()
     await click('[data-action=road]')
-    await click('.road .btn-primary')
+    await click('.road [aria-current=step]')
     await click('[data-action=sail]')
     assert.equal(await page.evaluate(()=>trip.answers.length),2)
   }else await click('[data-action=onward]')
@@ -577,15 +586,16 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
  const errors=await page.evaluate(()=>{
    const errors=[]
-   for(let p=0;p<20;p++){
-     roadPage=p;renderRoad()
+   for(const p of [0,1]){
+     renderRoad();const pane=document.querySelector('.road-scroll');pane.scrollTop=p*pane.scrollHeight;
+     if(document.querySelectorAll('.step-stone').length!==100)errors.push('missing stops')
      if(document.documentElement.scrollWidth>innerWidth+1)errors.push(p)
      for(const label of document.querySelectorAll('.step-stone span')){
        const box=label.getBoundingClientRect()
        if(box.left<0||box.right>innerWidth)errors.push([p,box.left,box.right])
      }
    }
-   roadPage=0;renderRoad()
+   renderRoad()
    return errors
  })
  console.log('Atlas',width,errors)
@@ -669,7 +679,7 @@ await page.evaluate(()=>{
 })
 await page.emulateMedia({reducedMotion:'no-preference'})
 await click('[data-action=coach]')
-await click('[data-action=coach-talk]')
+await click('.shore')
 await page.waitForTimeout(360)
 assert.deepEqual(await page.evaluate(()=>state.plan.ids.slice(0,2)),['seats','vault'])
 await page.screenshot({path:out+'coach-history.png',fullPage:true})
@@ -691,9 +701,8 @@ await click('[data-a="'+await page.evaluate(()=>run.q.answer)+'"]')
 assert.equal(await page.evaluate(()=>run.correct),1)
 await page.evaluate(()=>finishRun())
 await page.reload()
-await click('[data-action=coach]')
-assert.equal(await page.locator('[data-swap]').count(),0)
-await click('[data-action=daily]')
+await click('[data-action=resume-training]')
+assert.equal(await page.evaluate(()=>planLocked(dateKey(new Date()))),true)
 assert.deepEqual(await page.evaluate(()=>[flow.i,flow.ids]),[1,planned])
 await click('[data-action=quit]')
 console.log('Coach selected a repeat and an older game, reviewed exact board, started and resumed the right round')
@@ -720,6 +729,7 @@ console.log('All five new games passed touch, mistake, repeat and untimed play')
 
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.road=readRoad(null);state.room=readCabin(null,0);show('today')})
+await click('[data-action=more]')
 await click('[data-action=cabin]')
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
@@ -750,6 +760,7 @@ await page.evaluate(()=>{
  state.road=readRoad({best:[5],draft:{k:1,answers:[true,false]}})
  state.room=readCabin(null,1);persist();show('today')
 })
+await click('[data-action=more]')
 await click('.tile-cabin')
 await click('[data-decor="2"]')
 assert.equal(await page.locator('[data-action=room-set]').count(),0)
@@ -757,6 +768,7 @@ await click('[data-decor="1"]')
 await click('[data-action=room-set]')
 await page.reload()
 assert.deepEqual(await page.evaluate(()=>state.room),[1,0,0,0,0])
+await click('[data-action=more]')
 await page.locator('.tile-cabin').scrollIntoViewIfNeeded()
 await page.screenshot({path:out+'room-home.png'})
 await click('.tile-cabin')
@@ -829,7 +841,9 @@ await page.screenshot({path:out+'reward.png'})
 await page.evaluate(()=>window.handleBack())
 await page.reload()
 assert.equal(await page.evaluate(()=>state.week.shells),amount)
+await click('.bay-gift')
 assert(await page.locator('[data-chest="0"]').isDisabled())
+await click('[data-action=home]')
 await click('.coast .launch')
 await click('[data-action=sail]')
 const startBoard=await page.evaluate(()=>trip.board)
@@ -939,6 +953,405 @@ for(const lang of ['ru','en']){
 
 
 console.log('0.7.1 · Whole journey fits 320x568 in Russian and English')
+
+await page.emulateMedia({reducedMotion:'reduce'})
+for(const lang of ['ru','en']){
+ await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang)},lang)
+ await page.reload()
+ await page.setViewportSize({width:320,height:568})
+ const details=await page.evaluate(()=>{
+  if(view==='welcome')leaveWelcome()
+  state.vibe=false;state.sound=false;const bad=[]
+  for(const {id} of GAMES)for(const stage of [0,11,19]){
+   const item={id,stage,seed:543}
+   practice={items:[item],index:0,back:'games'};show('practice')
+   const q=practice.q
+   if(id==='missing')q.hidden=true
+   if(id==='switch')q.phase='find'
+   if(['seats','code'].includes(id))q.show=false
+   practice.paint()
+   const correct=q.answer??q.changed??q.odd
+   const inputs=[...document.querySelectorAll('#practice-board [data-a]')].map(e=>e.dataset.a)
+   const picks=id==='flash'?inputs.filter(a=>!q.cells.has(+a)).slice(0,1).concat([...q.cells].slice(1)):
+      id==='order'?[q.pos[0],inputs.find(v=>!q.pos.includes(+v))]:id==='pair'?inputs.filter(a=>!q.pair.includes(+a)).slice(0,2):[inputs.find(a=>a!==String(correct))]
+   for(const a of picks)practicePick(String(a))
+   const el=document.documentElement
+   if(!q.done||q.done.ok||el.scrollWidth>innerWidth+1||el.scrollHeight>innerHeight+1||/undefined|NaN/.test(el.innerText))bad.push([id,stage,el.scrollHeight,el.scrollWidth,q.done?.ok])
+  }
+  return bad
+ })
+ assert.deepEqual(details,[],lang+' practice errors '+JSON.stringify(details.slice(0,4)))
+}
+
+
+// Verify the whole follow-up loop, with no external share or reward.
+await page.evaluate(()=>localStorage.setItem(LANG_KEY,'ru'))
+await page.reload()
+await page.setViewportSize({width:320,height:568})
+await page.emulateMedia({reducedMotion:'reduce'})
+await page.evaluate(()=>{
+ if(view==='welcome')leaveWelcome()
+ state.mentor=readMentor(null);state.vibe=false;state.sound=false
+ state.review=[{id:'ferry',stage:19,seed:77}]
+ state.road=readRoad({best:Array(52).fill(5)})
+ Object.defineProperty(navigator,'share',{configurable:true,value:async({text})=>{
+  window.sentPuzzle=text;throw new DOMException('Cancel','AbortError')
+ }})
+ show('today')
+})
+await click('.open-coast')
+assert.equal(await page.evaluate(()=>view),'road')
+assert.equal(await page.locator('.step-stone').count(),100)
+await page.evaluate(()=>document.querySelector('.road-scroll').scrollTop=0)
+await click('[data-action=locate-stage]')
+assert(await page.evaluate(()=>{
+ const p=document.querySelector('[aria-current=step]'),r=p.getBoundingClientRect()
+ return p.dataset.stop==='52'&&r.top>0&&r.bottom<innerHeight
+}))
+await click('[aria-current=step]')
+assert.equal(await page.evaluate(()=>view),'landing')
+await page.evaluate(()=>show('games'))
+const beforeReview=await page.evaluate(()=>[state.xp,state.week.shells,state.mentor.count])
+await click('[data-action=review]')
+const answerPractice=async(ok)=>{
+ const v=await page.evaluate(ok=>ok?practice.q.answer:practice.q.opts.find(v=>v!==practice.q.answer),ok)
+ await click('#practice-board [data-a="'+v+'"]')
+}
+await answerPractice(false)
+assert(await page.locator('.practice-help').isVisible())
+await click('[data-action=share-grid]')
+assert(await page.evaluate(()=>window.sentPuzzle.startsWith('Brain Game · Паром')&&!window.sentPuzzle.includes('ashap')))
+await click('[data-action=practice-again]')
+await answerPractice(true)
+await click('[data-action=related]')
+assert.deepEqual(await page.evaluate(()=>[practice.items[0].stage,practice.items[0].seed!==77,state.review.length]),[19,true,0])
+await answerPractice(true)
+assert.equal(await page.locator('[data-action=related]').count(),0)
+await click('[data-action=practice-next]')
+assert.deepEqual(await page.evaluate(()=>[state.xp,state.week.shells,state.mentor.count]),beforeReview)
+await page.evaluate(()=>{
+ state.mentor=readMentor({count:2,due:[{id:'vault',seed:543,stage:17,after:2}]})
+ persist();show('today')
+})
+await click('[data-action=recall-due]')
+await click('[data-action=practice-exit]')
+assert.equal(await page.evaluate(()=>state.mentor.due.length),1)
+await click('[data-action=recall-due]')
+await answerPractice(true)
+await click('[data-action=practice-next]')
+assert.deepEqual(await page.evaluate(()=>[view,state.mentor.due.length,state.xp]),['today',0,beforeReview[0]])
+const inventory=await page.evaluate(()=>JSON.stringify(state.week))
+await click('#settings')
+await page.emulateMedia({reducedMotion:'no-preference'})
+for(const i of [0,1,2,3]){
+ await click('[data-demo-tier="'+i+'"]')
+ assert.equal(await page.locator('.treasure[open] .tier-'+i).count(),1)
+ assert(await page.evaluate(()=>document.querySelector('.treasure[open]').scrollHeight<=innerHeight+1))
+ assert(await page.evaluate(()=>document.querySelector('.treasure[open] .case-lid').getAnimations().length>0))
+ await click('.treasure[open] button')
+}
+await click('#sheet-close')
+assert.equal(await page.evaluate(()=>JSON.stringify(state.week)),inventory)
+await page.emulateMedia({reducedMotion:'reduce'})
+console.log('0.7.2 · Map, share cancellation, exact, similar and delayed practice, all four chests passed')
+
+
+
+await page.evaluate(()=>localStorage.setItem(LANG_KEY,'ru'))
+await page.reload()
+await page.setViewportSize({width:320,height:568})
+await page.evaluate(()=>{
+  if(view==='welcome')leaveWelcome()
+  gradePicker.value='auto';gradePicker.dispatchEvent(new Event('change'))
+  show('test')
+})
+await click('[data-action=test]')
+assert.equal(await page.evaluate(()=>flow.ids.length),5)
+await page.evaluate(()=>{
+  flow.debug=false
+  flow.results=flow.ids.map((id,i)=>({area:GAME[id].area,id,score:[950,950,900,800,900][i],correct:5,wrong:1}))
+  finishFlow()
+})
+assert.equal(await page.locator('.grade-mark').innerText(),'5+')
+await click('#settings')
+await page.locator('#grade-pick').selectOption('letters')
+await click('#sheet-close')
+assert.equal(await page.locator('.grade-mark').innerText(),'A+')
+await page.reload()
+await click('[data-tab=test]')
+assert.equal(await page.locator('.grade-mark').innerText(),'A+')
+assert.equal(await page.evaluate(()=>state.tests[0].total),900)
+assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+await click('.grade-info:last-child summary')
+assert.equal(await page.locator('.grade-info:last-child .between').count(),6)
+console.log('0.7.2 · Grade switch, results and persistence passed')
+
+await page.evaluate(()=>{localStorage.removeItem(storageKey);localStorage.setItem(LANG_KEY,'ru')})
+await page.reload()
+await page.evaluate(()=>{leaveWelcome();state.xp=480;state.seenLevel=1;persist();show('today')})
+await click('[data-action=more]')
+assert.equal(await page.locator('.more-panel button:not(.close)').count(),6)
+await page.evaluate(()=>window.handleBack())
+await click('.bay-gift')
+await click('[data-goal="0"]')
+assert.equal(await page.evaluate(()=>view),'coach')
+await page.evaluate(()=>window.handleBack())
+await click('.coast .launch')
+await click('[data-action=sail]')
+for(let j=0;j<5;j++){
+  for(const cell of await page.evaluate(()=>[...trip.q.cells]))await click('#trip-board [data-a="'+cell+'"]')
+  await click('[data-action=onward]')
+}
+assert.equal(await page.locator('dialog.level-up[open] strong').innerText(),'2')
+assert.deepEqual(await page.evaluate(()=>[view,state.xpHistory.length,state.xpHistory[0].xp,state.xp-480]),['dock',1,70,70])
+await click('.level-up .btn')
+await page.evaluate(()=>show('today'))
+await click('#home-profile')
+await click('[data-action=pick-face]')
+await click('[data-face="2"]')
+assert.equal(await page.evaluate(()=>state.avatar),2)
+await page.reload()
+assert.deepEqual(await page.evaluate(()=>[state.avatar,state.xp,state.seenLevel,document.querySelectorAll('dialog[open]').length]),[2,550,2,0])
+await click('#home-profile')
+await click('.xp-log summary')
+assert.equal(await page.locator('.xp-log div').count(),1)
+await page.evaluate(()=>{
+  startFlow('single',['flash'],'hard')
+  beginRun();clearTimers(run.uiTimers);overlay('')
+  Object.assign(run,{phase:'play',correct:8,wrong:2,xp:100,score:400})
+  endRun()
+})
+await page.waitForFunction(()=>view==='result')
+await click('#settings')
+await click('#score-samples summary')
+assert((await page.locator('#score-samples').innerText()).includes('Бонус +20 XP'))
+await click('#sheet-close')
+console.log('0.7.3 · Missions, panel back, level-up from a real stage, saved profile and solo samples passed')
+for(const lang of ['ru','en']){
+  await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang)
+  await page.reload()
+  for(const [width,height] of [[320,568],[360,740],[412,892]]){
+    await page.setViewportSize({width,height})
+    const bad=await page.evaluate(()=>{
+      const bad=[]
+      for(let k=0;k<=100;k++){
+        state.road=readRoad({best:Array(k).fill(5)});show('today')
+        const end=document.querySelector('.quick-links').getBoundingClientRect().bottom
+        if(document.documentElement.scrollWidth>innerWidth+1||end>nav.getBoundingClientRect().top+1)bad.push([k,Math.round(end-nav.getBoundingClientRect().top)])
+      }
+      return bad
+    })
+    assert.deepEqual(bad,[],lang+' '+width+' home overflow '+JSON.stringify(bad.slice(0,6)))
+  }
+}
+console.log('0.7.3 · Home stage controls fit 101 stops in two languages on three screen sizes')
+
+
+await page.evaluate(()=>{state.week=readWeek(null);state.log={};show('today')})
+await click('.bay-gift')
+await click('.mission-page .purse')
+await click('[data-action=shop-back]')
+assert.equal(await page.evaluate(()=>view),'missions')
+await page.evaluate(()=>{state.log[dateKey(new Date())]={sets:1};render()})
+await click('[data-goal="0"]')
+assert(await page.locator('dialog.treasure[open]').isVisible())
+await page.evaluate(()=>window.handleBack())
+assert(await page.locator('[data-goal="0"]').isDisabled())
+await page.evaluate(()=>{
+  const monday=new Date(weekProgress().monday+'T12:00:00')
+  for(let i=0;i<5;i++)state.week.opened[dateKey(shiftDate(monday,i))]=[1,1,1]
+  render()
+})
+const beforeWeekly=await page.evaluate(()=>state.week.shells)
+await click('.weekly-label')
+assert(await page.locator('dialog.treasure[open]').isVisible())
+await page.evaluate(()=>{window.handleBack();weekClick({chest:'gold'})})
+assert.deepEqual(await page.evaluate(()=>[state.week.shells,state.week.shields]),[beforeWeekly+40,1])
+console.log('0.7.3 · Return from shop and single claim via daily and weekly reward labels passed')
+
+
+
+// 0.7.4 · Real touch targets, adaptive time and local audio assets.
+await page.setViewportSize({width:320,height:568})
+await page.evaluate(()=>{localStorage.setItem(LANG_KEY,'ru');localStorage.removeItem(storageKey)})
+await page.reload()
+await page.emulateMedia({reducedMotion:'reduce'})
+await page.evaluate(()=>{if(view==='welcome')leaveWelcome();show('today')})
+await click('[data-tab=games]')
+await page.waitForFunction(()=>!!music?.buffer,null,{timeout:5000})
+const sounds=await page.evaluate(async()=>{
+  await clipsReady;await trackReady
+  const names=Object.keys(bank),buf=bank.shore
+  const silent=names.filter(name=>!bank[name].getChannelData(0).some(v=>Math.abs(v)>.001))
+  const loop=music.loop
+  stopClips()
+  const voiceClip=syllableFor('чу',0)
+  const hitClip=tone('hit',5)
+  const routed=voiceClip.buffer===bank.oo&&hitClip.buffer===bank.hit4
+  voice.checked=false;stopClips('speech')
+  const muted=!syllableFor('чи',1)&&!playing.has(voiceClip)&&playing.has(hitClip)
+  sound.checked=false;stopClips();musicFollow()
+  const stopped=!music&&!playing.size&&!tone('time')
+  voice.checked=sound.checked=true;musicFollow()
+  const resumed=music?.buffer===buf
+  window.pauseIfPlaying()
+  return [names.length,silent,Math.round(buf.duration*10),loop,routed,muted,stopped,resumed,!music]
+})
+assert.deepEqual(sounds,[28,[],457,true,true,true,true,true,true])
+console.log('0.7.4 · All 28 audio files decoded, music loop, independent voice mute and background stop passed')
+await page.evaluate(()=>window.resumeSounds())
+const activeRun=async id=>page.evaluate(id=>{
+  stopRun();startFlow('single',[id],'medium');beginRun();startNow();clearInterval(run.tick)
+},id)
+for(const id of ['code','seats']){
+  await activeRun(id)
+  assert.equal(await page.locator('#run-clock.watching #tt').innerText(),'1:00')
+  assert.equal(await page.locator('.study-card').count(),1)
+  await click('.study-card')
+  assert.deepEqual(await page.evaluate(()=>[run.q.show,clockHeld(),!!run.qTimer]),[false,false,false])
+  const pick=await page.evaluate(()=>run.q.opts.find(o=>o!==run.q.answer))
+  await click('#stage [data-a="'+pick+'"]')
+  const left=await page.evaluate(()=>run.left)
+  assert.equal(await page.locator('.chip-answer').count(),1)
+  await click('[data-action=pause]')
+  assert(await page.locator('.pause-box').isVisible())
+  await click('[data-action=resume]')
+  await click('.chip-answer')
+  assert.deepEqual(await page.evaluate(()=>[run.left,run.wrong,run.correct,run.q.show,!!run.q.done]),[left,1,0,true,false])
+}
+await activeRun('flash')
+const lights=await page.evaluate(()=>[...run.q.cells])
+await click('#stage [data-a="'+lights[0]+'"]')
+assert.deepEqual(await page.evaluate(()=>[run.q.found.size,run.q.show,!!run.qTimer,$('#run-clock').classList.contains('watching')]),[1,false,false,false])
+await page.evaluate(()=>{run.left=9300;drawClock()})
+assert.equal(await page.locator('#run-clock.low #tt').innerText(),'0:10')
+await page.evaluate(()=>{run.left=3000;drawClock()})
+assert.equal(await page.locator('#tbar').getAttribute('aria-valuenow'),'3')
+await page.evaluate(()=>{run.left=5;run.lastTs=performance.now()-10;tick()})
+assert.deepEqual(await page.evaluate(()=>[run.phase,$('#tt').textContent,run.wrong]),['over','0:00',0])
+await page.evaluate(()=>{stopRun();show('today')})
+console.log('0.7.4 · Direct card reveals, first light, frozen feedback, pause, skip, final seconds and zero passed')
+
+for(const lang of ['ru','en']){
+  await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang)
+  await page.reload()
+  for(const [width,height] of [[320,568],[360,740],[412,892]]){
+    await page.setViewportSize({width,height})
+    const bad=await page.evaluate(()=>{
+      if(view==='welcome')leaveWelcome()
+      sound.checked=vibe.checked=false
+      Math.random=seeded(74)
+      const bad=[]
+      const check=label=>{
+        const el=document.documentElement
+        if(el.scrollWidth>innerWidth+1||el.scrollHeight>innerHeight+1)bad.push([label,el.scrollWidth,el.scrollHeight])
+      }
+      for(const game of GAMES){
+        startFlow('single',[game.id],'medium');beginRun();startNow()
+        for(const level of [0,9,19]){
+          run.L=level;run.flower={hits:9,need:14};run.score=1000;run.combo=5
+          renderRun();nextQuestion()
+          const name=game.id+' '+level
+          check(name+' start')
+          const q=run.q
+          if(game.id==='missing')q.hidden=true
+          if(game.id==='switch')q.phase='find'
+          if(['seats','code','flash'].includes(game.id))q.show=false
+          if(game.id==='order')q.hidden=true
+          if(game.id==='pair')q.selected=q.pair[0]
+          drawStage()
+          const key=q.answer??q.changed??q.odd
+          const a=[...document.querySelectorAll('#stage [data-a]')].find(el=>!el.disabled&&el.dataset.a!==String(key))?.dataset.a
+          if(game.id==='flash')q.found.add(Number(a))
+          q.done={ok:false,a}
+          drawStage();runHint();check(name+' hint')
+        }
+        stopRun()
+      }
+      show('today')
+      for(let t=0;t<4;t++){
+        showTreasure([9,12,15,40][t],t,t===3)
+        const box=document.querySelector('dialog.treasure[open]')
+        if(box.scrollHeight>innerHeight+1||getComputedStyle(box.querySelector('.earned')).opacity!=='1')bad.push(['reward',t])
+        box.close()
+      }
+      return bad
+    })
+    console.log('0.7.4 layout',lang,width,bad.slice(0,8))
+    assert.deepEqual(bad,[],lang+' '+width+' '+JSON.stringify(bad.slice(0,10)))
+  }
+}
+console.log('0.7.4 · Start and hint layouts in 30 games at 3 levels, 2 languages, 3 sizes and 4 rewards passed')
+
+
+// 0.7.5 · Results, chapter transitions and the Android audio bridge.
+for(const lang of ['ru','en']){
+  await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang);localStorage.removeItem(storageKey)},lang)
+  await page.reload()
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.evaluate(()=>{if(view==='welcome')leaveWelcome();show('today')})
+  await click('[data-tab=games]')
+  await page.waitForFunction(()=>!!music?.buffer,null,{timeout:5000})
+  await page.waitForTimeout(140)
+  assert.deepEqual(await page.evaluate(async()=>{
+    window.pauseIfPlaying()
+    const offset=musicOffset
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    unlockSound();await clipsReady
+    const suspended=!music&&!tone('time')&&!playing.size
+    window.resumeSounds()
+    const track=music
+    window.resumeSounds()
+    return [suspended,offset>0,!!track&&track===music,musicOffset===offset]
+  }),[true,true,true,true])
+  for(const [width,height] of [[320,568],[360,740],[412,892]]){
+    await page.setViewportSize({width,height})
+    const errors=await page.evaluate(()=>{
+      const bad=[]
+      for(let c=1;c<=5;c++){
+        const k=c*20-1
+        state.road=readRoad({best:Array(k).fill(5)});state.room=readCabin(null,k)
+        const pack=newPack(k)
+        trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true}
+        state.xp=0;state.seenLevel=1
+        roadSave(trip,true);show('dock')
+        const line=$('.arrival #chip-line'),button=$('.road-end>.btn-primary')
+        if(!trip.greeted||!line||line.textContent.endsWith('.')||!button||!$('.room-prize'))bad.push([c,'contents'])
+        if(c<5&&(+button.dataset.stop!==k+1||!button.textContent.includes(roads[c][0])))bad.push([c,'next stage'])
+        if(![...playing].some(([node,channel])=>channel==='arrival'&&node.buffer===bank['arrive'+c]))bad.push([c,'sound'])
+        const box=$('.arrival .bubble').getBoundingClientRect()
+        if(document.documentElement.scrollWidth>innerWidth||$('.road-options').getBoundingClientRect().bottom>innerHeight||
+           box.bottom>$('.arrival').getBoundingClientRect().bottom||line.scrollWidth>line.clientWidth+1)bad.push([c,'layout'])
+        stopClips();show('dock')
+        if(playing.size)bad.push([c,'replayed'])
+        roadSave(trip,true);show('dock')
+        if($('.arrival')||[...playing.values()].includes('arrival'))bad.push([c,'retry'])
+      }
+      return bad
+    })
+    assert.deepEqual(errors,[],lang+' '+width+' '+JSON.stringify(errors))
+  }
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.evaluate(()=>{
+    const k=19,pack=newPack(k)
+    state.road=readRoad({best:Array(19).fill(5)});state.room=readCabin(null,k)
+    trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true}
+    state.xp=495;state.seenLevel=1;roadSave(trip,true);show('dock')
+  })
+  assert.equal(await page.evaluate(()=>!!$('dialog.level-up[open]')&&!trip.greeted),true)
+  await click('.level-up .btn')
+  await page.waitForFunction(()=>trip.greeted)
+  assert.equal(await page.evaluate(()=>!!$('.arrival.talking')),true)
+  await click('.arrival')
+  assert.equal(await page.evaluate(()=>!$('.arrival.talking')&&$('#chip-line').textContent===$('#chip-line').dataset.full),true)
+  await click('.room-prize')
+  assert.equal(await page.evaluate(()=>view==='room'&&![...playing.values()].includes('arrival')),true)
+  await click('[data-action=room-back]')
+  assert.equal(await page.evaluate(()=>view==='road'&&!trip),true)
+}
+console.log('0.7.5 · Background guards, music position, five first crossings and retries, level-up, speech skip and room return passed')
+
 
 }finally{await browser.close()}
 })().catch(err=>{console.log(err.stack.slice(-1000));process.exitCode=1})

@@ -20,14 +20,14 @@ const document = {
   }
 };
 
-let saved = JSON.stringify({
+const saved = new Map([['brain-game-debug-0.1', JSON.stringify({
   diff: 'medium', days: ['2026-01-01'],
   tests: [{ day: '2026-01-01', diff: 'medium', total: 999 }]
-});
+})]]);
 let time = 0;
 const context = vm.createContext({
   console, document, assert, window: { addEventListener() {}, scrollTo() {} }, navigator: { language: 'ru-RU' },
-  localStorage: { getItem() { return saved; }, setItem(_key, value) { saved = value; } },
+  localStorage: { getItem(key) { return saved.get(key)??null; }, setItem(key, value) { saved.set(key,value); }, removeItem(key) { saved.delete(key); } },
   setTimeout() { return 1; }, setInterval() { return 1; }, clearTimeout() {}, clearInterval() {},
   performance: { now() { return time; } }, setTestTime(value) { time = value; }
 });
@@ -303,7 +303,7 @@ vm.runInContext(`
   line.replaceChildren=(first,rest)=>{line.first=first;line.rest=rest;};
   document.createTextNode=data=>({data});
   startFlow('single',['path'],'medium');
-  assert.equal(line.first.data,'К');
+  assert.equal(line.first.data,prompts.path[0]);
   assert.equal(line.first.data+line.rest.textContent,prompts.path);
   finishSpeech();
   assert.equal(line.textContent,prompts.path);
@@ -973,7 +973,7 @@ vm.runInContext(`
   assert.equal(getStreak(at('2026-03-29'),state.days,new Set(state.week.frozen)),1);
 
   // Chests open once, only after the mission. The gold chest needs five closed days this week.
-  view='today';
+  view='missions';
   const RealDate=Date;
   const fixed=(s)=>{Date=class extends RealDate{constructor(...a){super(...(a.length?a:[s+'T12:00:00']))}static now(){return new RealDate(s+'T12:00:00').getTime()}};};
   state.week=readWeek({});state.log={};state.days=new Set();
@@ -1204,3 +1204,155 @@ vm.runInContext(`
   console.log('0.7.1 · '+puzzles+' solved tasks, 30 games, 20 checkpoints, distinct stages, old drafts, week isolation and retries passed');
 }
 `,context);
+
+vm.runInContext(`{
+  const day='2026-12-01',error={id:'ferry',stage:12,seed:77};
+  state.mentor=readMentor(null);
+  const a={id:'ferry',stage:8,correct:4,wrong:0};
+  updateMentor([a],[error],day);
+  assert.equal(trainedLevel('ferry',day),10);
+  assert.equal(trainedLevel('ferry','2026-12-08'),9);
+  assert.equal(trainedLevel('ferry','2026-12-15'),8);
+  assert.equal(trainedLevel('flash',day),null);
+  assert.equal(dueItem(),undefined);
+  updateMentor([{...a,slow:true}],[error],day);
+  assert.equal(trainedLevel('ferry',day),10);
+  assert.equal(dueItem(),undefined);
+  updateMentor([{...a,correct:1,wrong:2}],[],day);
+  assert.equal(trainedLevel('ferry',day),8);
+  persist();state.mentor=loadProgress().mentor;
+  assert.deepEqual(dueItem(),{...error,after:3});
+  const p={due:dueItem(),index:0,items:[similarBoard(error)]};
+  settleDue(p,false);settleDue(p,true);
+  assert.equal(state.mentor.due.length,1);
+  assert.equal(state.mentor.due[0].after,5);
+  assert.equal(dueItem(),undefined);
+  assert.equal(readMentor({due:[{...error,after:-1},null,{...error,after:3}]}).due.length,0);
+  assert(!stageBar({road:true,answers:[true,false]}).includes('/5'));
+  let variations=0,shared=0;
+  for(const g of GAMES){
+    let alternate=0;
+    for(let stage=0;stage<=MAX_LEVEL;stage++){
+      const item={id:g.id,stage,seed:77},q=makeBoard(g,stage,item.seed),other=similarBoard(item);
+      if(other){
+        assert.equal(other.id,item.id);assert.equal(other.stage,stage);
+        assert.notEqual(taskSignature(g.id,q),taskSignature(g.id,makeBoard(g,stage,other.seed)));
+        alternate++;variations++;
+      }
+      assert.equal(puzzleMessage(g.id,q),'');
+      q.done={ok:false,a:String(q.opts?.find(a=>a!==q.answer)??0)};
+      const why=explainPick(g.id,q);
+      assert(why&&!/undefined|NaN|[.]$/.test(why),g.id+' '+stage+' '+why);
+      const text=puzzleMessage(g.id,q);
+      if(canSendProblem(g.id)){
+        assert(text.length>0&&text.length<=320&&!/undefined|NaN/.test(text),g.id+' '+text);
+        shared++;
+      }else assert.equal(text,'');
+      if(g.id==='inlay')assert.notEqual(patchError(q).gap,undefined);
+      if(g.id==='vault')assert(clueConflict(q));
+      q.done.ok=true;assert.equal(puzzleMessage(g.id,q),'');
+    }
+    assert(alternate>0,g.id);
+  }
+  assert.equal(shared,160);
+  assert.equal(new Set([0,1,2,3].map(i=>chestArt('ready',i).replace(/#[a-f0-9]{6}/gi,''))).size,4);
+  console.log('0.7.2 · Recall persistence, pace and tips passed · '+variations+' variants, '+shared+' shareable tasks');
+}`,context);
+
+
+vm.runInContext(`
+{
+  assert.equal(gradeStyle('ru-RU','auto'),'numbers');
+  assert.equal(gradeStyle('en-RU','auto'),'numbers');
+  assert.equal(gradeStyle('ru-US','auto'),'letters');
+  assert.equal(gradeStyle('en-US','numbers'),'numbers');
+  assert.equal(gradeStyle('ru-RU','letters'),'letters');
+  const scores=[0,399,400,499,500,599,600,749,750,899,900,1000];
+  assert.deepEqual(scores.map(n=>gradeFor(n,'numbers')),['2','2','3','3','3','3','4','4','5','5','5+','5+']);
+  assert.deepEqual(scores.map(n=>gradeFor(n,'letters')),['F','F','D','D','C','C','B','B','A','A','A+','A+']);
+  console.log('0.7.2 · Grade boundaries, manual preferences and device regions passed');
+}
+`,context);
+
+vm.runInContext(`{
+  localStorage.setItem(storageKey,JSON.stringify({xp:1540,avatar:-1,nickname:'ashap'}));
+  state=loadProgress();
+  assert.deepEqual([state.xp,state.avatar,state.seenLevel,state.xpHistory.length],[1540,0,4,0]);
+  grantXP(0,'single','flash');
+  assert.equal(state.xpHistory.length,0);
+  for(let id=0;id<33;id++)grantXP(20,'road',id);
+  grantXP(10,'single','flash');
+  state.avatar=4;
+  persist();
+  state=loadProgress();
+  assert.deepEqual([state.xp,state.avatar,state.seenLevel,state.xpHistory.length],[2210,4,4,30]);
+  assert.equal(playerLevel(state.xp),5);
+  assert.equal(state.xpHistory.at(-1).id,4);
+  const x=state.xpHistory[0];
+  assert.deepEqual(readXpHistory([null,{...x,xp:-1},{...x,kind:'road',id:100},{...x,id:'toString'},x]),[x]);
+  console.log('0.7.3 · Old XP, level thresholds, avatar and 30 most recent awards passed');
+  const round={def:GAME.flash,diff:'easy',phase:'over',total:60000,left:0,correct:8,wrong:2,score:400,xp:100};
+  app.debug=false;
+  sampleRound('single',round);
+  app.debug=true;
+  for(const kind of ['retry','test','daily'])sampleRound(kind,round);
+  for(const change of [{total:15000},{phase:'pause'},{left:200},{correct:0,wrong:0}])sampleRound('single',{...round,...change});
+  assert.deepEqual(state.roundSamples,{});
+  for(const game of GAMES)for(const diff of DIFF_ORDER){
+    for(let i=0;i<32;i++)sampleRound('single',{...round,def:game,diff,score:i});
+  }
+  persist();
+  state=loadProgress();
+  assert.equal(Object.keys(state.roundSamples).length,GAMES.length*DIFF_ORDER.length);
+  assert.deepEqual(sampleStats(state.roundSamples['flash/easy']),{count:30,score:16.5,cap:0,misses:20,bonus:20});
+  const rows=readRoundSamples({'flash/hard':[[1000,10,0,20],[500,3,2,5],[1500,2,0,0],[0,0,0,0],null]});
+  assert.deepEqual(sampleStats(rows['flash/hard']),{count:2,score:750,cap:1,misses:13,bonus:12.5});
+  console.log('0.7.3 · Solo 60 s samples, difficulty separation, bonus, cap, error rate and medians passed');
+}`,context);
+
+vm.runInContext(`{
+  for(const start of ['2024-12-13','2024-12-14','2026-01-01','2026-06-17']){
+    const date=new Date(start+'T12:00:00'),all=new Set();
+    state.garden=readGarden(null);state.plays={};state.daily={};state.draft=state.plan=null;
+    for(let i=0;i<730;i++){
+      const d=dateKey(shiftDate(date,i));
+      state.garden.trends={vault:[{day:d,level:4,correct:2,wrong:6,diff:'medium'}],seats:[{day:'2022-01-01',level:4,correct:5,wrong:0,diff:'medium'}]};
+      const plan=recommend(d);
+      assert(planIds(plan.ids));
+      assert(!plan.ids.some(id=>state.plan?.ids.includes(id)));
+      plan.ids.forEach(id=>all.add(id));
+      state.plan=plan;
+    }
+    assert.equal(all.size,30,start+' misses '+GAMES.filter(g=>!all.has(g.id)).map(g=>g.id));
+  }
+  console.log('0.7.4 · All games reachable with alternating coach slots over 4 x 730 dates');
+  for(let stage=0;stage<20;stage++)for(let seed=0;seed<40;seed++){
+    const q=makeBoard(GAME.ferry,stage,seed),stops=ferryStops(q);
+    assert.equal(stops[0],q.start);
+    assert.equal(stops.at(-1),q.end);
+    let elapsed=0;
+    for(let i=1;i<stops.length;i++){
+      assert(stops[i]>stops[i-1]&&stops[i]-stops[i-1]<=60);
+      elapsed+=stops[i]-stops[i-1];
+    }
+    assert.equal(elapsed,q.answer);
+    assert(!GAME.ferry.render(q).includes('class="stops"'));
+    q.done={ok:false};assert(GAME.ferry.render(q).includes('class="stops"'));
+    const fold=makeBoard(GAME.fold,stage,seed);
+    assert(!foldTrace(fold));fold.done={ok:false};assert(foldTrace(fold).includes('fold-trace'));
+  }
+  assert.equal(tripMinutes({start:1438,end:1440,answer:2}),'24:00 − 23:58 = 2 мин');
+  assert.equal(tripMinutes({start:1430,end:1510,answer:80}),'10 + 60 + 10 = 80 мин');
+  console.log('0.7.4 · 800 ferry crossings, 800 reflections and two midnight boundaries passed');
+}`,context);
+
+vm.runInContext(`{
+  for(let k=0;k<100;k++){
+    const t={k,road:true,advanced:true};
+    assert.equal(arrivalNumber(t),(k+1)%20?0:(k+1)/20);
+    assert.equal(arrivalNumber({...t,advanced:false}),0);
+    assert.equal(arrivalNumber({...t,weekKey:'2026-12-14'}),0);
+    assert.equal(arrivalNumber({...t,road:false}),0);
+  }
+  console.log('0.7.5 · Chapter endings, replays, weekly and island exclusions passed');
+}`,context);

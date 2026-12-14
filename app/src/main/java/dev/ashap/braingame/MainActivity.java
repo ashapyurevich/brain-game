@@ -104,6 +104,7 @@ public final class MainActivity extends Activity {
                 deliverChallenge();
                 distribution.pushState();
                 pushReminder();
+                store.restore();
             }
         });
 
@@ -238,7 +239,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void shareGrid(String grid) {
             if (grid == null || grid.length() > 320 ||
-                    !(grid.startsWith("Огоньки · ") || grid.startsWith("Lights · "))) return;
+                    !(grid.startsWith("Огоньки · ") || grid.startsWith("Lights · ") || grid.startsWith("Brain Game · "))) return;
             onPage(() -> {
                 Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(Intent.EXTRA_TEXT, grid);
@@ -284,17 +285,17 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface
         public void storeQuery(String productId) {
-            store.query(productId);
+            onPage(() -> store.query(productId));
         }
 
         @JavascriptInterface
         public void storeBuy(String productId) {
-            store.buy(productId);
+            onPage(() -> store.buy(productId));
         }
 
         @JavascriptInterface
         public void storeRestore() {
-            store.restore();
+            onPage(store::restore);
         }
 
         @JavascriptInterface
@@ -388,11 +389,16 @@ public final class MainActivity extends Activity {
         Uri data = intent == null ? null : intent.getData();
         if (data == null || !"https".equals(data.getScheme()) || !"ashap.dev".equals(data.getHost())) return;
         String path = data.getPath();
-        if (path == null || !path.startsWith("/brain")) return;
+        if (path == null || !("/brain".equals(path) || "/brain/".equals(path))) return;
         String code = data.getFragment();
         if (code == null) return;
-        code = code.toUpperCase(java.util.Locale.ROOT).replace("-", "");
-        if (code.matches("[0-9A-HJKMNP-TV-Z]{11}|[0-9A-HJKMNP-TV-Z]{15}")) pendingChallenge = code;
+        code = code.toUpperCase(java.util.Locale.ROOT).replace("-", "")
+                .replace('O', '0').replace('I', '1').replace('L', '1');
+        if (code.matches("[0-9A-HJKMNP-TV-Z]{11}|[0-9A-HJKMNP-TV-Z]{15}")) {
+            pendingChallenge = code;
+            // Do not reopen an already delivered challenge on activity recreation.
+            intent.setData(null);
+        }
     }
 
     private void deliverChallenge() {
@@ -405,6 +411,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         distribution.onResume();
+        if (homeLoaded) webView.evaluateJavascript("window.resumeSounds && window.resumeSounds()", null);
         // Pending payments finish and refunds arrive while the game is closed.
         if (homeLoaded) store.restore();
         pushReminder();
