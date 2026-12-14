@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff7e9">
-<title>Brain Game · v0.7.6</title>
+<title>Brain Game · v0.8.0</title>
 <style>
 :root{
   color-scheme:light;
@@ -1662,6 +1662,40 @@ body:has(dialog.panel[open]){overflow:hidden}
   .pals .field input{padding:0 9px}
 }
 
+
+/* 0.8.0 · Painted map. Chapters meet at a wave, not at a straight edge. */
+.road-scroll{background:var(--card);box-shadow:0 4px #e6decb}
+.road-scene{background:linear-gradient(var(--top),var(--bottom))}
+.road-scene .route{z-index:0}
+.road-scene .road-path{z-index:1;top:-1px;height:calc(100% + 2px)}
+.road-scene .step-stone{z-index:2}
+.map-tree{position:absolute;width:clamp(70px,24%,118px);height:auto;pointer-events:none;z-index:0}
+.map-tree.at-left{left:1%;top:4%}
+.map-tree.at-right{right:0;top:44%}
+.map-mark{position:absolute;width:24px;height:24px;transform:translate(-50%,-50%);opacity:.9;pointer-events:none;z-index:0}
+.road-scene h2.map-sign{width:max-content;max-width:88%;margin:18px auto 0;padding:7px 16px 7px 9px;border-radius:20px;background:#fffdf6;box-shadow:0 3px #00000014;justify-content:flex-start;text-align:left;position:relative;z-index:3;font-size:1.08rem}
+.road-scene .map-sign span{display:grid;line-height:1.1}
+.road-scene .map-sign small{font-size:.76rem;font-weight:780;color:#6a7469}
+.road-scene .map-sign svg{width:36px;height:36px;flex:none}
+.road-scene:not(.place-0)::before{content:'';position:absolute;left:31%;top:0;height:110px;width:4%;transform:translateX(-50%);background:radial-gradient(circle,var(--dots) 0 2.2px,transparent 2.7px) 50% 4px/100% 13px repeat-y,#fff9e6;box-shadow:0 0 0 4px color-mix(in srgb,var(--foam) 55%,transparent)}
+.map-gate{position:relative;height:clamp(78px,14dvh,110px);margin-bottom:-1px}
+.map-gate svg{position:absolute;inset:0;width:100%;height:100%}
+.room-links.map-links{gap:9px}
+.map-links button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 10px;border:0;border-radius:18px;background:var(--card);box-shadow:0 3px #e9dbc6;font:inherit;font-size:clamp(.82rem,3.7vw,.95rem);font-weight:850;color:var(--ink);line-height:1.1;text-align:left}
+.map-links button svg{flex:none}
+.map-links button:active{transform:translateY(2px);box-shadow:0 1px #e9dbc6}
+@media(max-height:700px){.map-links button{min-height:46px}}
+
+/* 0.8.0 · One timer: a thick track with the clock inside. */
+#tbar{position:relative;flex:1;height:44px;border-radius:22px;background:#efe6d2;box-shadow:inset 0 3px #00000012;overflow:hidden}
+#tb{--left:1;position:absolute;left:5px;top:5px;bottom:5px;height:auto;opacity:1;width:calc((100% - 10px) * var(--left));min-width:0;border-radius:17px;background:var(--a);box-shadow:inset 0 -4px #00000018;transition:width .1s linear,background-color .3s}
+#tb:after{content:'';position:absolute;left:10px;right:12px;top:5px;height:5px;border-radius:5px;background:#ffffff59}
+#tbar.low #tb{background:#ef7a57}
+#tbar.watching #tb{background:repeating-linear-gradient(-45deg,#b49ae6 0 9px,#c4aeee 9px 18px)}
+#run-clock{position:absolute;right:5px;top:5px;bottom:5px;height:auto;min-width:74px;padding:0 10px;gap:5px;border-radius:17px;background:#fffdf8;color:var(--ink);font-size:1.02rem;box-shadow:0 2px #0000001a;z-index:1}
+#run-clock.watching{background:#fffdf8;color:#64459b;box-shadow:0 2px #0000001a}
+#run-clock.low{background:#fffdf8;color:#b53c1f;box-shadow:0 2px #0000001a}
+@media(max-height:670px){#tbar{height:38px}#tb,#run-clock{top:4px;bottom:4px}}
 </style>
 </head>
 <body>
@@ -5401,31 +5435,69 @@ function roadArt(c){
   ];
   return `<svg viewBox="0 0 64 64" aria-hidden="true">${motifs[c]}</svg>`;
 }
+function mixHex(a,b,t){
+  const n=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const x=n(a),y=n(b);
+  return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('');
+}
+// 0.8.0 · Each chapter is painted like the shore on Today: land, a cream path,
+// trees from that chapter and a wave where one chapter meets the next.
+function mapGround(c){
+  const [,sky]=roads[c],land=shores71[c][2];
+  return {top:mixHex(sky,'#ffffff',.18),bottom:mixHex(sky,land,.42),land,foam:shores71[c][1],dots:shores71[c][3]};
+}
+function mapDecor(c,part){
+  // Free space next to the path: left of rows 0–1, right of rows 2–3.
+  const left=part%2===0;
+  const big=`<svg class="map-tree ${left?'at-left':'at-right'}" viewBox="0 40 110 125" aria-hidden="true">${landscape(c)}</svg>`;
+  const marks=skyMarks(c).split('</g>').filter(Boolean).slice(0,3);
+  const spots=left?[[84,54],[90,84],[78,92]]:[[10,18],[16,44],[8,62]];
+  const small=marks.map((m,i)=>`<svg class="map-mark" style="left:${spots[i][0]}%;top:${spots[i][1]}%" viewBox="-16 -16 32 32" aria-hidden="true">${m.replace(/^<g[^>]*>/,'')}</svg>`).join('');
+  return big+small;
+}
+function mapGate(c){
+  const a=mapGround(c-1),b=mapGround(c);
+  const wave='M0 0H100V11C86 19 74 6 58 12S34 22 20 13S5 9 0 15Z';
+  return `<div class="map-gate" style="background:${b.top}" aria-hidden="true">
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none">
+      <path d="${wave.replace(/V11C86 19 74 6 58 12S34 22 20 13S5 9 0 15/,'V17C86 25 74 12 58 18S34 28 20 19S5 15 0 21')}" fill="${mixHex(a.bottom,b.top,.5)}"/>
+      <path d="${wave}" fill="${a.bottom}"/>
+      <path d="M100 11C86 19 74 6 58 12S34 22 20 13S5 9 0 15" fill="none" stroke="${b.foam}" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/>
+      <path d="M31 0V30" stroke="${b.foam}" stroke-width="6.4" opacity=".55"/>
+      <path d="M31 0V30" stroke="#fff9e6" stroke-width="4"/>
+      <path d="M31 0V30" stroke="${b.dots}" stroke-linecap="round" stroke-width="1.3" stroke-dasharray=".1 4"/>
+    </svg></div>`;
+}
 function renderRoad(){
   const r=state.road,current=roadCurrent();
   // Five chapters share a single scroll position. Moving through the map never starts a round.
   const scene=([name,bg,line],chapter)=>{
+    const g=mapGround(chapter),done=r.best.slice(chapter*20,chapter*20+20).length;
     const stretch=part=>{
       const first=chapter*20+part*5;
       const xs=[31,44,69,56,31];
       return `<div class="route">
+        ${mapDecor(chapter,part)}
         <svg class="road-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="${g.foam}" stroke-width="6.4" opacity=".55"/>
           <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="#fff9e6" stroke-width="4"/>
-          <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="var(--river)" stroke-linecap="round" stroke-width="1.3" stroke-dasharray=".1 3"/></svg>
+          <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="${g.dots}" stroke-linecap="round" stroke-width="1.3" stroke-dasharray=".1 3"/></svg>
         ${xs.map((x,j)=>{
           const k=first+j,n=r.best[k],locked=k>r.best.length,title=roadTitle(k),active=k===current;
           return `<button data-stop="${k}" style="left:${x}%;top:${10+j*20}%" class="step-stone ${n?'passed':''} ${x>50?'west':''}" ${locked?'disabled':active?'aria-current="step"':''} aria-label="${T('Этап')} ${k+1}. ${title}. ${locked?T('Закрыт'):n?(n===5?'★':'✓'):T('Открыт')}"><b>${k+1}</b><span>${title}${n===5?' ★':n?' ✓':''}</span>${active?chameleon():''}</button>`;
         }).join('')}</div>`;
     };
-    return `<section class="road-scene" style="--sky:${bg};--river:${line}">
-      <h2>${roadArt(chapter)}${name}</h2>${[0,1,2,3].map(stretch).join('')}</section>`;
+    return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--river:${line};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots}">
+      <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Глава')} ${chapter+1} · ${done}/20</small></span></h2>${[0,1,2,3].map(stretch).join('')}</section>`;
   };
+  const studioIcon='<circle cx="14" cy="14" r="11" fill="#f6dcae"/><circle cx="9" cy="11" r="2.6" fill="#ef7756"/><circle cx="14.5" cy="8" r="2.6" fill="#ffc23d"/><circle cx="19.5" cy="12" r="2.6" fill="#4fae73"/><circle cx="17" cy="18.5" r="3.4" fill="#fffaf0"/>';
+  const cabinIcon='<path d="M5 21V11l9-7 9 7v10z" fill="#ffd58a"/><path d="M3 12l11-9 11 9" fill="none" stroke="#b8643a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="14" width="6" height="7" rx="1.5" fill="#b8643a"/>';
   main.innerHTML=`<section class="screen road">
     <div class="between"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1">${T('Карта')}</h1>
       <button class="close" data-action="locate-stage" aria-label="${T('К текущему этапу')}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
     <div class="road-scroll" tabindex="0" role="region" aria-label="${T('Этапы')}">${roads.map(scene).join('')}${r.best.length===100&&!r.draft?weekButton():''}</div>
-    <div class="room-links"><button class="btn btn-quiet" data-action="studio">${T('Оформление берега')}</button><button class="btn btn-quiet" data-action="cabin">${T('Домик Чипа')}</button></div>
+    <div class="room-links map-links"><button data-action="studio"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${studioIcon}</svg><span>${T('Оформление берега')}</span></button><button data-action="cabin"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${cabinIcon}</svg><span>${T('Домик Чипа')}</span></button></div>
   </section>`;
   locateStage();
 }
@@ -8654,11 +8726,11 @@ function renderRun() {
   main.innerHTML = `<section class="screen run area-${g.area}">
     <div class="run-head">
       <button class="close" data-action="pause" aria-label="${T('Пауза')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-pause"/></svg></button>
-      <div class="timebar" id="tbar" role="progressbar" aria-label="${T('Время')}" aria-valuemin="0" aria-valuemax="${run.total/1000}"><i id="tb"></i></div>
-      <div id="run-clock" aria-hidden="true">
-        <svg width="19" height="19"><use class="running-icon" href="#i-clock"/><use class="held-icon" href="#i-pause"/></svg>
-        <span id="tt"></span>
-      </div>
+      <div class="timebar" id="tbar" role="progressbar" aria-label="${T('Время')}" aria-valuemin="0" aria-valuemax="${run.total/1000}"><i id="tb"></i>
+        <div id="run-clock" aria-hidden="true">
+          <svg width="18" height="18"><use class="running-icon" href="#i-clock"/><use class="held-icon" href="#i-pause"/></svg>
+          <span id="tt"></span>
+        </div></div>
     </div>
     <div class="run-hud">
       <span class="score" id="sc" aria-live="polite">
@@ -8744,7 +8816,7 @@ function drawClock() {
     }
   }
   run.displayed=secs;
-  bar.style.width=left/run.total*100+'%';
+  bar.style.setProperty('--left',String(left/run.total));
   if(tt.textContent!==clockFace(secs))tt.textContent=clockFace(secs);
   meter.setAttribute('aria-valuenow',String(secs));
   meter.setAttribute('aria-valuetext',clockFace(secs)+(held?(LANG==='en'?', paused':', пауза'):''));
@@ -9840,7 +9912,7 @@ window.addEventListener('focus', () => {
 });
 
 // In a plain browser (no Android bridge) show the settings sheet in preview mode.
-if (!android) window.configureApp({ version: 'v0.7.6 Preview', debug: true, updates: false, available: false });
+if (!android) window.configureApp({ version: 'v0.8.0 Preview', debug: true, updates: false, available: false });
 if(state.introduced){render();syncBack();announceLevel();}
 else beginWelcome();
 </script>
