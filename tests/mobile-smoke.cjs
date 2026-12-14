@@ -566,7 +566,8 @@ console.log('Shore layouts, speech, skip and navigation passed')
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>{state.road=readRoad(null);persist();show('today')})
 await click('[data-action=road]')
-await click('.step-stone[data-stop="0"]')
+await click('.level-node[data-level="0"]')
+await click('.level-card .btn[data-stop="0"]')
 await click('[data-action=sail]')
 for(let j=0;j<5;j++){
   if(await page.locator('[data-action=ready-now]').count())await click('[data-action=ready-now]')
@@ -575,6 +576,7 @@ for(let j=0;j<5;j++){
     await page.reload()
     await click('[data-action=road]')
     await click('.road [aria-current=step]')
+    await click('.level-card .btn')
     await click('[data-action=sail]')
     assert.equal(await page.evaluate(()=>trip.answers.length),2)
   }else await click('[data-action=onward]')
@@ -588,9 +590,9 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
    const errors=[]
    for(const p of [0,1]){
      renderRoad();const pane=document.querySelector('.road-scroll');pane.scrollTop=p*pane.scrollHeight;
-     if(document.querySelectorAll('.step-stone').length!==100)errors.push('missing stops')
+     if(document.querySelectorAll('.level-node').length!==20)errors.push('missing levels')
      if(document.documentElement.scrollWidth>innerWidth+1)errors.push(p)
-     for(const label of document.querySelectorAll('.step-stone span')){
+     for(const label of document.querySelectorAll('.level-node,.map-sign')){
        const box=label.getBoundingClientRect()
        if(box.left<0||box.right>innerWidth)errors.push([p,box.left,box.right])
      }
@@ -1001,14 +1003,15 @@ await page.evaluate(()=>{
 })
 await click('.open-coast')
 assert.equal(await page.evaluate(()=>view),'road')
-assert.equal(await page.locator('.step-stone').count(),100)
+assert.equal(await page.locator('.level-node').count(),20)
 await page.evaluate(()=>document.querySelector('.road-scroll').scrollTop=0)
 await click('[data-action=locate-stage]')
 assert(await page.evaluate(()=>{
  const p=document.querySelector('[aria-current=step]'),r=p.getBoundingClientRect()
- return p.dataset.stop==='52'&&r.top>0&&r.bottom<innerHeight
+ return p.dataset.level==='10'&&r.top>0&&r.bottom<innerHeight
 }))
 await click('[aria-current=step]')
+await click('.level-card .btn')
 assert.equal(await page.evaluate(()=>view),'landing')
 await page.evaluate(()=>show('games'))
 const beforeReview=await page.evaluate(()=>[state.xp,state.week.shells,state.mentor.count])

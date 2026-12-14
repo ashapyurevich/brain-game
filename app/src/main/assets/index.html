@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff7e9">
-<title>Brain Game · v0.8.0</title>
+<title>Brain Game · v0.8.1</title>
 <style>
 :root{
   color-scheme:light;
@@ -1677,7 +1677,7 @@ body:has(dialog.panel[open]){overflow:hidden}
 .road-scene .map-sign span{display:grid;line-height:1.1}
 .road-scene .map-sign small{font-size:.76rem;font-weight:780;color:#6a7469}
 .road-scene .map-sign svg{width:36px;height:36px;flex:none}
-.road-scene:not(.place-0)::before{content:'';position:absolute;left:31%;top:0;height:110px;width:4%;transform:translateX(-50%);background:radial-gradient(circle,var(--dots) 0 2.2px,transparent 2.7px) 50% 4px/100% 13px repeat-y,#fff9e6;box-shadow:0 0 0 4px color-mix(in srgb,var(--foam) 55%,transparent)}
+.road-scene:not(.place-0)::before{content:'';position:absolute;left:50%;top:0;height:110px;width:5%;transform:translateX(-50%);background:radial-gradient(circle,var(--dots) 0 2.2px,transparent 2.7px) 50% 4px/100% 13px repeat-y,#fff9e6;box-shadow:0 0 0 4px color-mix(in srgb,var(--foam) 55%,transparent)}
 .map-gate{position:relative;height:clamp(78px,14dvh,110px);margin-bottom:-1px}
 .map-gate svg{position:absolute;inset:0;width:100%;height:100%}
 .room-links.map-links{gap:9px}
@@ -1696,6 +1696,38 @@ body:has(dialog.panel[open]){overflow:hidden}
 #run-clock.watching{background:#fffdf8;color:#64459b;box-shadow:0 2px #0000001a}
 #run-clock.low{background:#fffdf8;color:#b53c1f;box-shadow:0 2px #0000001a}
 @media(max-height:670px){#tbar{height:38px}#tb,#run-clock{top:4px;bottom:4px}}
+
+/* 0.8.1 · Levels instead of stages. One round button per level, a ring for its five lessons. */
+.level-route{height:clamp(470px,74dvh,640px)}
+.level-route .map-tree.at-left{top:auto;bottom:6%;left:2%}
+.level-route .map-tree.at-left~.map-tree.at-left{display:none}
+.level-route .map-tree.at-right{top:22%;right:1%}
+.level-route .map-tree.at-right~.map-tree.at-right{display:none}
+.level-node{position:absolute;transform:translate(-50%,-50%);width:86px;height:86px;border:0;padding:0;background:none;display:grid;place-items:center;z-index:2}
+.level-node .level-ring{position:absolute;inset:0;width:100%;height:100%}
+.level-node b{display:grid;place-items:center;width:64px;height:60px;border-radius:50%;background:#58b46d;color:#fff;box-shadow:0 6px #3a8a50;transition:transform .12s}
+.level-node.done b{background:#ffbf3e;box-shadow:0 6px #d8901d}
+.level-node.here b{background:#58b46d;box-shadow:0 6px #3a8a50,0 0 0 7px #ffffff70}
+.level-node.locked b{background:#e7e1d3;color:#a49c8b;box-shadow:0 6px #cdc4b0}
+.level-node:active:not(:disabled) b{transform:translateY(4px);box-shadow:0 2px #3a8a50}
+.level-node.done:active b{box-shadow:0 2px #d8901d}
+.level-node:disabled{opacity:1}
+.level-chip{position:absolute;right:calc(100% + 4px);top:8px;width:clamp(52px,15vw,70px);pointer-events:none}
+.level-chip.west{right:auto;left:calc(100% + 4px);transform:scaleX(-1)}
+.level-chip .chameleon{width:100%;height:auto}
+@media(prefers-reduced-motion:no-preference){.level-node.here b{animation:level-bob 2.6s ease-in-out infinite}}
+@keyframes level-bob{0%,100%{translate:0 0}50%{translate:0 -4px}}
+.level-pop{position:absolute;left:50%;transform:translateX(-50%);width:min(88%,330px);z-index:4}
+.level-card{display:grid;gap:8px;justify-items:center;padding:14px 14px 16px;border-radius:22px;background:#fffdf6;box-shadow:0 5px #00000018;text-align:center;animation:pop .22s var(--spring)}
+.level-card b{font-size:1.2rem}
+.level-card small{color:#5f6a60;font-weight:750;font-size:.92rem;margin-top:-6px}
+.lesson-dots{display:flex;gap:7px;justify-content:center}
+.lesson-dot{width:40px;height:40px;border-radius:50%;border:0;padding:0;background:#efe8da;color:#6e6658;font:inherit;font-weight:900;font-size:1rem;box-shadow:0 3px #d9cfba}
+.lesson-dot.passed{background:#ffd56b;color:#7b4b0c;box-shadow:0 3px #d8a43a}
+.lesson-dot.here{background:#58b46d;color:#fff;box-shadow:0 3px #3a8a50}
+.lesson-dot:disabled{opacity:.55}
+.level-card .btn{width:100%;min-height:50px}
+@media(max-height:700px){.level-node{width:76px;height:76px}.level-node b{width:56px;height:52px}}
 </style>
 </head>
 <body>
@@ -3200,6 +3232,9 @@ const EN = {
 "Данные хранятся на устройстве. Статистика раундов ведётся с версии 0.5.": "Your data is kept on this device. Round stats are kept since version 0.5.",
 "Кубок": "Cup",
 "Уровень": "Level",
+"Уровень пройден": "Level complete",
+"Занятие": "Lesson",
+"Уровни": "Levels",
 "· лучший": "· best",
 "Архив · раунды по 25 секунд": "Archive · 25-second rounds",
 "реванш": "rematch",
@@ -5463,32 +5498,60 @@ function mapGate(c){
       <path d="${wave.replace(/V11C86 19 74 6 58 12S34 22 20 13S5 9 0 15/,'V17C86 25 74 12 58 18S34 28 20 19S5 15 0 21')}" fill="${mixHex(a.bottom,b.top,.5)}"/>
       <path d="${wave}" fill="${a.bottom}"/>
       <path d="M100 11C86 19 74 6 58 12S34 22 20 13S5 9 0 15" fill="none" stroke="${b.foam}" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".9"/>
-      <path d="M31 0V30" stroke="${b.foam}" stroke-width="6.4" opacity=".55"/>
-      <path d="M31 0V30" stroke="#fff9e6" stroke-width="4"/>
-      <path d="M31 0V30" stroke="${b.dots}" stroke-linecap="round" stroke-width="1.3" stroke-dasharray=".1 4"/>
+      <path d="M50 0V30" stroke="${b.foam}" stroke-width="7.4" opacity=".55"/>
+      <path d="M50 0V30" stroke="#fff9e6" stroke-width="5"/>
+      <path d="M50 0V30" stroke="${b.dots}" stroke-linecap="round" stroke-width="1.4" stroke-dasharray=".1 3.6"/>
     </svg></div>`;
 }
+// 0.8.1 · Duolingo-like map. Five stages make one level: stage k is level k/5, lesson k%5.
+// Saves keep stage numbers, so nothing has to be migrated.
+let mapOpen=null;
+function levelText(k){return T('Уровень')+' '+(Math.floor(k/5)+1)+' · '+(k%5+1)+' '+T('из')+' 5'}
+function levelRing(done,size=74){
+  const r=31,c=2*Math.PI*r;
+  return `<svg class="level-ring" viewBox="0 0 74 74" width="${size}" height="${size}" aria-hidden="true"><circle cx="37" cy="37" r="${r}" fill="none" stroke="#00000014" stroke-width="7"/>
+    <circle cx="37" cy="37" r="${r}" fill="none" stroke="#ffbf3e" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*done/5} ${c}" transform="rotate(-90 37 37)"/></svg>`;
+}
+function levelGlyph(state){
+  if(state==='done')return '<svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M4 11l6 5 6-10 6 10 6-5-3 15H7Z" fill="#fff6c9"/><path d="M7 26h18" stroke="#fff6c9" stroke-width="3" stroke-linecap="round"/></svg>';
+  if(state==='locked')return '<svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><rect x="7" y="14" width="18" height="13" rx="4" fill="currentColor"/><path d="M11 14v-3a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="3.2"/></svg>';
+  return '<svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true"><path d="M16 3l3.6 8 8.4.8-6.3 5.7 1.9 8.5L16 21.6 8.4 26l1.9-8.5L4 11.8l8.4-.8Z" fill="#fff"/></svg>';
+}
+function levelCard(L){
+  const r=state.road,cur=roadCurrent(),first=L*5;
+  const lessons=[0,1,2,3,4].map(i=>{
+    const k=first+i,n=r.best[k],locked=k>r.best.length;
+    return `<button data-stop="${k}" class="lesson-dot ${n?'passed':''} ${k===cur?'here':''}" ${locked?'disabled':''} aria-label="${levelText(k)}. ${roadTitle(k)}. ${locked?T('Закрыт'):n?(n===5?'★':'✓'):T('Открыт')}">${n===5?'★':n?'✓':i+1}</button>`;
+  }).join('');
+  const inside=cur>=first&&cur<first+5,done=r.best.slice(first,first+5).length;
+  const next=inside?cur:first+Math.max(0,r.best.slice(first,first+5).findIndex(v=>v<5));
+  const label=inside?(r.draft?.k===cur?T('Продолжить'):T('Начать')):T('Повторить');
+  return `<div class="level-card" role="dialog" aria-label="${T('Уровень')} ${L+1}">
+    <b>${T('Уровень')} ${L+1}</b><small>${done===5?T('Уровень пройден'):T('Занятие')+' '+(cur-first+1)+' '+T('из')+' 5'}</small>
+    <div class="lesson-dots">${lessons}</div>
+    <button class="btn btn-primary" data-stop="${next}">${label}</button></div>`;
+}
 function renderRoad(){
-  const r=state.road,current=roadCurrent();
-  // Five chapters share a single scroll position. Moving through the map never starts a round.
-  const scene=([name,bg,line],chapter)=>{
+  const r=state.road,current=roadCurrent(),curLevel=Math.floor(current/5);
+  const pane0=main.querySelector('.road-scroll'),keep=view==='road'&&pane0?pane0.scrollTop:null;
+  const xs=[50,29,50,71],ys=[10,33,56,79],path='M50 0V10C50 21.5 29 21.5 29 33S50 44.5 50 56S71 67.5 71 79C71 90 50 89 50 100';
+  const scene=([name,bg],chapter)=>{
     const g=mapGround(chapter),done=r.best.slice(chapter*20,chapter*20+20).length;
-    const stretch=part=>{
-      const first=chapter*20+part*5;
-      const xs=[31,44,69,56,31];
-      return `<div class="route">
-        ${mapDecor(chapter,part)}
+    const nodes=xs.map((x,j)=>{
+      const L=chapter*4+j,first=L*5,count=r.best.slice(first,first+5).length;
+      const st=count===5?'done':first>r.best.length?'locked':'open',here=L===curLevel;
+      return `<button class="level-node ${st} ${here?'here':''} ${mapOpen===L?'open-card':''}" data-level="${L}" style="left:${x}%;top:${ys[j]}%" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===L}" aria-label="${T('Уровень')} ${L+1}. ${st==='locked'?T('Закрыт'):count+' '+T('из')+' 5'}">
+        ${st==='locked'?'':levelRing(count)}<b>${levelGlyph(st)}</b>${here?`<span class="level-chip ${x<=50?'west':''}">${chameleon()}</span>`:''}</button>
+        ${mapOpen===L?`<div class="level-pop" style="top:calc(${ys[j]}% + 50px)">${levelCard(L)}</div>`:''}`;
+    }).join('');
+    return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots}">
+      <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Глава')} ${chapter+1} · ${done}/20</small></span></h2>
+      <div class="route level-route">${mapDecor(chapter,0)}${mapDecor(chapter,1)}
         <svg class="road-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="${g.foam}" stroke-width="6.4" opacity=".55"/>
-          <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="#fff9e6" stroke-width="4"/>
-          <path d="M31 0V10C31 20 44 20 44 30S69 40 69 50S56 60 56 70S31 80 31 90V100" fill="none" stroke="${g.dots}" stroke-linecap="round" stroke-width="1.3" stroke-dasharray=".1 3"/></svg>
-        ${xs.map((x,j)=>{
-          const k=first+j,n=r.best[k],locked=k>r.best.length,title=roadTitle(k),active=k===current;
-          return `<button data-stop="${k}" style="left:${x}%;top:${10+j*20}%" class="step-stone ${n?'passed':''} ${x>50?'west':''}" ${locked?'disabled':active?'aria-current="step"':''} aria-label="${T('Этап')} ${k+1}. ${title}. ${locked?T('Закрыт'):n?(n===5?'★':'✓'):T('Открыт')}"><b>${k+1}</b><span>${title}${n===5?' ★':n?' ✓':''}</span>${active?chameleon():''}</button>`;
-        }).join('')}</div>`;
-    };
-    return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--river:${line};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots}">
-      <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Глава')} ${chapter+1} · ${done}/20</small></span></h2>${[0,1,2,3].map(stretch).join('')}</section>`;
+          <path d="${path}" fill="none" stroke="${g.foam}" stroke-width="7.4" opacity=".55"/>
+          <path d="${path}" fill="none" stroke="#fff9e6" stroke-width="5"/>
+          <path d="${path}" fill="none" stroke="${g.dots}" stroke-linecap="round" stroke-width="1.4" stroke-dasharray=".1 2.6"/></svg>
+        ${nodes}</div></section>`;
   };
   const studioIcon='<circle cx="14" cy="14" r="11" fill="#f6dcae"/><circle cx="9" cy="11" r="2.6" fill="#ef7756"/><circle cx="14.5" cy="8" r="2.6" fill="#ffc23d"/><circle cx="19.5" cy="12" r="2.6" fill="#4fae73"/><circle cx="17" cy="18.5" r="3.4" fill="#fffaf0"/>';
   const cabinIcon='<path d="M5 21V11l9-7 9 7v10z" fill="#ffd58a"/><path d="M3 12l11-9 11 9" fill="none" stroke="#b8643a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="14" width="6" height="7" rx="1.5" fill="#b8643a"/>';
@@ -5496,10 +5559,11 @@ function renderRoad(){
     <div class="between"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1">${T('Карта')}</h1>
       <button class="close" data-action="locate-stage" aria-label="${T('К текущему этапу')}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
-    <div class="road-scroll" tabindex="0" role="region" aria-label="${T('Этапы')}">${roads.map(scene).join('')}${r.best.length===100&&!r.draft?weekButton():''}</div>
+    <div class="road-scroll" tabindex="0" role="region" aria-label="${T('Уровни')}">${roads.map(scene).join('')}${r.best.length===100&&!r.draft?weekButton():''}</div>
     <div class="room-links map-links"><button data-action="studio"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${studioIcon}</svg><span>${T('Оформление берега')}</span></button><button data-action="cabin"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${cabinIcon}</svg><span>${T('Домик Чипа')}</span></button></div>
   </section>`;
-  locateStage();
+  if(keep!==null)main.querySelector('.road-scroll').scrollTop=keep;
+  else{mapOpen=null;locateStage();}
 }
 function locateStage(){
   const pane=main.querySelector('.road-scroll'),pin=pane?.querySelector('[aria-current="step"]');
@@ -5542,7 +5606,7 @@ function checkLanding(t){
     (LANG==='en'?'First up is':'Сначала сыграем в')+' '+Q[0]+current.name+Q[1];
   main.innerHTML=`<section class="screen landing crossing">
     <div class="between"><button class="close" data-action="chart" aria-label="${T('К карте')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-      <b>${week?weekRange(t.weekKey):T('Этап')+' '+(t.k+1)}</b></div>
+      <b>${week?weekRange(t.weekKey):levelText(t.k)}</b></div>
     <h1 tabindex="-1">${heading}</h1>
     ${chameleon()}
     <button class="speech" data-action="speech"><b>${T('Чип')}</b><span id="chip-line" data-full="${phrase}">${phrase}</span><i></i></button>
@@ -5572,6 +5636,7 @@ function weekDock(t){
   if(n>(t.previous??0))tone('stamp');
 }
 function roadVisit(k){
+  mapOpen=null;
   if(!Number.isInteger(k)||k<0||k>state.road.best.length||k>=100)return;
   const d=state.road.draft;
   const pack=d?.k===k?state.road.packs[k]||newPack(k,true):null;
@@ -5629,7 +5694,7 @@ function roadDock(){
     ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):`<div class="summary-track"><progress value="${n}" max="${count}" aria-label="${T('Верно')}"></progress></div>`}
     ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):t.advanced?T('Открыт этап')+' '+(next+1):T('Лучший результат сохранён.')}</p>`}
     ${roomReward(t)}
-    ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Этап')+' '+(next+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше ·')+' '+step}</button>`}
+    ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше ·')+' '+step}</button>`}
     <div class="road-options">${win&&n<count?`<button class="btn btn-quiet" data-stop="${t.k}">${T('Ещё раз')}</button>`:''}
       <button class="btn btn-quiet" data-action="chart">${T('К карте')}</button></div>
   </section>`;
@@ -5655,6 +5720,8 @@ function roadClick(d){
   if(view==='road'||view==='dock'&&trip?.road){
     if(d.stop!==undefined){unlockSound();roadVisit(Number(d.stop));return true}
     if(view==='road'&&d.action==='locate-stage'){locateStage();return true}
+    if(view==='road'&&d.level!==undefined){const L=Number(d.level);mapOpen=mapOpen===L?null:L;haptic('tick');tone('step');renderRoad();
+      main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
   }
   if(view==='studio'&&d.fit!==undefined){fitting=Number(d.fit);tone('step');renderStudio();return true}
   return false;
@@ -5677,7 +5744,7 @@ function renderLanding() {
   const g=GAME[trip.id], i=trip.road?roads[Math.floor(trip.k/20)]:islands[trip.index];
   const replace=trip.road?state.road.draft&&state.road.draft.k!==trip.k:state.voyage.draft&&state.voyage.draft.id!==trip.id;
   main.innerHTML=`<section class="screen landing">
-    <div class="between"><button class="close" data-action="chart" aria-label="${T('К карте')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button><b>${trip.road?T('Этап')+' '+(trip.k+1):i.name}</b></div>
+    <div class="between"><button class="close" data-action="chart" aria-label="${T('К карте')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button><b>${trip.road?levelText(trip.k):i.name}</b></div>
     <h1 tabindex="-1">${g.name}</h1>
     ${chameleon(`<g transform="translate(-22 -22)">${icon(g.id,44)}</g>`)}
     <button class="speech" data-action="speech" aria-label="${T('Чип.')} ${hint}"><b>${T('Чип')}</b><span id="chip-line" data-full="${hint}">${hint}</span><i></i></button>
@@ -7433,7 +7500,7 @@ function xpLog(){
   if(!state.xpHistory.length)return '';
   let last='';
   return `<details class="xp-log"><summary>${T('История опыта')}</summary>${state.xpHistory.map(({day,xp,kind,id})=>{
-    const title=kind==='road'?T('Этап')+' '+(id+1):kind==='week'?T('Маршрут недели'):GAME[id].name;
+    const title=kind==='road'?levelText(id):kind==='week'?T('Маршрут недели'):GAME[id].name;
     const heading=last===day?'':`<h3>${new Date(day+'T12:00:00').toLocaleDateString(LOCALE,{day:'numeric',month:'long'})}</h3>`;
     last=day;
     return `${heading}<div><span>${title}</span><b>+${fmt(xp)} XP</b></div>`;
@@ -8340,7 +8407,6 @@ function coastPath(){
   const mix=isCheck(k)&&(!r.draft||r.packs[k]?.ids);
   const marks=[[105,235],[207,194],[260,116],[164,87],[67,48]];
   const path='M105 235C147 236 163 204 207 194S294 113 260 116S201 89 164 87S84 102 67 48';
-  const label=LANG==='en'?'Stage':'Этап';
   return `<section class="coast place-${chapter}" style="--sea:${chapter===4?'#403e7c':sea};--deep:${deep}">
    <div class="bay">
     <svg class="waves" viewBox="0 0 340 280" preserveAspectRatio="none" aria-hidden="true">
@@ -8357,10 +8423,10 @@ function coastPath(){
     ${marks.map(([x,y],i)=>{
       const j=first+i,locked=j>r.best.length,done=r.best[j],active=j===k;
       return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''}" style="left:${100*x/340}%;top:${100*y/280}%">
-        ${done?(done===5?'★':'✓'):locked?j+1:mix?flagIcon():icon(id,27)}
+        ${done?(done===5?'★':'✓'):locked?i+1:mix?flagIcon():icon(id,27)}
         ${active?`<span class="guide at-${i} ${i===2||i===1?'west':''}">${chameleon()}</span>`:''}</span>`
     }).join('')}
-    <button class="open-coast" data-action="road" aria-label="${T('К карте')} · ${label} ${k+1}"></button>
+    <button class="open-coast" data-action="road" aria-label="${T('К карте')} · ${levelText(k)}"></button>
    </div>
    ${final?weekButton():`<button class="btn btn-primary launch" data-trail="${k}">${r.draft?T('Продолжить'):T('Начать')} · ${roadTitle(k)}</button>`}
   </section>`;
@@ -8375,7 +8441,7 @@ function renderToday(){
   const final=r.best.length===100&&!r.draft;
   main.innerHTML=`<section class="screen home">
     <div class="between coast-head">
-      <div><small>${final?T('Маршрут недели'):T('Этап')+' '+(k+1)}</small><h1 tabindex="-1">${roads[Math.floor(k/20)][0]}</h1></div>
+      <div><small>${final?T('Маршрут недели'):levelText(k)}</small><h1 tabindex="-1">${roads[Math.floor(k/20)][0]}</h1></div>
       <button class="open-map" data-action="road">${T('Карта')}<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
     ${coastPath()}
@@ -9912,7 +9978,7 @@ window.addEventListener('focus', () => {
 });
 
 // In a plain browser (no Android bridge) show the settings sheet in preview mode.
-if (!android) window.configureApp({ version: 'v0.8.0 Preview', debug: true, updates: false, available: false });
+if (!android) window.configureApp({ version: 'v0.8.1 Preview', debug: true, updates: false, available: false });
 if(state.introduced){render();syncBack();announceLevel();}
 else beginWelcome();
 </script>
