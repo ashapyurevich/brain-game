@@ -1356,3 +1356,21 @@ vm.runInContext(`{
   }
   console.log('0.7.5 · Chapter endings, replays, weekly and island exclusions passed');
 }`,context);
+
+vm.runInContext(`{
+  const keep=state.road;
+  // Every saved stage maps to one level and lesson. Gold needs five flawless lessons.
+  for(let k=0;k<100;k++)assert.equal(levelText(k),'Уровень '+(Math.floor(k/5)+1)+' · '+(k%5+1)+' из 5');
+  state.road=readRoad({best:[5,5,5,5,5,5,5,4,5,5,5,5]});
+  assert.deepEqual([0,1,2,3].map(levelStatus),['gold','done','open','locked']);
+  // Module chests open only after both of their levels, once, and only for real modules.
+  state.road=readRoad({best:Array(20).fill(3),chests:[1,0,0,7,-1,2.5,'3']});
+  assert.deepEqual(state.road.chests,[0,1]);
+  assert.deepEqual([0,1,2].map(moduleChest),['open','open','closed']);
+  state.road=readRoad({best:Array(30).fill(3)});
+  assert.deepEqual([0,1,2,3].map(moduleChest),['ready','ready','ready','closed']);
+  assert.deepEqual([0,1].map(moduleReward),[12,15]);
+  assert.equal(new Set(Array.from({length:10},(_,m)=>moduleName(m))).size,10);
+  state.road=keep;
+  console.log('0.8.2 · 100 stage labels, gold levels, module chests and names passed');
+}`,context);
