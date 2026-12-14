@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff7e9">
-<title>Brain Game · v0.8.2</title>
+<title>Brain Game · v0.8.3</title>
 <style>
 :root{
   color-scheme:light;
@@ -1746,6 +1746,17 @@ body:has(dialog.panel[open]){overflow:hidden}
 .lesson-dot.passed{background:#cfe8c6;color:#2f6a3c;box-shadow:0 3px #9fc994}
 .lesson-dot.perfect{background:#ffd56b;color:#7b4b0c;box-shadow:0 3px #d8a43a}
 .level-card.gold b{color:#9a6410}
+/* 0.8.3 · Surprise of the day and the review stone */
+.level-node.surprise::before{content:'';position:absolute;inset:-14px;border-radius:50%;background:radial-gradient(circle,#fff6c4 0 42%,#ffd76a66 58%,transparent 72%);z-index:-1}
+@media(prefers-reduced-motion:no-preference){.level-node.surprise::before{animation:surprise-glow 2.2s ease-in-out infinite}}
+@keyframes surprise-glow{0%,100%{opacity:.65;scale:.94}50%{opacity:1;scale:1.06}}
+.surprise-badge{position:absolute;right:0;bottom:4px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fffdf6;box-shadow:0 2px #00000022;z-index:3}
+.lesson-dot.surprise{outline:3px solid #ffbf3e;outline-offset:3px;box-shadow:0 3px #d8a43a,0 0 14px #ffd76a}
+.surprise-note{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-weight:850;color:#9a5a1c}
+.dock .surprise-note{padding:8px 14px;border-radius:18px;background:#fff3c9;box-shadow:0 3px #f0d48a;animation:pop .3s var(--spring)}
+.mend-stone{position:absolute;transform:translate(-50%,-50%);width:46px;height:38px;border:0;padding:0;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;display:grid;place-items:center;background:#8eb4cc;color:#fff;box-shadow:0 4px #5f8aa6,0 0 0 4px #ffffffb0;z-index:3}
+.mend-stone:active{transform:translate(-50%,-50%) translateY(3px);box-shadow:0 1px #5f8aa6}
+@media(prefers-reduced-motion:no-preference){.mend-stone{animation:level-bob 2.8s ease-in-out infinite}}
 </style>
 </head>
 <body>
@@ -2513,7 +2524,7 @@ const EN = {
 "Та же": "Same",
 "Зеркальная": "Mirrored",
 "Маршрут": "Route",
-"Фишка стоит на поле. Пройди стрелки по очереди в уме и нажми клетку, где она окажется. На высоких уровнях стрелки прячутся.": "A token sits on the grid. Follow the arrows one by one in your head and tap the cell where it ends up. On higher levels the arrows hide.",
+"Фишка стоит на поле. Пройди стрелки по очереди в уме и нажми клетку, где она окажется. На высоких ступенях стрелки прячутся.": "A token sits on the grid. Follow the arrows one by one in your head and tap the cell where it ends up. On higher steps the arrows hide.",
 "Вот путь фишки": "Here is the token's path",
 "Где теперь фишка?": "Where is the token now?",
 "Пройди по стрелкам": "Follow the arrows",
@@ -2941,11 +2952,11 @@ const EN = {
 "Закрыть график": "Close chart",
 "Играть ·": "Play ·",
 "Все четыре знака твои.": "All four badges are yours.",
-"Следующий знак за решение задачи уровня": "Next badge: solve a task on level",
-"Уровень за раунд": "Level per round",
+"Следующий знак за задачу ступени": "Next badge: solve a task on step",
+"Ступень за раунд": "Step per round",
 "из 7": "of 7",
 "· верно": "· correct",
-", уровень": ", level",
+", ступень": ", step",
 "После первой минутной игры появится график.": "A chart appears after your first one-minute game.",
 "Сирень": "Lilac",
 "Море": "Sea",
@@ -2968,7 +2979,7 @@ const EN = {
 "Архипелаг": "Archipelago",
 "Пройди все этапы на островах": "Finish every island stage",
 "Высшая лига": "Top league",
-"Реши задачу уровня 20 в пяти играх": "Solve a level 20 task in five games",
+"Реши задачу ступени 20 в пяти играх": "Solve a step 20 task in five games",
 "Сад в цвету": "Garden in bloom",
 "Собери 100 знаков мастерства": "Collect 100 mastery badges",
 "Достижения": "Achievements",
@@ -2985,9 +2996,9 @@ const EN = {
 "Навыки": "Skills",
 "Награды": "Rewards",
 "Шарф «": "Scarf “",
-"Выбери дерево и нажми на игру. Знаки дают за уровни 3, 7, 12 и 20.": "Pick a tree and tap a game. Badges come at levels 3, 7, 12 and 20.",
+"Выбери дерево и нажми на игру. Знаки дают за ступени 3, 7, 12 и 20.": "Pick a tree and tap a game. Badges come at steps 3, 7, 12 and 20.",
 "Все знаки": "All badges",
-"Лучший уровень": "Best level",
+"Лучшая ступень": "Best step",
 "Цель": "Goal",
 "/4 знаков": "/4 badges",
 "Снять": "Take off",
@@ -3000,7 +3011,7 @@ const EN = {
 "Короткий раунд. Результат не записан.": "Short round. The result wasn't saved.",
 "В саду распустился новый цветок.": "A new flower bloomed in the garden.",
 "Мне уже можно примерить шарф «": "I can already try on the scarf “",
-"Новый знак за уровень": "New badge for a level",
+"Новый знак за ступень": "New badge for step",
 "В этот раз я не увидел ни одного ответа.": "This time I didn't see a single answer.",
 "До цветка ещё": "Flower in",
 "Я сначала запоминаю огоньки по углам.": "I remember the lights in the corners first.",
@@ -3021,12 +3032,12 @@ const EN = {
 "Считай по столбикам, вместе со скрытыми кубиками.": "Count by columns, hidden cubes included.",
 "Давай ещё раз посмотрим на сложные задачи.": "Let's look at the hard tasks once more.",
 "Ни одного промаха за минуту.": "Not a single miss in a minute.",
-"В прошлый раз дошли до уровня": "Last time we reached level",
+"В прошлый раз дошли до ступени": "Last time we reached step",
 ". Сейчас уже": ". Now it's",
 "Медиана времени на верный ответ ·": "Median time per correct answer ·",
 "Твой выбор.": "Your choice.",
 "верно. Попробуем ещё раз?": "correct. Shall we try again?",
-"В прошлый раз эти уровни заняли больше времени.": "Last time these levels took longer.",
+"В прошлый раз эти ступени заняли больше времени.": "Last time these steps took longer.",
 "В последний раз играли": "Last played",
 "назад.": "ago.",
 "Это твой цветок.": "This is your flower.",
@@ -3069,7 +3080,7 @@ const EN = {
 "Тренер Чип": "Coach Chip",
 "Как Чип выбирает игры?": "How does Chip pick games?",
 "Я смотрю, где были промахи и на что ушло больше времени. Потом ищу игру, в которую мы давно не играли. Если осталось место, предложу что-нибудь новое.": "I look at where you missed and what took longer. Then I find a game we haven't played in a while. If there's room left, I'll suggest something new.",
-"Скорость сравниваю только в одной игре, на тех же уровнях и в том же темпе. Мне нужны хотя бы три раунда. Считаю только верные ответы. Паузы и показ ряда не в счёт.": "I compare speed only within one game, at the same levels and the same pace. I need at least three rounds. I count only correct answers. Pauses and showing the row don't count.",
+"Скорость сравниваю только в одной игре, на тех же ступенях и в том же темпе. Мне нужны хотя бы три раунда. Считаю только верные ответы. Паузы и показ ряда не в счёт.": "I compare speed only within one game, at the same steps and the same pace. I need at least three rounds. I count only correct answers. Pauses and showing the row don't count.",
 "Игры можно менять до конца первого раунда. В каждой тренировке три разных направления.": "You can change games until the first round ends. Every training covers three different areas.",
 "Цветок уже распустился.": "The flower has already bloomed.",
 "Цветок ·": "Flower ·",
@@ -3139,7 +3150,7 @@ const EN = {
 "Дни с игрой": "Days played",
 "Слива": "Plum",
 "Печати": "Stamps",
-"Игры с уровнем 10": "Games at level 10",
+"Игры со ступенью 10": "Games at step 10",
 "Коралл": "Coral",
 "Цвет Чипа": "Chip's color",
 "Выбран": "Chosen",
@@ -3287,7 +3298,10 @@ const EN = {
 "Старт": "Go",
 "Начать сразу": "Start now",
 "К выбору режима": "To mode choice",
-"Ур.": "Lv.",
+"Ст.": "Step",
+"Сюрприз дня": "Surprise of the day",
+"Ступень": "Step",
+"· лучшая": "· best",
 "Верно подряд": "Correct in a row",
 "Другая задача": "Another task",
 "Повторить": "Repeat",
@@ -3318,7 +3332,7 @@ const EN = {
 "Повтор": "Redo",
 "Разбор": "Review",
 "Реши три задачи подряд, чтобы подняться выше.": "Solve three tasks in a row to go higher.",
-"Уровень 20. Попробуй решить три подряд.": "Level 20. Try to solve three in a row.",
+"Ступень 20. Попробуй решить три подряд.": "Step 20. Try to solve three in a row.",
 "Смотри столько, сколько нужно.": "Look as long as you need.",
 "Верно.": "Correct.",
 "Все ошибки исправлены": "All mistakes fixed",
@@ -3359,7 +3373,7 @@ const EN = {
 "Один верный ответ": "One correct answer",
 "подряд": "in a row",
 "Можно повторить без таймера": "You can replay it without a timer",
-"Уровень не записан": "Level not saved",
+"Ступень не записана": "Step not saved",
 "· в прошлый раз": "· last time",
 "Найдёшь финиш с первого раза?": "Can you find the finish on the first try?",
 "Ссылка скопирована": "Link copied",
@@ -3440,8 +3454,8 @@ const EN = {
 "Все пять верно ★": "All five correct ★",
 "Вся почта доставлена.": "All the mail is delivered.",
 "Точно в цель": "Right on target",
-"Цель: решить уровень": "Goal: solve level",
-"· цель: уровень": "· goal: level",
+"Цель: решить ступень": "Goal: solve step",
+"· цель: ступень": "· goal: step",
 "Зелёная клетка значит финиш. Цифры показывают ваши ответы.": "The green cell is the finish. Numbers show your answers.",
 "Телефон лежит между вами. Каждый решает на своей половине. Верный ответ даёт очко. Кто ответил верно первым, получает ещё одно.": "The phone lies between you. Each of you solves on your own half. A correct answer earns a point, and the first correct answer earns one more."
 };
@@ -5469,7 +5483,79 @@ function readRoad(raw){
     ?{k:d.k,answers:d.answers.slice()}:null;
   return {best,draft,packs,finals:readFinals(best.length===100?raw?.finals:null),theme:[1,2].includes(raw?.theme)?raw.theme:0,
     likes:[1,2].filter(i=>Array.isArray(raw?.likes)&&raw.likes.includes(i)),
-    chests:Array.isArray(raw?.chests)?[...new Set(raw.chests.filter(m=>Number.isInteger(m)&&m>=0&&m<10&&best.length>=m*10+10))].sort((a,b)=>a-b):[]};
+    chests:Array.isArray(raw?.chests)?[...new Set(raw.chests.filter(m=>Number.isInteger(m)&&m>=0&&m<10&&best.length>=m*10+10))].sort((a,b)=>a-b):[],
+    surprise:readSurprise(raw?.surprise,best.length),skills:readSkills(raw?.skills),mended:validDay(raw?.mended)?raw.mended:null};
+}
+// 0.8.3 · Surprise of the day: one open lesson glows on the map and pays double shells once.
+// The lesson is fixed for the whole day when the map first asks for it.
+const SURPRISE_SHELLS=20;
+function readSurprise(raw,count){
+  return validDay(raw?.day)&&Number.isInteger(raw.k)&&raw.k>=0&&raw.k<=Math.min(99,count)
+    ?{day:raw.day,k:raw.k,paid:raw.paid===true}:null;
+}
+function pickSurprise(day,count){return dayHash('surprise-83/'+day)%(Math.min(99,count)+1)}
+function daySurprise(day=dateKey(new Date())){
+  const r=state.road;
+  if(r.surprise?.day!==day)r.surprise={day,k:pickSurprise(day,r.best.length),paid:false};
+  return r.surprise;
+}
+function glowingLesson(){const s=daySurprise();return s.paid?-1:s.k}
+// 0.8.3 · Weak spot. Each skill keeps how many map lessons in a row went badly
+// (a third of its answers or more were wrong) and the day it was last trained.
+const SKILL_BREAK=7;
+function readSkills(raw){
+  return Object.fromEntries(AREA_ORDER.map(a=>{
+    const v=raw?.[a];
+    return [a,{miss:Number.isInteger(v?.miss)&&v.miss>=0?Math.min(2,v.miss):0,day:validDay(v?.day)?v.day:null}];
+  }));
+}
+function noteSkills(t,day=dateKey(new Date())){
+  const seen={};
+  t.answers.forEach((ok,j)=>{
+    const a=GAME[packGame(t,j)].area;
+    (seen[a]??={n:0,wrong:0}).n++;
+    if(!ok)seen[a].wrong++;
+  });
+  for(const [a,{n,wrong}] of Object.entries(seen)){
+    const s=state.road.skills[a];
+    s.day=day;
+    s.miss=wrong&&wrong*3>=n?Math.min(2,s.miss+1):0;
+  }
+}
+function dayGap(a,b){return Math.round((Date.parse(b)-Date.parse(a))/86400000)}
+function weakSkill(day=dateKey(new Date())){
+  const s=state.road.skills;
+  const shaky=AREA_ORDER.find(a=>s[a].miss>=2);
+  if(shaky)return shaky;
+  // After a long break offer one review a day, the skill that waited longest.
+  if(state.road.mended===day)return null;
+  const stale=AREA_ORDER.filter(a=>s[a].day&&dayGap(s[a].day,day)>=SKILL_BREAK).sort((a,b)=>s[a].day<s[b].day?-1:s[a].day>s[b].day?1:0);
+  return stale[0]??null;
+}
+function mendGames(area){
+  const met=[...new Set(roadGames.slice(0,Math.min(100,state.road.best.length+1)).reverse())].filter(id=>GAME[id].area===area);
+  return met.length?met.slice(0,3):[roadGames.find(id=>GAME[id].area===area)];
+}
+function mendBoards(area,day=dateKey(new Date())){
+  const ids=mendGames(area);
+  return [0,1,2].map(i=>{
+    const id=ids[i%ids.length],trained=trainedLevel(id,day);
+    return {id,stage:Math.max(0,(trained??Math.floor(Math.min(99,state.road.best.length)/20)*3)-1),seed:dayHash('mend-83/'+day+'/'+area+'/'+i)};
+  });
+}
+function startMend(){
+  const area=weakSkill();
+  if(!area)return;
+  mapOpen=null;
+  practice={items:mendBoards(area),index:0,back:'road',mend:area,temporary:true};
+  unlockSound();show('practice');
+}
+function finishMend(p,day=dateKey(new Date())){
+  if(!p.mend||p.mended)return;
+  p.mended=true;
+  const s=state.road.skills[p.mend];
+  s.miss=0;s.day=day;state.road.mended=day;
+  persist();
 }
 function roadLevel(k,j){return Math.min(19,Math.floor(k/5)+Math.floor(j/3))}
 function roadSeed(k,j){return (0x60021+Math.imul(k*5+j,2654435761))>>>0}
@@ -5481,7 +5567,11 @@ function roadSave(t,last){
   const rating=n===count?5:n===count-1?4:3;
   r.draft=null;
   t.advanced=passed&&t.k===r.best.length;
+  // Read the surprise before the new best changes how many lessons are open.
+  const day=dateKey(new Date()),gift=daySurprise(day);
   if(passed)r.best[t.k]=Math.max(rating,r.best[t.k]||0);
+  if(passed&&gift.k===t.k&&!gift.paid){gift.paid=true;state.week.shells+=SURPRISE_SHELLS;t.surprise=SURPRISE_SHELLS;}
+  noteSkills(t,day);
   creditPath(t,n);
 }
 let fitting=0;
@@ -5558,31 +5648,43 @@ function levelStatus(L){
   return first>r.best.length?'locked':'open';
 }
 function levelCard(L){
-  const r=state.road,cur=roadCurrent(),first=L*5;
+  const r=state.road,cur=roadCurrent(),first=L*5,gift=glowingLesson();
   const lessons=[0,1,2,3,4].map(i=>{
-    const k=first+i,n=r.best[k],locked=k>r.best.length;
-    return `<button data-stop="${k}" class="lesson-dot ${n?'passed':''} ${n===5?'perfect':''} ${k===cur?'here':''}" ${locked?'disabled':''} aria-label="${levelText(k)}. ${roadTitle(k)}. ${locked?T('Закрыт'):n?(n===5?'★':'✓'):T('Открыт')}">${n===5?'★':n?'✓':i+1}</button>`;
+    const k=first+i,n=r.best[k],locked=k>r.best.length,glow=k===gift;
+    return `<button data-stop="${k}" class="lesson-dot ${n?'passed':''} ${n===5?'perfect':''} ${k===cur?'here':''} ${glow?'surprise':''}" ${locked?'disabled':''} aria-label="${levelText(k)}. ${roadTitle(k)}. ${locked?T('Закрыт'):n?(n===5?'★':'✓'):T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">${n===5?'★':n?'✓':i+1}</button>`;
   }).join('');
   const inside=cur>=first&&cur<first+5,done=r.best.slice(first,first+5).length;
   const next=inside?cur:first+Math.max(0,r.best.slice(first,first+5).findIndex(v=>v<5));
   const label=inside?(r.draft?.k===cur?T('Продолжить'):T('Начать')):T('Повторить');
-  const st=levelStatus(L);
+  const st=levelStatus(L),glow=gift>=first&&gift<first+5;
+  const go=glow&&!inside&&r.draft?.k!==gift?gift:next;
   return `<div class="level-card ${st}" role="dialog" aria-label="${T('Уровень')} ${L+1}">
     <b>${T('Уровень')} ${L+1}</b><small>${st==='gold'?T('Золотой уровень'):done===5?T('Пройди без ошибок — будет золото'):T('Занятие')+' '+(cur-first+1)+' '+T('из')+' 5'}</small>
     <div class="lesson-dots">${lessons}</div>
-    <button class="btn btn-primary" data-stop="${next}">${label}</button></div>`;
+    ${glow?`<p class="surprise-note">${shellIcon(20)}<span>${T('Сюрприз дня')} · +${SURPRISE_SHELLS} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}
+    <button class="btn btn-primary" data-stop="${go}">${label}</button></div>`;
+}
+// The review stone lies by the path next to the level where Chip stands, on the side without Chip.
+function mendStone(j){
+  const area=weakSkill();
+  if(!area)return '';
+  const nx=[50,29,50,71][j],x=nx<=50?Math.max(11,nx-23):Math.min(89,nx+19),y=[8,31,69,86][j],name=AREAS[area].name;
+  return `<button class="mend-stone area-${area}" data-mend="1" style="left:${x}%;top:${y}%" aria-expanded="${mapOpen==='mend'}" aria-label="${T('Повтор')} · ${name}"><svg width="22" height="22" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+    ${mapOpen==='mend'?`<div class="level-pop" style="top:calc(${y}% + 34px)"><div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
+      <b>${T('Повтор')} · ${name}</b><small>${LANG==='en'?'3 puzzles, no timer':'3 задачи без таймера'}</small>
+      <button class="btn btn-primary" data-mend-go="1">${T('Начать')}</button></div></div>`:''}`;
 }
 function renderRoad(){
-  const r=state.road,current=roadCurrent(),curLevel=Math.floor(current/5);
+  const r=state.road,current=roadCurrent(),curLevel=Math.floor(current/5),gift=glowingLesson();
   const pane0=main.querySelector('.road-scroll'),keep=view==='road'&&pane0?pane0.scrollTop:null;
   const xs=[50,29,50,71],ys=[7,25,63,80],path='M50 0V7C50 16 29 16 29 25C29 32 50 31 50 37V63C50 72 71 72 71 80C71 87.5 50 86 50 92V100';
   const scene=([name,bg],chapter)=>{
     const g=mapGround(chapter),done=r.best.slice(chapter*20,chapter*20+20).length;
     const nodes=xs.map((x,j)=>{
       const L=chapter*4+j,first=L*5,count=r.best.slice(first,first+5).length;
-      const st=levelStatus(L),here=L===curLevel;
-      return `<button class="level-node ${st} ${here?'here':''} ${mapOpen===L?'open-card':''}" data-level="${L}" style="left:${x}%;top:${ys[j]}%" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===L}" aria-label="${T('Уровень')} ${L+1}. ${st==='locked'?T('Закрыт'):st==='gold'?T('Золотой уровень'):count+' '+T('из')+' 5'}">
-        ${st==='locked'?'':levelRing(count,74,st==='done'?'#7cc58a':'#ffbf3e')}<b>${levelGlyph(st)}</b>${here?`<span class="level-chip ${x<=50?'west':''}">${chameleon()}</span>`:''}</button>
+      const st=levelStatus(L),here=L===curLevel,glow=gift>=L*5&&gift<L*5+5;
+      return `<button class="level-node ${st} ${here?'here':''} ${glow?'surprise':''} ${mapOpen===L?'open-card':''}" data-level="${L}" style="left:${x}%;top:${ys[j]}%" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===L}" aria-label="${T('Уровень')} ${L+1}. ${st==='locked'?T('Закрыт'):st==='gold'?T('Золотой уровень'):count+' '+T('из')+' 5'}${glow?'. '+T('Сюрприз дня'):''}">
+        ${st==='locked'?'':levelRing(count,74,st==='done'?'#7cc58a':'#ffbf3e')}<b>${levelGlyph(st)}</b>${glow?`<i class="surprise-badge">${shellIcon(20)}</i>`:''}${here?`<span class="level-chip ${x<=50?'west':''}">${chameleon()}</span>`:''}</button>
         ${mapOpen===L?`<div class="level-pop" style="top:calc(${ys[j]}% + 50px)">${levelCard(L)}</div>`:''}`;
     }).join('');
     return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots}">
@@ -5597,7 +5699,7 @@ function renderRoad(){
           return `<button class="map-chest ${cs}" data-module="${m}" style="top:${i?92:37}%" ${cs==='ready'?'':'disabled'} aria-label="${T('Сундук модуля')} ${m+1}. ${cs==='open'?T('Сундучок открыт'):cs==='ready'?T('Открыть сундучок'):T('Пройди модуль, чтобы открыть')}">${chestArt(cs==='open'?'open':'closed',tier)}</button>`;
         }).join('')}
         <div class="module-sign" style="top:48.5%" aria-hidden="true">${T('Модуль')} ${chapter*2+2} · ${moduleName(chapter*2+1)}</div>
-        ${nodes}</div></section>`;
+        ${nodes}${chapter===Math.floor(curLevel/4)?mendStone(curLevel%4):''}</div></section>`;
   };
   const studioIcon='<circle cx="14" cy="14" r="11" fill="#f6dcae"/><circle cx="9" cy="11" r="2.6" fill="#ef7756"/><circle cx="14.5" cy="8" r="2.6" fill="#ffc23d"/><circle cx="19.5" cy="12" r="2.6" fill="#4fae73"/><circle cx="17" cy="18.5" r="3.4" fill="#fffaf0"/>';
   const cabinIcon='<path d="M5 21V11l9-7 9 7v10z" fill="#ffd58a"/><path d="M3 12l11-9 11 9" fill="none" stroke="#b8643a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="14" width="6" height="7" rx="1.5" fill="#b8643a"/>';
@@ -5740,11 +5842,13 @@ function roadDock(){
     ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):`<div class="summary-track"><progress value="${n}" max="${count}" aria-label="${T('Верно')}"></progress></div>`}
     ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):t.advanced?T('Открыт этап')+' '+(next+1):T('Лучший результат сохранён.')}</p>`}
     ${roomReward(t)}
+    ${t.surprise?`<p class="surprise-note">${shellIcon(20)}<span>${T('Сюрприз дня')} · +${t.surprise} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}
     ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше ·')+' '+step}</button>`}
     <div class="road-options">${win&&n<count?`<button class="btn btn-quiet" data-stop="${t.k}">${T('Ещё раз')}</button>`:''}
       <button class="btn btn-quiet" data-action="chart">${T('К карте')}</button></div>
   </section>`;
   if(win&&!arrival){tone('stamp');flecks(main.querySelector('.dock'),10)}
+  if(t.surprise&&!t.surpriseShown){t.surpriseShown=true;setTimeout(()=>tone('promote'),win&&!arrival?450:0);}
 }
 const fittings=[T('По времени суток'),T('Северное сияние'),T('Персиковый закат')];
 function beach(k,theme){
@@ -5771,6 +5875,9 @@ function roadClick(d){
       if(moduleChest(m)!=='ready')return true;
       r.chests=[...r.chests,m].sort((a,b)=>a-b);state.week.shells+=moduleReward(m);
       persist();haptic('confirm');renderRoad();showTreasure(moduleReward(m),m%2?2:1);return true}
+    if(view==='road'&&d.mendGo!==undefined){startMend();return true}
+    if(view==='road'&&d.mend!==undefined){mapOpen=mapOpen==='mend'?null:'mend';haptic('tick');tone('step');renderRoad();
+      main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
     if(view==='road'&&d.level!==undefined){const L=Number(d.level);mapOpen=mapOpen===L?null:L;haptic('tick');tone('step');renderRoad();
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
   }
@@ -6861,9 +6968,9 @@ function gardenChart(book,id){
   return `<section class="skill-page area-${g.area}">
    <div class="between"><b>${g.name}</b><button class="close" aria-label="${T('Закрыть график')}" data-action="skill-close"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button></div>
    <div class="skill-levels">${gardenRanks.map((n,j)=>`<span class="${rank>j?'ripe':''}">${rank>j?'✓ ':''}${n}</span>`).join('')}</div>
-   <small>${rank>=4?T('Все четыре знака твои.'):((T('Следующий знак за решение задачи уровня')+" ")+gardenRanks[rank]+'.')}</small>
-   ${selected?`<div class="between"><b>${T('Уровень за раунд')}</b><small>${rows.length} ${T('из 7')}</small></div>
-   <div class="attempts">${rows.map((r,j)=>`<button data-attempt="${j}" aria-label="${T('Раунд')} ${j+1}${T(', уровень')} ${r.level}" aria-pressed="${index===j}"><b>${r.level}</b><i style="height:${Math.max(4,r.level*3.6)}px"></i></button>`).join('')}</div>
+   <small>${rank>=4?T('Все четыре знака твои.'):((T('Следующий знак за задачу ступени')+" ")+gardenRanks[rank]+'.')}</small>
+   ${selected?`<div class="between"><b>${T('Ступень за раунд')}</b><small>${rows.length} ${T('из 7')}</small></div>
+   <div class="attempts">${rows.map((r,j)=>`<button data-attempt="${j}" aria-label="${T('Раунд')} ${j+1}${T(', ступень')} ${r.level}" aria-pressed="${index===j}"><b>${r.level}</b><i style="height:${Math.max(4,r.level*3.6)}px"></i></button>`).join('')}</div>
    <div class="trend-note" aria-live="polite">${selected.day.slice(8)}.${selected.day.slice(5,7)} · ${DIFFS[selected.diff].name} ${T('· верно')} ${selected.correct} ${T('из')} ${selected.correct+selected.wrong}${paceCaption(selected)}</div>`:("<"+"small"+">"+T('После первой минутной игры появится график.')+"<"+"/small"+">")}
    <button class="btn btn-area" data-grow="${id}">${T('Играть ·')} ${app.debug&&shortRounds.checked?15:60} ${T('с')}</button>
  </section>`;
@@ -6992,7 +7099,7 @@ function gardenAchievements(book){
  [T('Ни дня без игры'),T('Сыграй семь дней подряд'),longestChain(),7],
  [T('Почтальон'),T('Доставь все письма'),delivered(),25],
  [T('Архипелаг'),T('Пройди все этапы на островах'),islands.reduce((s,i)=>s+explored(i),0),20],
- [T('Высшая лига'),T('Реши задачу уровня 20 в пяти играх'),Object.values(book.peak).filter(n=>n===20).length,5],
+ [T('Высшая лига'),T('Реши задачу ступени 20 в пяти играх'),Object.values(book.peak).filter(n=>n===20).length,5],
  [T('Сад в цвету'),T('Собери 100 знаков мастерства'),Math.min(100,book.total),100]
  ];
  return `<div class="between"><h2>${T('Достижения')}</h2><b>${entries.filter(e=>e[2]>=e[3]).length}/8</b></div>
@@ -7027,10 +7134,10 @@ function renderGarden(){
    <div class="garden-tabs">${[['trees',T('Навыки')],['day',T('Цель дня')],['awards',T('Награды')]].map(([key,title])=>`<button data-gpanel="${key}" aria-pressed="${key===gardenPanel}">${title}</button>`).join('')}</div>
    ${gardenPanel==='day'?gardenTask(goal):gardenPanel==='awards'?gardenAchievements(book):`
    <div class="between"><h2>${AREAS[a].name}</h2><b>${n}/${signsIn(a)}</b></div>
-   ${gardenDetail?gardenChart(book,gardenDetail):`<small>${T('Выбери дерево и нажми на игру. Знаки дают за уровни 3, 7, 12 и 20.')}</small>
+   ${gardenDetail?gardenChart(book,gardenDetail):`<small>${T('Выбери дерево и нажми на игру. Знаки дают за ступени 3, 7, 12 и 20.')}</small>
    <div class="garden-games">${GAMES.filter(g=>g.area===a).map(g=>{
      const rank=book.rank[g.id],peak=book.peak[g.id];
-     return `<button class="area-${a}" data-skill="${g.id}"><span>${icon(g.id,22)}</span><div><b>${g.name}</b><small>${rank===4?T('Все знаки'):(peak?(T('Лучший уровень')+" ")+peak+' · ':'')+(T('Цель')+" ")+gardenRanks[rank]}</small></div><i aria-label="${rank} ${T('из 4')}">${gardenRanks.map((_,j)=>`<em class="${j<rank?'ripe':''}"></em>`).join('')}</i></button>`
+     return `<button class="area-${a}" data-skill="${g.id}"><span>${icon(g.id,22)}</span><div><b>${g.name}</b><small>${rank===4?T('Все знаки'):(peak?(T('Лучшая ступень')+" ")+peak+' · ':'')+(T('Цель')+" ")+gardenRanks[rank]}</small></div><i aria-label="${rank} ${T('из 4')}">${gardenRanks.map((_,j)=>`<em class="${j<rank?'ripe':''}"></em>`).join('')}</i></button>`
    }).join('')}</div>
    `}
    <button class="garden-scarf" data-action="garden-scarf" ${n<4?'disabled':''}><svg viewBox="0 0 55 42"><g transform="translate(-5 -51) scale(.46)">${scarfArt(gardenArea+1)}</g></svg><b>${T('Шарф «')}${scarfNames[gardenArea]}${Q[1]}</b><small>${n<4?n+T('/4 знаков'):state.garden.scarf===gardenArea+1?T('Снять'):T('Надеть')}</small></button>`}
@@ -7052,7 +7159,7 @@ function resultTip(r){
   if(r.debug)return T('Короткий раунд. Результат не записан.');
   if(r.bloom)return T('В саду распустился новый цветок.');
   if(r.scarf)return T('Мне уже можно примерить шарф «')+scarfNames[r.scarf-1]+(Q[1]+'.');
-  if(r.badges)return (T('Новый знак за уровень')+" ")+gardenRanks[skillBook().rank[r.id]-1]+'!';
+  if(r.badges)return (T('Новый знак за ступень')+" ")+gardenRanks[skillBook().rank[r.id]-1]+'!';
   if(!r.correct&&!r.wrong)return T('В этот раз я не увидел ни одного ответа.');
   if(r.gardenNeed>r.gardenHits){
     const left=r.gardenNeed-r.gardenHits;
@@ -7080,7 +7187,7 @@ function resultTip(r){
     return hints[r.id]||T('Давай ещё раз посмотрим на сложные задачи.');
   }
   if(r.wrong===0&&r.correct>=3)return T('Ни одного промаха за минуту.');
-  if(r.previousSolved>0&&r.solved>r.previousSolved)return (T('В прошлый раз дошли до уровня')+" ")+r.previousSolved+(T('. Сейчас уже')+" ")+r.solved+'.';
+  if(r.previousSolved>0&&r.solved>r.previousSolved)return (T('В прошлый раз дошли до ступени')+" ")+r.previousSolved+(T('. Сейчас уже')+" ")+r.solved+'.';
   return comparison(r);
 }
 function goalMeter(){
@@ -8242,7 +8349,7 @@ const coats = [
   [T('Мята'),'#38ba93','#21997a',T('Разные игры'),3],
   [T('Манго'),'#ffaf3e','#db8028',T('Дни с игрой'),3],
   [T('Слива'),'#b296ec','#8963c8',T('Печати'),3],
-  [T('Лагуна'),'#42b3d4','#1d8aad',T('Игры с уровнем 10'),5],
+  [T('Лагуна'),'#42b3d4','#1d8aad',T('Игры со ступенью 10'),5],
   [T('Коралл'),'#fa8163','#d45142',T('Разные игры'),20]
 ];
 function coatProgress() {
@@ -8691,7 +8798,7 @@ function renderProgress() {
     ${fixedPace?'':segHtml(diff)}
     <section class="card recap">${GAMES.map(g=>{
       const r = recordOf(recordMode,g.id,diff);
-      return `<div class="row area-${g.area}"><span class="route-ic">${icon(g.id,20)}</span><div><b>${g.name}</b>${r?`<small>${T('Уровень')} ${r.solved||'—'} ${T('· лучший')} ${r.peak||'—'}</small>`:''}</div><b>${r?fmt(r.best):'—'}</b></div>`;
+      return `<div class="row area-${g.area}"><span class="route-ic">${icon(g.id,20)}</span><div><b>${g.name}</b>${r?`<small>${T('Ступень')} ${r.solved||'—'} ${T('· лучшая')} ${r.peak||'—'}</small>`:''}</div><b>${r?fmt(r.best):'—'}</b></div>`;
     }).join('')}</section>
     </details>
     ${previousResults()}
@@ -8943,7 +9050,7 @@ function drawClock() {
   }
 }
 function speedLabel(level){
-  return (LANG==='en'?'Level ':'Уровень ')+(level+1);
+  return (LANG==='en'?'Step ':'Ступень ')+(level+1);
 }
 function boostText(combo){
   return '×'+comboFactor(combo).toLocaleString(LOCALE)+' XP';
@@ -9030,7 +9137,7 @@ function freeBoard(stage) {
 }
 function freeHeader(p,item){
   return `<div class="between"><button class="close" data-action="practice-exit" aria-label="${T('К выбору режима')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${T('Без таймера')}</b><label class="free-level">${T('Ур.')} <select aria-label="${T('Уровень')}" id="free-stage">${Array.from({length:MAX_LEVEL+1},(_,i)=>`<option value="${i+1}" ${i===item.stage?'selected':''}>${i+1}</option>`).join('')}</select></label></div>
+    <b>${T('Без таймера')}</b><label class="free-level">${T('Ст.')} <select aria-label="${T('Ступень')}" id="free-stage">${Array.from({length:MAX_LEVEL+1},(_,i)=>`<option value="${i+1}" ${i===item.stage?'selected':''}>${i+1}</option>`).join('')}</select></label></div>
     ${freeChain(p)}`;
 }
 function freeChain(p){
@@ -9040,7 +9147,7 @@ function freeActions(p,ok){
   const stage=p.items[0].stage;
   let buttons=("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"free-next"+"\""+">"+T('Дальше')+"<"+"/button"+">");
   if(!ok)buttons=("<"+"button class="+"\""+"btn btn-quiet"+"\""+" data-action="+"\""+"free-next"+"\""+">"+T('Другая задача')+"<"+"/button"+">"+"<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"practice-again"+"\""+">"+T('Повторить')+"<"+"/button"+">");
-  else if(p.chain===3 && stage<MAX_LEVEL)buttons=`<button class="btn btn-quiet" data-action="free-next">${T('Остаться')}</button><button class="btn btn-primary" data-action="free-up">${T('Уровень')} ${stage+2}</button>`;
+  else if(p.chain===3 && stage<MAX_LEVEL)buttons=`<button class="btn btn-quiet" data-action="free-next">${T('Остаться')}</button><button class="btn btn-primary" data-action="free-up">${T('Ступень')} ${stage+2}</button>`;
   return `<div class="free-actions">${buttons}</div>`;
 }
 function lesson(id,q) {
@@ -9106,8 +9213,8 @@ function renderPractice() {
   clearTimeout(p.timer);
   const q=p.q=makeBoard(game,item.stage,item.seed);
   main.innerHTML=`<section class="screen run area-${game.area}">
-    ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
+    <b>${p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
     <p class="run-feedback" aria-live="polite" id="practice-note">${p.free?T('Без таймера и очков'):''}</p>
@@ -9116,7 +9223,7 @@ function renderPractice() {
     main.firstElementChild.classList.add('free-board');
     $('#free-stage').onchange=e=>freeBoard(Number(e.target.value)-1);
     $('#practice-note').textContent=T('Реши три задачи подряд, чтобы подняться выше.');
-    if(item.stage===MAX_LEVEL)$('#practice-note').textContent=T('Уровень 20. Попробуй решить три подряд.');
+    if(item.stage===MAX_LEVEL)$('#practice-note').textContent=T('Ступень 20. Попробуй решить три подряд.');
   }
   const paint=()=>{
     $('#practice-title').textContent=game.prompt(q);
@@ -9144,6 +9251,7 @@ function practicePick(a) {
   haptic(ok?'confirm':'reject');
   tone(ok?'hit':'miss');
   if(p.due)settleDue(p,ok);
+  if(p.mend&&p.index===p.items.length-1)finishMend(p);
   if(ok && !p.temporary&&!p.related){
     const keep=state.review.filter(m=>!sameBoard(m,p.items[p.index]));
     if(keep.length!==state.review.length){state.review=keep;persist();}
@@ -9165,8 +9273,8 @@ function practicePick(a) {
     note.querySelector('.practice-help>span').textContent=why;
   }
   if(ok&&['vault','flash','order','seats','fold','typo'].includes(game.id))note.textContent=T('Верно');
-  p.sibling=ok&&!p.related&&!p.due?similarBoard(p.items[p.index]):null;
-  const back=p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):T('К результату');
+  p.sibling=ok&&!p.related&&!p.due&&!p.mend?similarBoard(p.items[p.index]):null;
+  const back=p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату');
   const more=p.index+1<p.items.length;
   const mainAction=!ok?`<button class="btn btn-primary" data-action="practice-again">${T('Попробовать ещё')}</button>`:
     p.sibling?`<button class="btn btn-primary" data-action="related">${T('Похожая задача')}</button>`:'';
@@ -9510,8 +9618,8 @@ function milestone(r) {
 }
 function comparison(r) {
   if (!r.correct) return r.wrong ? T('Можно повторить без таймера') : T('Нет ответов');
-  if (!r.solved) return T('Уровень не записан');
-  const base = `${T('Уровень')} ${r.solved}`;
+  if (!r.solved) return T('Ступень не записана');
+  const base = `${T('Ступень')} ${r.solved}`;
   return base + (r.previousSolved > 0 && r.previousSolved!==r.solved ? ` ${T('· в прошлый раз')} ${r.previousSolved}` : '');
 }
 // Recompute the route from the saved moves. Never trust a cached answer.
@@ -9576,7 +9684,7 @@ function renderResult() {
     ${statsHtml(r)}
     ${r.unlocked?.length?`<span class="pill honey">${T('Новый цвет ·')} ${r.unlocked.join(", ")}</span>`:""}
     <div class="card summary-line"><b>${fmt(r.score)} / 1000${r.xp?' · +'+r.xp+' XP':''}</b>
-    <small>${r.debug?T('Без сохранения'):r.retry?(r.solved>=r.goal?T('Цель достигнута'):(T('Цель: решить уровень')+" ")+r.goal):r.record?T('Новый рекорд'):r.prevBest?(T('Рекорд')+" ")+fmt(r.prevBest):''}</small></div>
+    <small>${r.debug?T('Без сохранения'):r.retry?(r.solved>=r.goal?T('Цель достигнута'):(T('Цель: решить ступень')+" ")+r.goal):r.record?T('Новый рекорд'):r.prevBest?(T('Рекорд')+" ")+fmt(r.prevBest):''}</small></div>
     ${r.mark?("<"+"span class="+"\""+"pill honey"+"\""+">"+T('День засчитан')+"<"+"/span"+">"):''}
     <div class="actions stack">
       <button class="btn btn-area" data-action="${r.retry?'retry':'again'}">${T('Ещё раз')}</button>
@@ -9621,7 +9729,7 @@ function renderFinal() {
     <section class="card recap">${f.results.map(x=>`<div class="row area-${x.area}"><span class="route-ic">${icon(x.id,20)}</span><div><b>${GAME[x.id].name}</b><small>${comparison(x)}</small></div><b>${x.correct}/${x.correct+x.wrong}</b></div>`).join('')}</section>
     ${!f.debug && streak ? `<div class="credit">${sparkIcon(18)}${streak} ${pluralDays(streak)} ${T('подряд ·')} ${state.stamps.size} ${plural(state.stamps.size,T('печать'),T('печати'),T('печатей'))}</div>` : ''}
     <div class="actions stack">
-    <p><b>${GAME[r.id].name}</b> ${T('· цель: уровень')} ${retryTarget(r)+1}</p>
+    <p><b>${GAME[r.id].name}</b> ${T('· цель: ступень')} ${retryTarget(r)+1}</p>
       <button class="btn btn-primary" data-action="retry">${T('Реванш · 60 с')}</button>
       ${practiceButton(f.results)}
       ${f.results.some(challengeOf)?("<"+"button class="+"\""+"btn btn-secondary"+"\""+" data-action="+"\""+"send-route"+"\""+">"+T('Отправить маршрут')+"<"+"/button"+">"+"<"+"button class="+"\""+"btn btn-quiet"+"\""+" data-action="+"\""+"give-route"+"\""+">"+T('Передать телефон')+"<"+"/button"+">"):("<"+"button class="+"\""+"btn btn-secondary"+"\""+" data-action="+"\""+"duel"+"\""+">"+T('Сыграть вдвоём')+"<"+"/button"+">")}
@@ -10029,7 +10137,7 @@ window.addEventListener('focus', () => {
 });
 
 // In a plain browser (no Android bridge) show the settings sheet in preview mode.
-if (!android) window.configureApp({ version: 'v0.8.2 Preview', debug: true, updates: false, available: false });
+if (!android) window.configureApp({ version: 'v0.8.3 Preview', debug: true, updates: false, available: false });
 if(state.introduced){render();syncBack();announceLevel();}
 else beginWelcome();
 </script>

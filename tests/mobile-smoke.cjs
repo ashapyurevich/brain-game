@@ -582,8 +582,29 @@ for(let j=0;j<5;j++){
   }else await click('[data-action=onward]')
 }
 assert.equal(await page.evaluate(()=>state.road.best[0]),5)
+// 0.8.3 · A new player has one open lesson, so it is the surprise of the day and pays once.
+assert.deepEqual(await page.evaluate(()=>[state.road.surprise.k,state.road.surprise.paid,state.week.shells]),[0,true,20])
+assert.equal(await page.locator('.dock .surprise-note').count(),1)
 assert.equal(await page.locator('[data-prize="1"]').count(),1)
 await click('[data-action=chart]')
+assert.equal(await page.locator('.level-node.surprise').count(),0)
+// The glow and the review stone on the map.
+await page.evaluate(()=>{const r=state.road;r.surprise={day:dateKey(new Date()),k:0,paid:false};r.skills.memory={miss:2,day:dateKey(new Date())};renderRoad()})
+assert.equal(await page.locator('.level-node.surprise').count(),1)
+await click('.level-node.surprise')
+assert.equal(await page.locator('.lesson-dot.surprise').count(),1)
+assert.equal(await page.locator('.level-card .surprise-note').count(),1)
+await click('.mend-stone')
+assert.match(await page.locator('.mend-card b').textContent(),/Повтор · Память/)
+await click('[data-mend-go]')
+assert.equal(await page.evaluate(()=>view+'/'+practice.mend+'/'+practice.items.length),'practice/memory/3')
+assert.equal(await page.evaluate(()=>practice.items.every(b=>GAME[b.id].area==='memory')),true)
+await page.evaluate(()=>{practice.index=2;renderPractice();finishMend(practice)})
+await click('[data-action=practice-exit]')
+assert.equal(await page.evaluate(()=>view),'road')
+assert.equal(await page.locator('.mend-stone').count(),0)
+await page.evaluate(()=>{state.road.surprise.paid=true;persist()})
+console.log('Surprise of the day glow, payout note and review stone passed')
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
  const errors=await page.evaluate(()=>{
@@ -626,7 +647,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
     startFlow('single',[id],'medium');check('intro')
     beginRun();clearTimers(run.uiTimers);overlay('');run.phase='play'
     for(let i=0;i<20;i++){
-      run.L=i;nextQuestion();$('#lv').textContent='Уровень '+(i+1)+'/20';check(i)
+      run.L=i;nextQuestion();$('#lv').textContent='Ступень '+(i+1)+'/20';check(i)
       if(run.q.show)revealFlash()
       check('hidden '+i)
     }
@@ -785,6 +806,8 @@ for(let k=0;k<5;k++){
 }
 await click('.room-tabs [data-place="0"]')
 const roomSave=()=>page.evaluate(()=>{const s=JSON.parse(localStorage.getItem(storageKey));const room=Object.values(s.log).reduce((n,row)=>n+(row.room||0),0);delete s.log;return [JSON.stringify(s),room]})
+// The map stores today's surprise the first time it is drawn. Fix it before the snapshot.
+await page.evaluate(()=>{daySurprise();persist()})
 const [roomBefore,roomGames]=await roomSave()
 await click('[data-action=room-play]')
 for(let n=1;n<=3;n++){
@@ -870,6 +893,8 @@ assert.equal(await page.evaluate(()=>state.xp),50)
 for(const v of await page.evaluate(()=>[...practice.q.cells]))await click('#practice-board [data-a="'+v+'"]')
 await click('[data-action=practice-next]')
 assert.deepEqual(await page.evaluate(()=>[view,state.xp,state.road.best[0]]),['dock',50,4])
+// The first lesson of a new player is the surprise of the day.
+assert.equal(await page.evaluate(()=>state.road.surprise.paid),true)
 await page.evaluate(()=>show('progress'))
 await page.fill('#nickname','ashap')
 await page.locator('#nickname').blur()

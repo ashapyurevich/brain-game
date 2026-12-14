@@ -1374,3 +1374,50 @@ vm.runInContext(`{
   state.road=keep;
   console.log('0.8.2 · 100 stage labels, gold levels, module chests and names passed');
 }`,context);
+
+vm.runInContext(`{
+  const keep=state.road,shells=state.week.shells;
+  // 730 dates: the surprise is always an open lesson, it stays fixed for the day and pays once.
+  const start=new Date(2026,0,1,12);
+  for(let i=0;i<730;i++){
+    const day=dateKey(shiftDate(start,i)),count=i%101;
+    state.road=readRoad({best:Array(count).fill(4)});
+    const s=daySurprise(day);
+    assert.ok(s.k>=0&&s.k<=Math.min(99,count)&&s.k<=state.road.best.length,day);
+    state.road.best.push(4);
+    assert.equal(daySurprise(day).k,s.k);
+    assert.deepEqual(readRoad(JSON.parse(JSON.stringify(state.road))).surprise,s);
+  }
+  assert.equal(readRoad({best:[4],surprise:{day:'2026-12-14',k:5,paid:false}}).surprise,null);
+  const day=dateKey(new Date());
+  state.road=readRoad({best:[4,4,4]});
+  const k=daySurprise(day).k,t={road:true,k,pack:{v:71,ids:courseGames(k),seeds:courseGames(k).map((_,j)=>j),levels:courseGames(k).map(()=>0)},answers:[]};
+  t.answers=Array(t.pack.seeds.length).fill(true);
+  const before=state.week.shells;
+  roadSave(t,true);
+  assert.equal(state.week.shells,before+SURPRISE_SHELLS);
+  assert.equal(glowingLesson(),-1);
+  const again={...t,surprise:0};roadSave(again,true);
+  assert.equal(state.week.shells,before+SURPRISE_SHELLS);
+  // Weak spot: two bad lessons in a row bring the stone, a good one or a review removes it.
+  state.road=readRoad({best:Array(12).fill(4)});
+  const lesson=(k,wrong)=>{const ids=courseGames(k);return {road:true,k,pack:{v:71,ids,seeds:ids.map((_,j)=>j),levels:ids.map(()=>0)},answers:ids.map((_,j)=>j>=wrong)}};
+  const area=GAME[roadGames[0]].area;
+  noteSkills(lesson(0,2),day);assert.equal(weakSkill(day),null);
+  noteSkills(lesson(0,1),day);assert.equal(weakSkill(day),null);
+  noteSkills(lesson(0,2),day);noteSkills(lesson(0,3),day);assert.equal(weakSkill(day),area);
+  noteSkills(lesson(0,0),day);assert.equal(weakSkill(day),null);
+  noteSkills(lesson(0,2),day);noteSkills(lesson(0,2),day);
+  const boards=mendBoards(area,day);
+  assert.equal(boards.length,3);assert.ok(boards.every(b=>GAME[b.id].area===area&&b.stage>=0&&b.stage<=MAX_LEVEL));
+  const p={mend:area,items:boards};finishMend(p,day);finishMend(p,day);
+  assert.equal(weakSkill(day),null);assert.equal(state.road.mended,day);
+  // A long break offers one review a day, the oldest skill first.
+  state.road=readRoad({best:[4],skills:{memory:{miss:0,day:'2026-11-01'},logic:{miss:0,day:'2026-10-20'},math:{miss:0,day:'2026-12-10'}}});
+  assert.equal(weakSkill('2026-12-14'),'logic');
+  state.road.mended='2026-12-14';assert.equal(weakSkill('2026-12-14'),null);
+  assert.equal(weakSkill('2026-12-15'),'logic');
+  assert.deepEqual(readRoad({skills:{memory:{miss:9,day:'x'}}}).skills.memory,{miss:2,day:null});
+  state.road=keep;state.week.shells=shells;
+  console.log('0.8.3 · 730 surprise dates, one payout, weak spot rules and review boards passed');
+}`,context);
