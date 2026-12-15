@@ -368,7 +368,6 @@ header .mark{background:#38684c;box-shadow:none}
 .qcard.balance{display:grid;gap:8px;padding:11px;min-height:0}
 .balance-row{font-size:1.1rem;gap:6px}
 .stamp-book{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.reminder-field{padding-bottom:8px}.reminder-field input[type=time]{max-width:48%;min-height:38px;border:1px solid var(--line-dark);border-radius:8px;background:var(--card);padding:4px 8px}
 .reminder-note{font-size:.79rem;margin:0 0 8px;color:var(--muted)}
 .overlay{position:relative}
 .effect-fleck{position:absolute;top:34%;left:50%;width:7px;height:13px;border-radius:2px;background:var(--fleck);pointer-events:none;animation:fleck .68s ease-out both}
@@ -1998,8 +1997,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
       </section>
 
       <section class="card list" id="reminder" hidden>
-        <label class="list-row">Напоминание о тренировке<input class="switch" id="remind-enabled" type="checkbox" role="switch"></label>
-        <label class="list-row reminder-field">Время<input id="remind-time" type="time" value="19:00"></label>
+        <label class="list-row">Напоминания Чипа<input class="switch" id="remind-enabled" type="checkbox" role="switch"></label>
         <p class="reminder-note" id="remind-note" aria-live="polite"></p>
       </section>
 
@@ -2516,7 +2514,6 @@ const EN = {
 "К текущему уровню":"Find my level",
 "Нажми на огонёк. Остальные спрячутся, а этот останется на месте":"Tap a light. The others will hide, but your pick stays lit",
 "Уведомления отключены в настройках Android.": "Notifications are turned off in Android settings.",
-"Напомним, если тренировка ещё не пройдена.": "We'll remind you if today's training isn't done yet.",
 "Настройки, есть обновление": "Settings, update available",
 "Настройки": "Settings",
 "Ещё не проверяли": "Not checked yet",
@@ -3625,7 +3622,7 @@ const EN = {
 "Громкость музыки": "Music volume",
 "Голос Чипа": "Chip's voice",
 "Громкость Чипа": "Chip's volume",
-"Напоминание о тренировке": "Training reminder",
+"Напоминания Чипа": "Reminders from Chip",
 "О приложении": "About",
 "Разработчик": "Developer",
 "Отладка": "Debug",
@@ -3678,7 +3675,6 @@ const sound = $('#sound'), voice = $('#voice'), musicToggle = $('#music');
 voice.addEventListener('change',()=>{ state.voice=voice.checked; persist(); syncMix(); if(voice.checked)sampleMix('speech');else stopClips('speech'); });
 const android = window.BrainGameAndroid;
 const remindEnabled = $('#remind-enabled');
-const remindTime = $('#remind-time');
 const reminderSupported = typeof android?.setReminderEnabled === 'function';
 let audio;
 
@@ -3811,18 +3807,17 @@ function syncMix() {
   voice.disabled=!sound.checked;
 }
 
+// 0.9.0 · Nothing to set: Chip learns when the player usually opens the game and reminds a little later,
+// only on days without play, less often when ignored. The time shown is today's pick.
 window.updateReminder = (enabled, allowed, time) => {
   remindEnabled.checked = enabled && allowed;
-  remindTime.value = time;
   $('#remind-note').textContent = enabled && !allowed ? T('Уведомления отключены в настройках Android.') :
-    remindEnabled.checked ? T('Напомним, если тренировка ещё не пройдена.') : '';
+    !remindEnabled.checked ? '' : LANG === 'en'
+      ? `Chip picks the time from when you usually play, and only on days you haven't. Today about ${time}.`
+      : `Чип сам выбирает время по тому, когда ты обычно играешь, и только в дни без игры. Сегодня около ${time}.`;
 };
 $('#reminder').hidden = !reminderSupported;
 remindEnabled.addEventListener('change', () => android?.setReminderEnabled(remindEnabled.checked, Object.hasOwn(state.daily, dateKey(new Date()))));
-remindTime.addEventListener('change', () => {
-  const match = /^(\d\d):(\d\d)$/.exec(remindTime.value);
-  if (match) android?.setReminderTime(Number(match[1]) * 60 + Number(match[2]));
-});
 
 let app = { version: '', debug: false, updates: false, available: false };
 let updates = null;
@@ -6391,6 +6386,8 @@ function roadDock(){
   const final=win&&state.road.best.length===100&&(t.k===99||t.advanced);
   const next=win&&!final?nextStop(state.road,t.k):t.k;
   const chapter=win&&!final&&state.road.best.length>t.k&&next===t.k+1&&(t.k+1)%20===0?Math.floor(next/20):0;
+  // 0.9.0 · The one ask for notifications, after a won lesson, once the result has been seen. Android asks only once.
+  if(win)setTimeout(()=>android?.askReminder?.(),1600);
   const title=!win?T('Ещё попытка?'):final?T('Путешествие пройдено'):chapter?T('Глава пройдена'):T('Занятие пройдено');
   const label=mixedTrip(t)?checkTitle(t.k):GAME[t.id].name;
   const step=roadTitle(next),arrival=win&&(chapter||final&&t.k===99)?arrivalNumber(t):0;
@@ -8804,6 +8801,7 @@ function persist(){
       localStorage.setItem(storageKey,next);
     }
     canSave=true;
+    remindSync();
     if(next!==lastSave){
       try{localStorage.setItem(backupKey,lastSave??next)}catch{ /* Only the main save fits. */ }
       lastSave=next;
@@ -8834,6 +8832,21 @@ function readDraft(draft) {
 function dateKey(date) { return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`; }
 function shiftDate(date, offset) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12); }
 // Days covered by streak protection keep the chain but do not add to it.
+// 0.9.0 · Tell the phone what the reminder may say, and that today is played. Only on change.
+let remindPlayed='',remindSent='',remindRiddle=['',false];
+function remindSync(){
+  try{
+    if(typeof android?.nudge!=='function')return;
+    const today=dateKey(new Date());
+    if(state.days.has(today)&&remindPlayed!==today){remindPlayed=today;android.played?.()}
+    const left=state.draft?.day===today?Math.max(0,state.draft.ids.length-state.draft.results.length):0;
+    const rk=today+':'+(state.riddles?.[today]?.picks?.length||0);
+    if(remindRiddle[0]!==rk)remindRiddle=[rk,!riddleState(today).over];
+    const streak=getStreak(new Date(),state.days,new Set(state.week.frozen));
+    const key=`${left},${remindRiddle[1]},${streak}`;
+    if(key!==remindSent){remindSent=key;android.nudge(left,remindRiddle[1],streak)}
+  }catch{ /* A reminder must never break a save. */ }
+}
 function getStreak(today, days, frozen = new Set()) {
   let day = days.has(dateKey(today)) ? today : shiftDate(today, -1);
   let count = 0;
@@ -10455,7 +10468,7 @@ function finishFlow() {
       if(state.stamps.size===coats[3][4]) colors.push(coats[3][0]);
     }
     if (state.draft?.day === day) state.draft = null;
-    if (day === dateKey(today)) android?.finishDaily?.();
+    if (day === dateKey(today)) { android?.finishDaily?.(); setTimeout(()=>android?.askReminder?.(),1600); }
   }
   if (!flow.debug) persist();
   const [year, month, date] = day.split('-').map(Number);

@@ -23,7 +23,9 @@ await page.addInitScript(()=>{
   window.BrainGameAndroid={
     setLanguage:lang=>bridgeCalls.push(['language',lang]),
     setReminderEnabled:(...args)=>bridgeCalls.push(['remind',...args]),
-    setReminderTime:min=>bridgeCalls.push(['time',min]),
+    played:()=>bridgeCalls.push(['played']),
+    nudge:(...args)=>bridgeCalls.push(['nudge',...args]),
+    askReminder:()=>bridgeCalls.push(['ask']),
     shareChallenge:code=>bridgeCalls.push(['share',code]),
     storeQuery:id=>bridgeCalls.push(['query',id]),
     storeBuy:id=>bridgeCalls.push(['buy',id]),
@@ -49,10 +51,18 @@ for(const lang of ['ru','en']){
   await page.reload()
   assert.deepEqual(await page.evaluate(()=>[state.week.shells,!!$('.notice'),state.friends.recent[0].role]),[97,true,'sent'])
   await page.evaluate(()=>{persist();window.updateReminder(true,true,'18:45');openSheet()})
-  assert.equal(await page.inputValue('#remind-time'),'18:45')
-  await page.locator('#remind-time').fill('20:05')
-  await page.locator('#remind-time').dispatchEvent('change')
-  assert.equal(await page.evaluate(lang=>bridgeCalls.some(([k,v])=>k==='language'&&v===lang)&&bridgeCalls.some(([k,v])=>k==='time'&&v===1205),lang),true)
+  // 0.9.0 · No time to set: the note shows Chip's pick, and the game tells the phone what it waits with.
+  assert.equal(await page.locator('#remind-time').count(),0)
+  assert.match(await page.textContent('#remind-note'),lang==='en'?/about 18:45/:/около 18:45/)
+  assert.equal(await page.evaluate(lang=>bridgeCalls.some(([k,v])=>k==='language'&&v===lang)&&bridgeCalls.some(([k])=>k==='nudge'),lang),true)
+  assert.deepEqual(await page.evaluate(()=>{
+    bridgeCalls.length=0
+    const day=dateKey(new Date())
+    state.draft={day,ids:['flash','flash','flash'],results:[{}]};persist();persist()
+    state.days.add(day);persist();persist()
+    return bridgeCalls.map(c=>c.join(':'))
+  }),['nudge:2:true:0','played','nudge:2:true:1'])
+  await page.evaluate(()=>{state.draft=null;state.days.clear();persist()})
   await page.evaluate(()=>{closeSheet();openSheet();closeSheet()})
   await page.waitForFunction(()=>!sheetOpen&&scrim.hidden&&!scrim.classList.contains('open'))
   await page.evaluate(()=>{startFlow('single',['flash'],'medium');beginRun();startNow()})

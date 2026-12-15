@@ -11,4 +11,11 @@ for t in game-regressions upgrade-vm path-085 riddle-086 feel-087 mobile-smoke u
   echo "$t $code"
   [ $code -eq 0 ] || fail=1
 done
+# Plain-Java checks, when a JDK is on the path.
+if command -v javac >/dev/null 2>&1; then
+  sh tests/smart-time.sh > "${LOGS:-/tmp}/t-smart-time.log" 2>&1
+  code=$?
+  echo "smart-time $code"
+  [ $code -eq 0 ] || fail=1
+fi
 exit $fail

@@ -243,12 +243,32 @@ public final class MainActivity extends Activity {
             });
         }
 
+        // 0.9.0: Chip picks the time himself (SmartTime). Kept so an older page does not throw.
         @JavascriptInterface
         public void setReminderTime(int minute) {
+        }
+
+        /** A task was answered: no reminder today. */
+        @JavascriptInterface
+        public void played() {
+            onPage(() -> DailyReminder.played(MainActivity.this));
+        }
+
+        /** What the game waits with, for the reminder's words. */
+        @JavascriptInterface
+        public void nudge(int lessonLeft, boolean riddle, int streak) {
+            onPage(() -> DailyReminder.nudge(MainActivity.this, lessonLeft, riddle, streak));
+        }
+
+        /** Asked once, after the first finished lesson. Never asks again. */
+        @JavascriptInterface
+        public void askReminder() {
             onPage(() -> {
-                if (minute < 0 || minute >= 1440) return;
-                DailyReminder.time(MainActivity.this, minute);
-                pushReminder();
+                if (Build.VERSION.SDK_INT < 33 || !DailyReminder.active(MainActivity.this)
+                        || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                        || getPreferences(MODE_PRIVATE).getBoolean("asked_reminder", false)) return;
+                getPreferences(MODE_PRIVATE).edit().putBoolean("asked_reminder", true).apply();
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATION_REQUEST);
             });
         }
 
@@ -430,6 +450,8 @@ public final class MainActivity extends Activity {
         if (homeLoaded) webView.evaluateJavascript("window.resumeSounds && window.resumeSounds()", null);
         // Pending payments finish and refunds arrive while the game is closed.
         if (homeLoaded) store.restore();
+        // The player opened the game: Chip learns this as a free time of day.
+        DailyReminder.seen(this);
         pushReminder();
     }
 
@@ -448,13 +470,14 @@ public final class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code != NOTIFICATION_REQUEST) return;
-        DailyReminder.enable(this, results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED);
+        // A "no" from the system dialog only means no notifications; the switch stays as the player set it.
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) DailyReminder.enable(this, true);
         pushReminder();
     }
 
     private void pushReminder() {
         if (!homeLoaded) return;
-        boolean active = DailyReminder.settings(this).getBoolean("active", false);
+        boolean active = DailyReminder.active(this);
         webView.evaluateJavascript("window.updateReminder && window.updateReminder("
                 + active + "," + DailyReminder.allowed(this) + ","
                 + JSONObject.quote(DailyReminder.timeText(this)) + ")", null);
