@@ -587,7 +587,8 @@ vm.runInContext(`
     if(q.show)revealFlash();
     if(cup.id==='missing')q.hidden=true;
     if(cup.id==='switch')q.phase='find';
-    const inputs=cup.id==='flash'?[...q.cells]:cup.id==='order'?q.pos:q.pair||[q.answer??q.changed??q.odd];
+    if(cup.id==='hops'){clearTimeout(cup.timer);q.show=false;}
+    const inputs=cup.id==='flash'?[...q.cells]:cup.id==='hops'?q.cells:cup.id==='order'?q.pos:q.pair||[q.answer??q.changed??q.odd];
     for(const a of inputs)cupPick(String(a));
   }
   shortRounds.checked=false;
@@ -1450,4 +1451,42 @@ vm.runInContext(`{
   GAME.parts.render(q);assert.equal(q.split.length,q.choices[q.answer][0].length);
   assert(!dailyGames(new Date(2026,0,5),true).includes('parts'),'legacy calendar unchanged');
   console.log('0.8.8 · Сборка: '+boards+' boards, one fitting pair each, turns from stage 11 passed');
+}`,context);
+
+vm.runInContext(`{
+  // 0.8.8 · Путь Чипа: the path has k distinct cells, early stages hop to a neighbour,
+  // the playback chains one timer at a time and the tap order wins only in order.
+  let boards=0;
+  for(let stage=0;stage<20;stage++)for(let i=0;i<500;i++){
+    const seed=Math.imul(2654435761,i*20+stage+3)>>>0,q=makeBoard(GAME.hops,stage,seed);
+    assert.equal(q.path.length,q.k,'hops '+stage+'/'+seed);
+    assert.equal(new Set(q.path).size,q.k);
+    assert(q.path.every(c=>c>=0&&c<q.n*q.n));
+    if(stage<10)for(let j=1;j<q.k;j++){
+      const a=q.path[j-1],b=q.path[j];
+      assert.equal(Math.max(Math.abs(a%q.n-b%q.n),Math.abs(Math.floor(a/q.n)-Math.floor(b/q.n))),1);
+    }
+    assert.deepEqual(q.cells,stage>=14?q.path.slice().reverse():q.path);
+    boards++;
+  }
+  // Playback: one pending timer at a time, input closed until it ends.
+  const q=makeBoard(GAME.hops,15,7),queue=[];let draws=0;
+  GAME.hops.start(q,(ms,fn)=>{assert.equal(queue.length,0);queue.push(fn)},()=>draws++);
+  assert.equal(q.step,0);assert(studying('hops',q));
+  assert.equal(GAME.hops.pick(q,String(q.cells[0])),null,'no taps while Chip hops');
+  while(queue.length)queue.shift()();
+  assert.equal(q.show,false);assert(!studying('hops',q));assert.equal(draws,q.k);
+  q.cells.forEach((c,j)=>assert.equal(GAME.hops.pick(q,String(c)),j<q.k-1?'part':'ok'));
+  q.done={ok:true,a:String(q.cells.at(-1))};
+  assert(GAME.hops.render(q).includes('>'+q.k+'<'));
+  assert.equal((GAME.hops.render(q).match(/cell good/g)||[]).length,q.k);
+  // Practice never starts playback: the whole path shows and the first tap hides it.
+  const p=makeBoard(GAME.hops,3,9);p.step=-1;
+  assert.equal((GAME.hops.render(p).match(/cell lit/g)||[]).length,p.k);
+  assert.equal(GAME.hops.pick(p,String(p.cells[1])),'bad');
+  p.done={ok:false,a:String(p.cells[1])};
+  assert(/Верно 0 из/.test(GAME.hops.explain(p)));
+  assert(GAME.hops.render(p).includes('cell bad'));
+  assert(!dailyGames(new Date(2026,0,5),true).includes('hops'),'legacy calendar unchanged');
+  console.log('0.8.8 · Путь Чипа: '+boards+' paths, chained playback, practice view passed');
 }`,context);

@@ -1001,6 +1001,7 @@ for(const lang of ['ru','en']){
    const correct=q.answer??q.changed??q.odd
    const inputs=[...document.querySelectorAll('#practice-board [data-a]')].map(e=>e.dataset.a)
    const picks=id==='flash'?inputs.filter(a=>!q.cells.has(+a)).slice(0,1).concat([...q.cells].slice(1)):
+      id==='hops'?[q.cells[1]]:
       id==='order'?[q.pos[0],inputs.find(v=>!q.pos.includes(+v))]:id==='pair'?inputs.filter(a=>!q.pair.includes(+a)).slice(0,2):[inputs.find(a=>a!==String(correct))]
    for(const a of picks)practicePick(String(a))
    const el=document.documentElement
