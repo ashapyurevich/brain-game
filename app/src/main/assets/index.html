@@ -1300,6 +1300,12 @@ dialog.treasure{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;m
 .practice-help span{flex:1}
 .practice-help .send-grid{height:44px;width:44px}
 #practice-note:has(.practice-help){margin-top:3px}
+.day-pair{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.day-pair>span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:999px;border:2px solid var(--line);font-weight:850;color:var(--ink)}
+.day-pair svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.day-pair .was{color:#a33d2f;background:#fff2ee;border-color:#f0c4b8}
+.day-pair .now{color:#fff;background:var(--green);border-color:var(--green)}
+.day-pair .day-step{color:var(--muted);stroke:none}
 @media(max-height:650px){
  .run:has(.practice-help),.run:has(.related-actions){gap:6px}
  .practice-help{font-size:.87rem;gap:6px;padding:7px 8px}
@@ -7894,6 +7900,15 @@ function dueWhen(day){
   if(day&&day<dateKey(new Date()))return en?'Missed earlier. Try a similar one?':'Тут была ошибка. Решишь похожую?';
   return T('Решишь ещё одну?');
 }
+// The two moves side by side: a cross on the earlier day, a check today. Words stay for the screen reader.
+function dayPair(yesterday){
+  const en=LANG==='en',was=yesterday?(en?'Yesterday':'Вчера'):(en?'Before':'Раньше'),now=en?'Today':'Сегодня';
+  const say=yesterday?(en?'Yesterday a miss, today right':'Вчера ошибка, сегодня верно'):(en?'A miss before, right today':'Раньше ошибка, сегодня верно');
+  return `<span class="day-pair" role="img" aria-label="${say}">
+    <span class="was"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>${was}</span>
+    <svg class="day-step" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg>
+    <span class="now"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>${now}</span></span>`;
+}
 function startDue(){
   const source=dueItem();
   if(!source||!['today','coach'].includes(view))return;
@@ -9835,7 +9850,7 @@ function practicePick(a) {
     return;
   }
   if(ok&&p.back==='games'&&!state.review.length&&!p.related)note.textContent=T('Все ошибки исправлены');
-  if(ok&&p.due?.day&&p.due.day<dateKey(new Date()))note.textContent=p.due.day===dayBefore()?(LANG==='en'?'Yesterday a miss, today right':'Вчера ошибка, сегодня верно'):(LANG==='en'?'A miss before, right today':'Раньше ошибка, сегодня верно');
+  if(ok&&p.due?.day&&p.due.day<dateKey(new Date()))note.innerHTML=dayPair(p.due.day===dayBefore());
   if(!ok){
     note.innerHTML=`<span class="practice-help">${chameleon('','curious')}<span></span>${shareButton(game.id)}</span>`;
     note.querySelector('.practice-help>span').textContent=why;

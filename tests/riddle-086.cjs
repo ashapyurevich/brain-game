@@ -86,7 +86,9 @@ assert.equal(await page.locator('[data-action="recall-due"] small').textContent(
 assert.equal(await page.locator('.riddle-line').count(),0,'two extra lines on today')
 await page.locator('[data-action="recall-due"]').tap()
 await page.evaluate(()=>practicePick(String(practice.q.answer)))
-assert.equal(await page.locator('#practice-note').textContent(),'Вчера ошибка, сегодня верно')
+assert.equal(await page.locator('#practice-note .day-pair').getAttribute('aria-label'),'Вчера ошибка, сегодня верно')
+assert.deepEqual(await page.locator('#practice-note .day-pair>span').allTextContents().then(v=>v.map(t=>t.trim())),['Вчера','Сегодня'])
+assert(await page.evaluate(()=>{const [a,b]=document.querySelectorAll('.day-pair>span');return a.getBoundingClientRect().top===b.getBoundingClientRect().top}),'yesterday and today side by side')
 assert.equal(await page.evaluate(()=>state.mentor.due.length),0)
 // A new miss is dated today and waits for later.
 await page.evaluate(()=>{state.mentor=readMentor({count:5,due:[]});updateMentor([{id:'arith',stage:6,correct:0,wrong:1}],[{id:'arith',stage:6,seed:99}],dateKey(new Date()));persist()})
