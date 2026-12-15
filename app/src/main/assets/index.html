@@ -1862,6 +1862,15 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .skill-card small{color:var(--muted);font-weight:720;font-variant-numeric:tabular-nums}
 .skill-card p{margin:0;font-size:.85rem}
 .road>.between h1{min-width:0;text-align:center;font-size:clamp(1.3rem,6.4vw,1.85rem)}
+/* 0.8.7 · response. A miss steps back once instead of shaking; colour also gets a shape (a cross in the corner).
+   Press goes down in 60 ms and comes back in 110 ms. Reduced motion keeps the shapes, drops the movement. */
+.btn,.ans,.cell{transition:transform .11s ease-out,box-shadow .11s ease-out,background .2s,border-color .2s}
+.btn.is-pressed,.ans.is-pressed,.cell.is-pressed{transition-duration:.06s}
+.cell.bad,.ans.bad{animation:step-back .24s ease-out;border-width:3px}
+@keyframes step-back{40%{transform:translateY(3px) scale(.97)}}
+.ans.bad{position:relative}
+.ans.bad::after{content:"";position:absolute;top:7px;right:9px;width:12px;height:12px;background:
+  linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%)}
 </style>
 </head>
 <body>
@@ -5754,6 +5763,7 @@ function finishMend(p,day=dateKey(new Date())){
 function roadLevel(k,j){return Math.min(19,Math.floor(k/5)+Math.floor(j/3))}
 function roadSeed(k,j){return (0x60021+Math.imul(k*5+j,2654435761))>>>0}
 function roadSave(t,last){
+  roadHop=null;
   if(t.weekKey)return saveFinals(t,last);
   const r=state.road;
   if(!last){r.draft={k:t.k,answers:t.answers.slice()};return;}
@@ -5772,6 +5782,25 @@ function roadSave(t,last){
   if(passed&&gift.k===t.k&&!gift.paid){gift.paid=true;state.week.shells+=SURPRISE_SHELLS;t.surprise=SURPRISE_SHELLS;}
   noteSkills(t,day);
   creditPath(t,n);
+  // Saved first; the walk on the map only shows what is already stored.
+  if(passed&&roadCurrent()!==t.k)roadHop={from:t.k,to:roadCurrent()};
+}
+// 0.8.7 · after a win Chip walks from the finished stop to the next one, the map follows.
+// Reduced motion: Chip is simply at the new stop.
+let roadHop=null;
+function chipHop(hop){
+  if(!hop||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const pane=main.querySelector('.road-scroll');
+  const from=pane?.querySelector(`[data-lesson="${hop.from}"]`),to=pane?.querySelector(`[data-lesson="${hop.to}"]`);
+  const chip=to?.querySelector('.level-chip'),art=chip?.firstElementChild;
+  if(!from||!art?.animate)return;
+  const target=pane.scrollTop;
+  pane.scrollTop=target+from.getBoundingClientRect().top-to.getBoundingClientRect().top;
+  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+  const dx=(a.left-b.left)*(chip.classList.contains('west')?-1:1),dy=a.top-b.top;
+  art.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-16}px)`,offset:.5},{transform:'none'}],
+    {duration:620,delay:220,easing:'cubic-bezier(.3,.7,.3,1)',fill:'backwards'});
+  setTimeout(()=>pane.scrollTo({top:target,behavior:'smooth'}),220);
 }
 let fitting=0;
 function roadCurrent(){return state.road.draft?.k??state.road.cursor??Math.min(99,state.road.best.length);}
@@ -6232,7 +6261,7 @@ function renderLanding() {
 }
 function leaveTrip() {
   clearTimeout(trip?.timer);
-  if(trip?.road){const week=trip.weekKey;trip=null;show(week?'today':'road');return;}
+  if(trip?.road){const week=trip.weekKey,hop=roadHop;trip=null;roadHop=null;show(week?'today':'road');if(!week)chipHop(hop);return;}
   const mail=trip?.mail;trip=null;
   show(mail?'mail':'islands');
 }
