@@ -1150,8 +1150,8 @@ vm.runInContext(`
       assert.equal(t.id,pack.ids[i]);played.add(t.id);
       if(t.id==='missing')q.hidden=true;
       if(t.id==='switch')q.phase='find';
-      if(['seats','code'].includes(t.id))q.show=false;
-      const taps=t.id==='flash'?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd];
+      if(['seats','code','hops'].includes(t.id))q.show=false;
+      const taps=['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd];
       const result=taps.map(a=>g.pick(q,String(a)));
       assert.equal(result.at(-1),'ok',k+' '+i+' '+t.id);
       t.answers.push(true);
@@ -1173,7 +1173,7 @@ vm.runInContext(`
       state.oldMissionDay=null;
     }
   }
-  assert.equal(played.size,30);assert.equal(checks,20);
+  assert.equal(played.size,new Set(roadGames).size);assert.equal(played.size,33);assert.equal(checks,20);
   assert.deepEqual(lengths,new Set([4,5,6,7]));
   assert.equal(cabinPrizes().length,10);
   const old=JSON.stringify([state.road.best,state.road.packs,state.records]);
@@ -1489,4 +1489,55 @@ vm.runInContext(`{
   assert(GAME.hops.render(p).includes('cell bad'));
   assert(!dailyGames(new Date(2026,0,5),true).includes('hops'),'legacy calendar unchanged');
   console.log('0.8.8 · Путь Чипа: '+boards+' paths, chained playback, practice view passed');
+}`,context);
+
+vm.runInContext(`{
+  // 0.8.8 · Без пары: every sign comes twice except exactly one, from stage 9 a look-alike sits next to it.
+  let boards=0,near=0;
+  for(let stage=0;stage<20;stage++)for(let i=0;i<500;i++){
+    const seed=Math.imul(2246822519,i*20+stage+11)>>>0,q=makeBoard(GAME.lone,stage,seed);
+    assert.equal(q.cells.length,q.cols*q.rows);
+    const count=new Map();
+    for(const c of q.cells){const k=c.shape+'/'+c.color;count.set(k,(count.get(k)||0)+1)}
+    const once=[...count].filter(([,n])=>n===1);
+    assert.equal(once.length,1,'lone '+stage+'/'+seed);
+    assert([...count.values()].every(n=>n===1||n%2===0));
+    const lone=q.cells[q.answer];
+    assert.equal(once[0][0],lone.shape+'/'+lone.color);
+    if(stage>=8){
+      assert(q.cells.some((c,j)=>j!==q.answer&&(c.shape===lone.shape||c.color===lone.color)));
+      near++;
+    }
+    boards++;
+  }
+  const q=makeBoard(GAME.lone,12,5),wrong=(q.answer+1)%q.cells.length;
+  assert.equal(GAME.lone.pick(q,'99'),null);
+  assert.equal(GAME.lone.pick(q,String(wrong)),'bad');
+  q.done={ok:false,a:String(wrong)};
+  const html=GAME.lone.render(q);
+  assert.equal((html.match(/cell twin/g)||[]).length,1);
+  assert(html.includes('cell hint'));
+  assert(/пара, она обведена/.test(GAME.lone.explain(q)));
+  assert(!dailyGames(new Date(2026,0,5),true).includes('lone'),'legacy calendar unchanged');
+  console.log('0.8.8 · Без пары: '+boards+' boards, one lone sign each, '+near+' with a look-alike passed');
+}`,context);
+
+vm.runInContext(`{
+  // 0.8.8 · New games on the map: six taught lessons change, packs saved with the 0.8.7 layout still play as saved.
+  const changed=[];
+  for(let k=0;k<100;k++)if(roadGames[k]!==courses087.flat()[k])changed.push(k);
+  assert.deepEqual(changed,[52,60,65,73,90,95]);
+  for(const k of changed)assert.equal(GAME[roadGames[k]].area,GAME[courses087.flat()[k]].area);
+  for(const id of ['parts','hops','lone'])assert.equal(roadGames.filter(g=>g===id).length,2);
+  for(const row of courses)assert.equal(new Set(row.map(id=>GAME[id].area)).size,5);
+  for(const k of [52,54,99]){
+    const old=courseGames(k,courses087),raw={v:71,ids:old,seeds:old.map((_,i)=>i+1),levels:old.map(()=>3)};
+    assert.deepEqual(roadPack(raw,k).ids,old,'old pack '+k);
+    const fresh=newPack(k);
+    assert.deepEqual(roadPack(JSON.parse(JSON.stringify(fresh)),k).ids,courseGames(k));
+    assert(!roadPack({...raw,ids:old.map(()=>'flash')},k),'foreign ids rejected '+k);
+  }
+  const saved=readRoad({schema:2,best:Array(52).fill(5),packs:{52:{v:71,ids:courseGames(52,courses087),seeds:[1,2,3,4,5,6].slice(0,stageCount(52)),levels:Array(stageCount(52)).fill(4)}},draft:{k:52,answers:[true,false]}});
+  assert.equal(saved.packs[52].id,'blocks');assert.deepEqual(saved.draft.answers,[true,false]);
+  console.log('0.8.8 · New games on the map: 6 lessons, same areas, old packs kept passed');
 }`,context);

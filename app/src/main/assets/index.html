@@ -1880,6 +1880,8 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
   linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%)}
 
 /* 0.8.8 · Сборка: the shape on top, pairs of pieces as answers */
+.lone-grid{width:min(100%,calc(46dvh * var(--n) / var(--r)),360px)}
+.cell.twin{outline:3px dashed var(--coral-ink);outline-offset:-3px}
 .hops .cell.hop-was{background:#ece5fb;border-color:#ece5fb;color:#6244ad}
 @media (prefers-reduced-motion:no-preference){.hops .cell.lit{animation:pop .3s var(--spring) both}}
 .parts-target{display:grid;place-items:center;padding:12px;border-radius:24px;background:var(--as)}
@@ -2408,6 +2410,16 @@ const Q = LANG === 'en' ? ['\u201c', '\u201d'] : ['\u00ab', '\u00bb'];
 const EN = {
 "Сборка": "Pieces",
 "Путь Чипа": "Chip's Path",
+"Без пары": "No Pair",
+"У каждого знака здесь есть пара, кроме одного. Найди его": "Every sign here has a pair except one. Find it",
+"Верно, у него нет пары": "Right, it has no pair",
+"Вот знак без пары": "Here is the sign with no pair",
+"Найди знак без пары": "Find the sign with no pair",
+"пара": "pair",
+"Остальные знаки стоят парами": "All the other signs come in pairs",
+"У этого знака есть пара, она обведена": "This sign has a pair, it is circled",
+"Найди знак без пары.": "Find the sign with no pair.",
+"Я вычёркиваю в уме пары, начиная с верхнего ряда.": "I cross out pairs in my head, starting from the top row.",
 "Чип прыгает по клеткам. Запомни путь и повтори его": "Chip hops across the squares. Remember the path and repeat it",
 "Вот путь Чипа": "Here is Chip's path",
 "Запомни путь и начни с конца": "Remember the path and start from the end",
@@ -4281,6 +4293,7 @@ const newPaths={
   ferry:'M6 11V6h12v5M10 6V3h4v3M5 17l-3-5 10-3 10 3-3 5M12 10v6M2 20q2.5 2 5 0t5 0 5 0 5 0',
   inlay:'M3 4h6v3a3 3 0 0 0 6 0V4h6v16H3ZM9 20v-3a3 3 0 0 1 6 0v3',
   parts:'M3 3h8v8H3ZM3 11v6h4v4h4v-6H7M14 6h7v7h-4v4h-3Z',
+  lone:'M3 4h5v5H3ZM10 4h5v5h-5ZM3 15h5v5H3ZM10 15h5v5h-5ZM17 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
   hops:'M2 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 16Q6 11 9.5 11.5M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 10Q15 5 18.5 6M18 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0'
 };
 const seatNames=[T('круг'),T('треугольник'),T('квадрат'),T('ромб'),T('крест'),T('звезда'),T('сердце')];
@@ -4569,6 +4582,35 @@ function newGames088(){
         const side=keyOf(wrong[0])===keyOf(right[0])?1:0;
         return side?T('Правая часть другой формы'):T('Левая часть другой формы');
       }
+    },
+    {
+      id:'lone',area:'attention',name:T('Без пары'),how:T('У каждого знака здесь есть пара, кроме одного. Найди его'),
+      make(L,stage=L*2){
+        const cols=stage<5?3:5,rows=stage<5?3:stage<12?3:5,pairs=(cols*rows-1)/2;
+        // From stage 9 the lone sign always has a look-alike: same shape or same colour.
+        const kinds=sample(16,pairs+1).map(k=>({shape:k%4,color:Math.floor(k/4)}));
+        if(stage>=8){
+          const lone=kinds[0],near=kinds.slice(1).filter(k=>k.shape===lone.shape||k.color===lone.color);
+          const free=[0,1,2,3].filter(c=>!kinds.some(k=>k.shape===lone.shape&&k.color===c));
+          if(!near.length&&free.length)kinds[1]={shape:lone.shape,color:pick(free)};
+        }
+        const cells=shuffle([kinds[0],...kinds.slice(1).flatMap(k=>[k,k])]);
+        return {cols,rows,cells,answer:cells.indexOf(kinds[0])};
+      },
+      prompt:q=>q.done?(q.done.ok?T('Верно, у него нет пары'):T('Вот знак без пары')):T('Найди знак без пары'),
+      render(q){
+        const tapped=q.done&&!q.done.ok?Number(q.done.a):-1,twin=tapped>=0?q.cells.findIndex((c,i)=>i!==tapped&&c===q.cells[tapped]):-1;
+        return `<div class="grid lone-grid" role="group" aria-label="${T('Поле')} ${q.cols} ${T('на')} ${q.rows}" style="--n:${q.cols};--r:${q.rows}">${q.cells.map((cell,i)=>{
+          const c=mark(q,i,q.answer),cls=c==='ok'?'good':i===twin?'twin':c;
+          return `<button class="cell ${cls}" data-a="${i}" aria-label="${cap(FIG_COLORS[cell.color][FIG_SHAPES[cell.shape].g])} ${FIG_SHAPES[cell.shape].n}${T(', позиция')} ${i+1}${i===twin?', '+T('пара'):''}"${q.done?' disabled':''}>${figure(cell.shape,cell.color)}</button>`;
+        }).join('')}</div>`;
+      },
+      pick(q,a){
+        const i=Number(a);
+        if(q.done||!Number.isInteger(i)||i<0||i>=q.cells.length)return null;
+        return i===q.answer?'ok':'bad';
+      },
+      explain:q=>q.done?.ok?T('Остальные знаки стоят парами'):T('У этого знака есть пара, она обведена')
     },
     {
       id:'hops',area:'memory',name:T('Путь Чипа'),how:T('Чип прыгает по клеткам. Запомни путь и повтори его'),
@@ -5653,7 +5695,8 @@ const road70=['flash','shoal','vault','ferry','inlay',...originalRoad.slice(5)];
 const count70=k=>[5,4,6,4,7][k]??5;
 // Each row teaches four games. Its fifth game joins the other four at the checkpoint.
 // Columns in a row always cover five different areas, in the intended order of play.
-const courses=[
+// courses087 is the layout up to 0.8.7: packs saved with it stay valid.
+const courses087=[
   ['flash','shoal','vault','ferry','inlay'],
   ['seats','path','arith','shade','sequence'],
   ['match','balance','order','mirror','compare'],
@@ -5679,6 +5722,11 @@ const courses=[
   ['mirror','vault','switch','compare','stroop'],
   ['missing','blocks','queue','cargo','match']
 ];
+// 0.8.8 · The three new games take six lessons from chapters 3–5, each from a game
+// of the same area that had four lessons. Only taught columns change, never a checkpoint's own.
+const ROAD_088=[[10,2,'parts'],[18,0,'parts'],[12,0,'hops'],[19,0,'hops'],[13,0,'lone'],[14,3,'lone']];
+const courses=courses087.map(row=>row.slice());
+for(const [row,col,id] of ROAD_088)courses[row][col]=id;
 const roadGames=courses.flat();
 const isCheck=k=>k>=0&&k<100&&k%5===4;
 const lessonLengths=[[5,4,6,4],[4,6,5,7],[6,5,4,6],[5,7,6,4],[7,4,5,6]];
@@ -5689,16 +5737,16 @@ function pathGoal(n){
   const misses=n-clearGoal(n);
   return LANG==='en'?'You can miss '+misses:'Можно ошибиться '+misses+' '+plural(misses,'раз','раза','раз');
 }
-function courseGames(k){
-  if(!isCheck(k))return Array(stageCount(k)).fill(roadGames[k]);
-  const row=courses[Math.floor(k/5)];
+function courseGames(k,rows=courses){
+  if(!isCheck(k))return Array(stageCount(k)).fill(rows[Math.floor(k/5)][k%5]);
+  const row=rows[Math.floor(k/5)];
   return [1,3,0,2,4].map(i=>row[i]);
 }
 function roadPack(raw,k){
   if(!raw||!Array.isArray(raw.seeds)||!raw.seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff))return null;
   const seeds=raw.seeds.slice();
   if(raw.v===71){
-    const ids=courseGames(k);
+    const now=courseGames(k),ids=Array.isArray(raw.ids)&&now.some((id,i)=>id!==raw.ids[i])?courseGames(k,courses087):now;
     if(seeds.length!==ids.length||!Array.isArray(raw.ids)||raw.ids.length!==ids.length||
       !ids.every((id,i)=>id===raw.ids[i])||!Array.isArray(raw.levels)||raw.levels.length!==ids.length||
       !raw.levels.every(n=>Number.isInteger(n)&&n>=0&&n<=MAX_LEVEL))return null;
@@ -7747,7 +7795,8 @@ function resultTip(r){
       typo:T('Я сравниваю знаки сверху вниз, по одному столбцу.'),
       blocks:T('Считай по столбикам, вместе со скрытыми кубиками.'),
       parts:T('Я ставлю большую часть в угол фигуры и смотрю, что осталось.'),
-      hops:T('Я проговариваю путь шёпотом: вверх, вправо, вниз.')
+      hops:T('Я проговариваю путь шёпотом: вверх, вправо, вниз.'),
+      lone:T('Я вычёркиваю в уме пары, начиная с верхнего ряда.')
     };
     return hints[r.id]||T('Давай ещё раз посмотрим на сложные задачи.');
   }
@@ -7926,7 +7975,7 @@ const coachTips={
   typo:T('Сравни две строки.'),beads:T('Найди пропавшую бусину.'),cargo:T('Уравновесь лодку.'),helm:T('Поверни штурвал.'),
   seats:T('Запомни соседей по ряду.'),shoal:T('Сосчитай рыбок в стайке.'),vault:T('Подбери код по подсказкам.'),
   ferry:T('Узнай, сколько длился рейс.'),inlay:T('Закрой дырки в узоре.'),
-  parts:T('Сложи фигуру из двух частей.'),hops:T('Повтори прыжки Чипа.')
+  parts:T('Сложи фигуру из двух частей.'),hops:T('Повтори прыжки Чипа.'),lone:T('Найди знак без пары.')
 };
 function renderCoach(){
   const day=dateKey(new Date()),ids=dailyCandidates(day),p=state.plan;
@@ -8019,7 +8068,7 @@ const boardSeconds=Object.freeze({
   shade:1.55,match:2,flock:2,typo:2.5,stroop:1.35,shoal:2.5,
   sequence:3,rule:3,beads:3,balance:3,queue:3,vault:5,
   pair:2.5,arith:2,compare:1.5,change:3,cargo:3,ferry:3.5,
-  path:4,fold:3,helm:3,blocks:3,mirror:2.5,inlay:3,parts:4,hops:5
+  path:4,fold:3,helm:3,blocks:3,mirror:2.5,inlay:3,parts:4,hops:3,lone:2.5
 });
 function roundPoints(work,correct,wrong){
   if(!correct)return 0;

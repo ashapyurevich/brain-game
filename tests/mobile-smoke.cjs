@@ -962,10 +962,10 @@ for(const lang of ['ru','en']){
       const q=t.q
       if(t.id==='missing')q.hidden=true
       if(t.id==='switch')q.phase='find'
-      if(['seats','code'].includes(t.id))q.show=false
+      if(['seats','code','hops'].includes(t.id))q.show=false
       t.paint()
       check('task '+k+' '+t.id)
-      const taps=t.id==='flash'?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]
+      const taps=['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]
       for(const a of taps)tripPick(String(a))
       if(!q.done?.ok)throw Error('wrong '+t.id)
       check('answer '+k+' '+t.id)
