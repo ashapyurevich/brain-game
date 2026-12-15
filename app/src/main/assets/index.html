@@ -8992,7 +8992,7 @@ function renderGames() {
     ${gameFilter==='new'?freshGames(games):AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${games.filter(g=>g.area===area).map(g=>{
         const best=recordOf('single',g.id,state.diff)?.best;
-        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.6.2'&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3><small class="${best?'best':'muted'}">${best?(T('Рекорд')+" ")+fmt(best):state.plays[g.id]?T('Без рекорда'):T('Ещё не играл')}</small></button>`;
+        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.6.2'&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3>${best?`<small class="best">${T('Рекорд')} ${fmt(best)}</small>`:''}</button>`;
       }).join('')}</div>`).join('')}
   </section>`;
 }
