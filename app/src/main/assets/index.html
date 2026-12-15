@@ -1849,6 +1849,8 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .quick-links button{padding:8px 4px;font-size:clamp(.74rem,3.5vw,1rem);min-width:0}
 .quick-links button span{max-width:100%;overflow-wrap:anywhere}
 .jump-trigger{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.related-actions .btn-primary{flex:2.2}
+.related-actions .btn-quiet{flex:1}
 .road>.between h1{min-width:0;text-align:center;font-size:clamp(1.3rem,6.4vw,1.85rem)}
 </style>
 </head>
@@ -9532,7 +9534,7 @@ function renderPractice() {
   const q=p.q=makeBoard(game,item.stage,item.seed);
   main.innerHTML=`<section class="screen run area-${game.area}">
     ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    <b>${p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')+(p.items.length>1?' · '+(p.index+1)+' '+T('из')+' '+p.items.length:'')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
     ${p.placement?`<progress class="probe-bar" max="10" value="${p.index}" aria-label="${LANG==='en'?'Warm-up':'Разминка'}"></progress>`:''}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
@@ -9577,7 +9579,9 @@ function practicePick(a) {
   }
   const note=$('#practice-note');
   note.dataset.tone=ok?'good':'bad';
-  const why=ok?lesson(game.id,q):explainPick(game.id,q);
+  const raw=ok?lesson(game.id,q):explainPick(game.id,q);
+  // Same rule as in a lesson: do not read back a line the board already shows.
+  const why=raw&&freshHint(raw,$('#practice-board'))!==raw?(ok?T('Верно'):T('Верный ответ отмечен на поле')):raw;
   note.textContent=(why || (ok?T('Верно.'):T('Ответ выделен зелёным.'))).replace(/\.$/,'');
   if(p.placement||p.trial){
     if(p.placement){
@@ -9608,7 +9612,7 @@ function practicePick(a) {
   const mainAction=!ok?`<button class="btn btn-primary" data-action="practice-again">${T('Попробовать ещё')}</button>`:
     p.sibling?`<button class="btn btn-primary" data-action="related">${T('Похожая задача')}</button>`:'';
   $('#practice-actions').innerHTML=`<div class="related-actions">${mainAction}
-    <button class="btn ${mainAction?'btn-quiet':'btn-primary'}" data-action="practice-next">${more?T('Следующая задача'):back}</button></div>`;
+    <button class="btn ${mainAction?'btn-quiet':'btn-primary'}" data-action="practice-next">${more?(mainAction?T('Дальше'):T('Следующая задача')):back}</button></div>`;
   $('#practice-actions').scrollIntoView?.({block:'nearest'});
 }
 
