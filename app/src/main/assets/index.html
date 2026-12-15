@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#fff7e9">
-<title>Brain Game · v0.8.3</title>
+<title>Brain Game · v0.8.4</title>
 <style>
 :root{
   color-scheme:light;
@@ -1513,7 +1513,7 @@ body:has(dialog.panel[open]){overflow:hidden}
 #run-clock svg{flex:none}
 #run-clock.watching{background:#eee7fa;color:#64459b;box-shadow:0 3px #dfd1f4}
 #run-clock.low{background:#ffe5d9;color:#aa351b;box-shadow:0 3px #f4cbb6}
-#run-clock.watching .running-icon,#run-clock:not(.watching) .held-icon{display:none}
+#run-clock.watching svg{opacity:.4}
 #tbar{height:13px;border-radius:12px;background:#e8e0cd}
 #tb{position:relative;box-shadow:inset 0 -3px #00000012;transition:width .1s linear}
 #tb:after{content:'';position:absolute;inset:2px 6px auto;height:3px;border-radius:3px;background:#ffffff45}
@@ -1739,7 +1739,7 @@ body:has(dialog.panel[open]){overflow:hidden}
 .map-chest{position:absolute;left:50%;transform:translate(-50%,-50%);width:64px;height:58px;border:0;padding:0;background:none;z-index:2}
 .map-chest .chest-art{width:100%;height:100%}
 .map-chest.closed{filter:saturate(.35) brightness(1.05)}
-.map-chest:disabled{opacity:1}.map-chest.closed:disabled{opacity:.85}
+.map-chest:disabled{opacity:1}.map-chest.closed:disabled{opacity:1}
 @media(prefers-reduced-motion:no-preference){.map-chest.ready{animation:chest-wiggle 2.4s ease-in-out infinite}}
 @keyframes chest-wiggle{0%,80%,100%{rotate:0deg}85%{rotate:-6deg}90%{rotate:6deg}95%{rotate:-3deg}}
 .module-sign{position:absolute;left:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:16px;background:#fffdf6;box-shadow:0 3px #00000014;font-weight:850;font-size:.88rem;white-space:nowrap;z-index:2;color:#3a463d}
@@ -1753,10 +1753,84 @@ body:has(dialog.panel[open]){overflow:hidden}
 .surprise-badge{position:absolute;right:0;bottom:4px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fffdf6;box-shadow:0 2px #00000022;z-index:3}
 .lesson-dot.surprise{outline:3px solid #ffbf3e;outline-offset:3px;box-shadow:0 3px #d8a43a,0 0 14px #ffd76a}
 .surprise-note{display:flex;align-items:center;justify-content:center;gap:6px;margin:0;font-weight:850;color:#9a5a1c}
+.level-node.surprise::before{inset:-9px;background:#fff7d6;border:4px solid #ffcf4d;box-shadow:0 0 0 4px #fff7d6}
+.level-node.gold::after{inset:-3px;background:radial-gradient(circle,#fff3b066 0 60%,transparent 72%)}
+.surprise-badge{right:-4px;bottom:-2px;width:28px;height:28px}
+.road-scene .level-route{margin-top:30px;height:clamp(480px,72dvh,600px)}
+.map-gate{height:clamp(52px,8dvh,72px)}
+.level-chip{right:calc(100% + 12px)}.level-chip.west{left:calc(100% + 12px)}
+.map-links button{flex-direction:column;gap:3px;text-align:center;min-height:62px;padding:7px 8px}
+.seg button{align-content:center}
+main:has(>.check-in){display:flex;flex-direction:column}
+.check-in{flex:1;align-content:center;padding-bottom:4dvh}
+.grade-info summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto;width:max-content;max-width:100%;padding:10px 16px;border-radius:16px;background:var(--chip)}
+.grade-info summary::-webkit-details-marker{display:none}
+.grade-info summary::after{content:'';width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.grade-info[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.source summary,.coach-help summary,.grade-info summary,.xp-log summary,.personal-bests summary,#score-samples summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:6px;margin:0 auto;width:max-content;max-width:100%;min-height:44px;line-height:1.2;padding:9px 16px;border-radius:16px;background:var(--chip);color:var(--muted);font-weight:800}
+.source summary::-webkit-details-marker,.coach-help summary::-webkit-details-marker,.grade-info summary::-webkit-details-marker,.xp-log summary::-webkit-details-marker,.personal-bests summary::-webkit-details-marker,#score-samples summary::-webkit-details-marker{display:none}
+.source summary::after,.coach-help summary::after,.xp-log summary::after,.personal-bests summary::after,#score-samples summary::after{content:'';width:8px;height:8px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+.source[open] summary::after,.coach-help[open] summary::after,.xp-log[open] summary::after,.personal-bests[open] summary::after,#score-samples[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+nav::after{inset:calc(100% + 5px) 0 -12px}
+h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none}
+/* 0.8.4 · One circle per lesson, a sticky plate per level */
+.road-scene{overflow:clip}
+.level-band{position:relative}
+.level-plate{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 10px 0;padding:9px 10px 9px 16px;border-radius:18px;background:var(--plate);color:#fff;box-shadow:0 4px #0000002a}
+.level-plate b{display:block;font-size:1.06rem;line-height:1.15}
+.road-scene .level-plate small{display:block;font-size:.8rem;font-weight:760;color:inherit;opacity:.9}
+.level-plate span{display:grid;place-items:center;min-width:44px;height:40px;padding:0 6px;border-radius:14px;background:#ffffff38;font-weight:900;font-size:.95rem}
+.level-plate span svg{width:26px;height:26px}
+.level-plate.gold{background:#f2a81d;color:#4a2d00}
+.level-plate.locked{background:#e2dccd;color:#6f6858;box-shadow:0 4px #cdc4b0}
+.level-plate.locked span{background:#00000010;color:#9b937f}
+.level-trail{position:relative}
+.lesson-node{position:absolute;transform:translate(-50%,-50%);width:74px;height:70px;border:0;padding:0;background:none;display:grid;place-items:center;z-index:2;color:#fff}
+.lesson-node b{display:grid;place-items:center;width:64px;height:58px;border-radius:50%;background:#58b46d;box-shadow:0 6px #3a8a50;transition:transform .12s}
+.lesson-node.passed b{background:#7cc58a;box-shadow:0 6px #4f9a60}
+.lesson-node.perfect b{background:#ffbf3e;box-shadow:0 6px #d8901d}
+.lesson-node.locked b{background:#e7e1d3;color:#a49c8b;box-shadow:0 6px #cdc4b0}
+.lesson-node.check b{width:74px;height:66px}
+.lesson-node.here b{box-shadow:0 6px #3a8a50,0 0 0 6px #ffffffa0}
+.lesson-node .level-ring{position:absolute;left:50%;top:50%;width:92px;height:92px;transform:translate(-50%,-50%)}
+.lesson-node:active:not(:disabled) b{transform:translateY(4px);box-shadow:0 2px #3a8a50}
+.lesson-node:disabled{opacity:1}
+.lesson-node.surprise::before{content:'';position:absolute;inset:-10px;border-radius:50%;background:#fff7d6;border:4px solid #ffcf4d;z-index:-1}
+@media(prefers-reduced-motion:no-preference){.lesson-node.here b{animation:level-bob 2.6s ease-in-out infinite}.lesson-node.surprise::before{animation:surprise-glow 2.2s ease-in-out infinite}}
+.lesson-card b{font-size:1.15rem}
+.level-trail .map-tree{width:clamp(64px,22%,104px)}
+/* 0.8.4 · Android asks for touch targets of 48 dp. */
+.close,.icon-btn,.star-game{min-width:48px;min-height:48px;width:48px;height:48px}
+.btn,summary,select,input[type=text],input:not([type]),.mission-text,.open-map,.purse,.room-links button,.seg button,[class*="area-"]:is(button),main button:not(.grid button){min-height:48px!important}
+.switch-row{min-height:48px}
+.upd-errors{white-space:pre-wrap;font-size:.78rem;margin:8px 0 0;max-height:160px;overflow:auto}
 .dock .surprise-note{padding:8px 14px;border-radius:18px;background:#fff3c9;box-shadow:0 3px #f0d48a;animation:pop .3s var(--spring)}
 .mend-stone{position:absolute;transform:translate(-50%,-50%);width:46px;height:38px;border:0;padding:0;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;display:grid;place-items:center;background:#8eb4cc;color:#fff;box-shadow:0 4px #5f8aa6,0 0 0 4px #ffffffb0;z-index:3}
 .mend-stone:active{transform:translate(-50%,-50%) translateY(3px);box-shadow:0 1px #5f8aa6}
 @media(prefers-reduced-motion:no-preference){.mend-stone{animation:level-bob 2.8s ease-in-out infinite}}
+.jump-trigger{min-height:48px;display:inline-flex;align-items:center;gap:6px;color:inherit;background:transparent;font:inherit;border:0}
+.panel.jump{overflow-y:auto;max-height:85dvh;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.jump section{margin-top:16px}
+.jump .btn{width:100%;margin-top:10px;min-height:48px;height:auto;white-space:normal}
+.jump h3,.jump p{text-align:center;margin:10px 0}
+.jump-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.jump-row button{display:grid;place-items:center;gap:5px;border:0;background:#f2ecdc;color:#453826;border-radius:16px;font:inherit;font-weight:900;padding:8px 0;min-height:54px}
+.jump-row [aria-pressed=true]{background:#246845;color:white}
+.jump-row progress,.level-plate progress,.probe-bar{appearance:none;border:0;border-radius:12px;width:62%;height:6px;overflow:hidden}
+.level-plate progress{width:48px}
+.jump-row progress::-webkit-progress-bar,.probe-bar::-webkit-progress-bar{background:#d9d4bf}
+.level-plate progress::-webkit-progress-bar{background:#0002}
+.jump-row progress::-webkit-progress-value,.probe-bar::-webkit-progress-value{background:#389356}
+.level-plate progress::-webkit-progress-value,.jump-row [aria-pressed=true] progress::-webkit-progress-value{background:#fff}
+.probe-bar{width:100%;height:9px;flex-shrink:0}
+.mend-stone{min-width:48px;min-height:48px}
+.level-pop{scroll-margin:82px 0 16px}
+.fresh-list{display:grid;gap:10px}
+.fresh-list .gcard{min-height:72px;grid-template-columns:48px 1fr auto;align-items:center;padding:10px 14px;gap:12px}
+.fresh-list .gcard small{color:#5d645e}
+.fresh-list .gcard>svg{color:var(--ai)}
+#path-progress strong{position:relative}
+@media(max-height:700px){.welcome:has([data-action=welcome-probe]) .grid{width:min(78vw,30dvh)}.welcome-foot:has([data-action=welcome-probe]){gap:2px}}
 </style>
 </head>
 <body>
@@ -1841,6 +1915,10 @@ body:has(dialog.panel[open]){overflow:hidden}
             <button class="btn btn-secondary" id="upd-save" type="button">Сохранить</button>
           </div>
           <p class="err" id="upd-repo-err" hidden>Укажи репозиторий в формате owner/repo</p>
+        </details>
+        <details class="source" id="upd-errors" hidden>
+          <summary>Сбои</summary>
+          <pre class="upd-errors" id="upd-errors-list"></pre>
         </details>
       </section>
 
@@ -2249,6 +2327,20 @@ UklGRr6MAQBXQVZFZm10IBAAAAABAAEAwF0AAIC7AAACABAAZGF0YZqMAQAAADIAygDiAQUCEgCg/M33
 <script>
 'use strict';
 
+// 0.8.4 · A script error must not pass silently: keep the last five for the settings sheet.
+const ERROR_KEY='brain-game-errors';
+function noteError(text){
+  try{
+    let raw;
+    try{raw=JSON.parse(localStorage.getItem(ERROR_KEY))}catch{}
+    const list=(Array.isArray(raw)?raw:[]).filter(e=>typeof e==='string').slice(-4);
+    list.push(new Date().toISOString().slice(0,16).replace('T',' ')+' · '+String(text).slice(0,300));
+    localStorage.setItem(ERROR_KEY,JSON.stringify(list));
+  }catch{}
+}
+addEventListener('error',e=>noteError((e.message||'error')+(e.filename?' @'+e.lineno+':'+e.colno:'')));
+addEventListener('unhandledrejection',e=>noteError('promise: '+(e.reason?.message||e.reason)));
+
 // Language. Russian is the source text; T() looks up English in EN.
 const LANG_KEY = 'brain-game-lang';
 const LANG = (() => {
@@ -2325,7 +2417,9 @@ const EN = {
 "Продолжим с игры":"Let’s pick up with",
 "Два круга по пять задач. До понедельника набор один и тот же":"Two laps of five. The puzzles change on Monday",
 "По одной задаче на каждый навык. Начнём с игры":"One puzzle per skill. First up is",
-"Пройди два разных этапа или тренировку дня":"Clear two different stages or finish today's workout",
+"Пройди два разных занятия или тренировку дня":"Finish two different lessons or today's workout",
+"Занятие пройдено":"Lesson complete",
+"К текущему уровню":"Find my level",
 "Нажми на огонёк. Остальные спрячутся, а этот останется на месте":"Tap a light. The others will hide, but your pick stays lit",
 "Уведомления отключены в настройках Android.": "Notifications are turned off in Android settings.",
 "Напомним, если тренировка ещё не пройдена.": "We'll remind you if today's training isn't done yet.",
@@ -2347,6 +2441,7 @@ const EN = {
 "Версия": "Version",
 "Источник:": "Source:",
 "Источник обновлений": "Update source",
+"Сбои": "Errors",
 "Скачиваю…": "Downloading…",
 "Установить": "Install",
 "Проверяю…": "Checking…",
@@ -3265,7 +3360,7 @@ const EN = {
 "Новое звание": "New rank",
 "Модуль": "Module",
 "Золотой уровень": "Golden level",
-"Пройди без ошибок — будет золото": "No mistakes and it turns gold",
+"Пройди без ошибок, и уровень станет золотым": "No mistakes and it turns gold",
 "Сундук модуля": "Module chest",
 "Пройди модуль, чтобы открыть": "Finish the module to open it",
 "Уровень пройден": "Level complete",
@@ -3299,6 +3394,7 @@ const EN = {
 "Начать сразу": "Start now",
 "К выбору режима": "To mode choice",
 "Ст.": "Step",
+"Украсить берег": "Decorate the shore",
 "Сюрприз дня": "Surprise of the day",
 "Ступень": "Step",
 "· лучшая": "· best",
@@ -3767,6 +3863,11 @@ $('#learn-again').addEventListener('click',()=>{
   closeSheet();unlockSound();beginWelcome(back);
 });
 function openSheet() {
+  try{
+    const list=JSON.parse(localStorage.getItem(ERROR_KEY)||'[]');
+    $('#upd-errors').hidden=!list.length;
+    $('#upd-errors-list').textContent=list.slice().reverse().join('\n');
+  }catch{}
   if(app.debug)renderSamples();
   $('#learn-again').hidden=nav.hidden;
   if (view === 'run' && run && (run.phase === 'play' || run.phase === 'count')) pauseRun();
@@ -3813,7 +3914,7 @@ window.handleBack = () => {
   if(view==='welcome'){leaveWelcome();return true;}
   if(view==='room'){exitRoom();return true;}
   if(view==='studio'){show('road');return true;}
-  if(view==='road'){show('today');return true;}
+  if(view==='road'){if(mapOpen!==null){mapOpen=null;renderRoad()}else show('today');return true;}
   if(view==='garden'){leaveGarden();return true;}
   if (view==='cup'){cupBack();return true;}
   if (view==='friends'){friendsBack();return true;}
@@ -4094,11 +4195,11 @@ function postalGames(){
 
 // These games use the shared seeded RNG so a replay restores the entire board.
 const newPaths={
-  seats:'M3 5h5v5H3zM16 5h5v5h-5zM9 15h6v6H9zM8 7h8M12 7v8',
-  shoal:'M7 12Q14 2 22 12Q14 22 7 12L2 17V7ZM17 11h.2M12 8v8',
-  vault:'M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3',
-  ferry:'M12 3a9 9 0 1 0 .1 0M12 7v5l4 2',
-  inlay:'M3 3h7v7H3zM3 14h7v7H3zM14 14h7v7h-7zM14 6h7M17.5 2.5v7'
+  seats:'M3 11V7a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v4m2 0V7a3 3 0 0 1 3-3h2a3 3 0 0 1 3 3v4M2 14a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v3H2zM5 17v3m14-3v3',
+  shoal:'M7 8Q14 1 21 8Q14 15 7 8L3 11V5ZM16 8h.1M9 17q4-5 10 0-6 5-10 0l-3 2v-4z',
+  vault:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM12 12l2-2M3 8h1m-1 8h1',
+  ferry:'M6 11V6h12v5M10 6V3h4v3M5 17l-3-5 10-3 10 3-3 5M12 10v6M2 20q2.5 2 5 0t5 0 5 0 5 0',
+  inlay:'M3 4h6v3a3 3 0 0 0 6 0V4h6v16H3ZM9 20v-3a3 3 0 0 1 6 0v3'
 };
 const seatNames=[T('круг'),T('треугольник'),T('квадрат'),T('ромб'),T('крест'),T('звезда'),T('сердце')];
 function seatShape(i){
@@ -5020,13 +5121,13 @@ const cabin=[
   [T('Картина'),279,74,98,[[T('Остров'),0],[T('Маяк'),12],[T('Над облаками'),80]]],
   [T('Свет'),197,40,78,[[T('Колокол'),0],[T('Фонарик'),16],[T('Полярная звезда'),100]]]
 ];
-function cabinAllowed(i,j,count=state.road.best.length){
+function cabinAllowed(i,j,count=wonCount(state.road)){
   return Number.isInteger(i)&&Number.isInteger(j)&&!!cabin[i]?.[4][j]&&cabin[i][4][j][1]<=count;
 }
 function readCabin(raw,count){
   return cabin.map((_,i)=>Array.isArray(raw)&&cabinAllowed(i,raw[i],count)?raw[i]:0);
 }
-function cabinPrizes(count=state.road.best.length){
+function cabinPrizes(count=wonCount(state.road)){
   return cabin.flatMap((row,i)=>row[4].map(([name,at],j)=>({name,at,i,j}))).filter(p=>p.at>0&&p.at<=count).sort((a,b)=>a.at-b.at);
 }
 function cabinIcon(i,j){
@@ -5100,7 +5201,7 @@ function cabinArt(items,hour=new Date().getHours()){
 const cabinThumb=(i,j)=>`<svg viewBox="${i===2?'-10 14 120 72':'-5 -2 110 107'}" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">${cabinIcon(i,j)}</svg>`;
 let room=null;
 function nextGift(){
-  return cabinPrizes(100).find(p=>p.at>state.road.best.length);
+  return cabinPrizes(100).find(p=>p.at>wonCount(state.road));
 }
 function roomDoor(){
   const n=cabinPrizes().length+5;
@@ -5110,7 +5211,7 @@ function roomDoor(){
 }
 function roomReward(t){
   if(!t.advanced)return '';
-  const p=cabinPrizes().find(p=>p.at===t.k+1);
+  const p=cabinPrizes().find(p=>p.at===wonCount(state.road));
   if(!p)return '';
   return `<button class="room-prize" data-prize="${p.at}">${cabinThumb(p.i,p.j)}<span><small>${T('Для домика')}</small><b>${p.name}</b></span><i>›</i></button>`;
 }
@@ -5321,7 +5422,10 @@ const lessonLengths=[[5,4,6,4],[4,6,5,7],[6,5,4,6],[5,7,6,4],[7,4,5,6]];
 function stageCount(k){return isCheck(k)?5:lessonLengths[Math.floor(k/5)%5][k%5]}
 function taskCount(t){return t?.road&&t.pack?t.pack.seeds.length:5}
 function clearGoal(n){return Math.ceil(n*.6)}
-function pathGoal(n){return (LANG==='en'?'Get ':'Нужно ')+clearGoal(n)+' '+T('из')+' '+n}
+function pathGoal(n){
+  const misses=n-clearGoal(n);
+  return LANG==='en'?'You can miss '+misses:'Можно ошибиться '+misses+' '+plural(misses,'раз','раза','раз');
+}
 function courseGames(k){
   if(!isCheck(k))return Array(stageCount(k)).fill(roadGames[k]);
   const row=courses[Math.floor(k/5)];
@@ -5364,11 +5468,18 @@ function pathLevel(t){
 function openingLevel(id,k){
   // Only previously passed stops count. Revisiting an early lesson never makes it harder.
   let seen=0;
-  for(let i=0;i<Math.min(k,state.road.best.length);i++){
+  for(let i=0;i<k;i++){
+    if(!markAt(state.road,i))continue;
     const prev=state.road.packs[i];
     if((prev?.ids||[prev?.id??roadGames[i]]).includes(id))seen++;
   }
-  if(!seen)return 0;
+  if(!seen){
+    if(!state.road.start||k<5)return 0;
+    const i=probeIds.findIndex(x=>GAME[x].area===GAME[id].area);
+    const a=state.road.probe?.answers;
+    const cap=Math.min(8,Math.floor(k/5)+1);
+    return a?.length===10&&i>=0?Math.min(cap,a[i]&&a[i+5]?4:a[i]||a[i+5]?1:0):cap;
+  }
   const chapter=Math.floor(k/20);
   const ceiling=Math.min(16,chapter*3+Math.min(4,seen-1));
   const personal=trainedLevel(id);
@@ -5466,24 +5577,75 @@ function creditPath(t,n){
     row.stops=[...new Set([...(row.stops||[]),t.k])].slice(0,2);
   }
 }
+function markAt(r,k){return r.best[k]||r.extra?.[k]||0}
+function wonCount(r){return r.best.length+Object.keys(r.extra||{}).length}
+function marks(r,start,n){return Array.from({length:n},(_,i)=>markAt(r,start+i)).filter(Boolean)}
+function accessible(r,k){
+  return Number.isInteger(k)&&k>=0&&k<100&&
+    (k<=r.best.length||!!markAt(r,k)||!!markAt(r,k-1)||k===r.cursor||!!r.parked?.[k]);
+}
+function nextStop(r,k){
+  for(let i=k+1;i<100;i++)if(!markAt(r,i))return i;
+  return Math.min(99,r.best.length);
+}
+function recordStop(r,k,rating){
+  if(k<=r.best.length)r.best[k]=Math.max(rating,markAt(r,k));
+  else r.extra[k]=Math.max(rating,markAt(r,k));
+  while(r.extra[r.best.length]){
+    const i=r.best.length;
+    r.best.push(r.extra[i]);delete r.extra[i];
+  }
+}
+function selectStop(r,k){
+  if(!Number.isInteger(k)||k<0||k>=100)return;
+  if(r.draft)r.parked[r.draft.k]=r.draft;
+  r.cursor=k;r.draft=r.parked[k]||null;delete r.parked[k];
+}
+function readStartPace(p){
+  if(!Array.isArray(p)||p.length>3||!p.every(x=>[0,1,2].includes(x)))return null;
+  return p.slice();
+}
+function notePace(r,k,passed,perfect){
+  if(!r.pace||r.pace.length>=3||markAt(r,k))return null;
+  r.pace.push(perfect?2:passed?1:0);
+  if(r.pace.length!==3)return null;
+  const level=Math.floor(k/5);
+  if(level>0&&r.pace.filter(n=>!n).length>=2)return (level-1)*5;
+  if(level<19&&r.pace.every(n=>n===2))return (level+1)*5;
+  return null;
+}
 function readRoad(raw){
   const best=[];
   if(Array.isArray(raw?.best))for(const v of raw.best.slice(0,100)){
     if(!Number.isInteger(v)||v<3||v>5)break;
     best.push(v);
   }
-  const packs={};
-  for(let k=0;k<=Math.min(99,best.length);k++){
+  const saved=raw?.schema===2?raw:null;
+  const cursor=Number.isInteger(saved?.cursor)&&saved.cursor>=0&&saved.cursor<100?saved.cursor:null;
+  const extra={},packs={},parked={};
+  const r={best,extra,cursor,parked};
+  for(let k=best.length+1;k<100;k++){
+    const v=saved?.extra?.[k];
+    if(Number.isInteger(v)&&v>=3&&v<=5)extra[k]=v;
+  }
+  function restore(d,k){
+    if(d?.k!==k||!Array.isArray(d.answers)||(!d.answers.length&&!packs[k])||
+       d.answers.length>=(packs[k]?.seeds.length??5)||!d.answers.every(v=>typeof v==='boolean'))return null;
+    return {k,answers:d.answers.slice()};
+  }
+  for(let k=0;k<100;k++){
     const p=roadPack(raw?.packs?.[k],k);
-    if(p)packs[k]=p;
+    if(p&&(accessible(r,k)||saved?.parked?.[k]))packs[k]=p;
+    const paused=restore(saved?.parked?.[k],k);
+    if(paused)parked[k]=paused;
+    else if(!accessible(r,k))delete packs[k];
   }
   const d=raw?.draft;
-  const draft=Number.isInteger(d?.k)&&d.k>=0&&d.k<100&&d.k<=best.length&&
-    Array.isArray(d.answers)&&(d.answers.length>0||packs[d.k])&&d.answers.length<(packs[d.k]?.seeds.length??5)&&d.answers.every(v=>typeof v==='boolean')
-    ?{k:d.k,answers:d.answers.slice()}:null;
-  return {best,draft,packs,finals:readFinals(best.length===100?raw?.finals:null),theme:[1,2].includes(raw?.theme)?raw.theme:0,
+  const draft=accessible(r,d?.k)?restore(d,d.k):null;
+  if(draft)delete parked[draft.k];
+  return {schema:2,...r,draft,packs,pace:readStartPace(saved?.pace),probe:readProbe(saved?.probe),start:saved?.start===true,finals:readFinals(best.length===100?raw?.finals:null),theme:[1,2].includes(raw?.theme)?raw.theme:0,
     likes:[1,2].filter(i=>Array.isArray(raw?.likes)&&raw.likes.includes(i)),
-    chests:Array.isArray(raw?.chests)?[...new Set(raw.chests.filter(m=>Number.isInteger(m)&&m>=0&&m<10&&best.length>=m*10+10))].sort((a,b)=>a-b):[],
+    chests:Array.isArray(raw?.chests)?[...new Set(raw.chests.filter(m=>Number.isInteger(m)&&m>=0&&m<10&&marks(r,m*10,10).length===10))].sort((a,b)=>a-b):[],
     surprise:readSurprise(raw?.surprise,best.length),skills:readSkills(raw?.skills),mended:validDay(raw?.mended)?raw.mended:null};
 }
 // 0.8.3 · Surprise of the day: one open lesson glows on the map and pays double shells once.
@@ -5533,14 +5695,14 @@ function weakSkill(day=dateKey(new Date())){
   return stale[0]??null;
 }
 function mendGames(area){
-  const met=[...new Set(roadGames.slice(0,Math.min(100,state.road.best.length+1)).reverse())].filter(id=>GAME[id].area===area);
+  const met=[...new Set(roadGames.filter((_,k)=>accessible(state.road,k)).reverse())].filter(id=>GAME[id].area===area);
   return met.length?met.slice(0,3):[roadGames.find(id=>GAME[id].area===area)];
 }
 function mendBoards(area,day=dateKey(new Date())){
   const ids=mendGames(area);
   return [0,1,2].map(i=>{
     const id=ids[i%ids.length],trained=trainedLevel(id,day);
-    return {id,stage:Math.max(0,(trained??Math.floor(Math.min(99,state.road.best.length)/20)*3)-1),seed:dayHash('mend-83/'+day+'/'+area+'/'+i)};
+    return {id,stage:Math.max(0,(trained??Math.floor(roadCurrent()/20)*3)-1),seed:dayHash('mend-83/'+day+'/'+area+'/'+i)};
   });
 }
 function startMend(){
@@ -5566,16 +5728,21 @@ function roadSave(t,last){
   const n=t.answers.filter(Boolean).length,count=taskCount(t),passed=n>=clearGoal(count);
   const rating=n===count?5:n===count-1?4:3;
   r.draft=null;
-  t.advanced=passed&&t.k===r.best.length;
+  t.advanced=passed&&!markAt(r,t.k);
+  t.suggest=notePace(r,t.k,passed,n===count);
+  delete r.parked[t.k];
   // Read the surprise before the new best changes how many lessons are open.
   const day=dateKey(new Date()),gift=daySurprise(day);
-  if(passed)r.best[t.k]=Math.max(rating,r.best[t.k]||0);
+  if(passed){
+    recordStop(r,t.k,rating);
+    if(r.cursor!==null&&(t.advanced||t.k===r.cursor))r.cursor=nextStop(r,t.k);
+  }
   if(passed&&gift.k===t.k&&!gift.paid){gift.paid=true;state.week.shells+=SURPRISE_SHELLS;t.surprise=SURPRISE_SHELLS;}
   noteSkills(t,day);
   creditPath(t,n);
 }
 let fitting=0;
-function roadCurrent(){return state.road.draft?.k??Math.min(99,state.road.best.length);}
+function roadCurrent(){return state.road.draft?.k??state.road.cursor??Math.min(99,state.road.best.length);}
 function roadArt(c){
   const motifs=[
     '<path d="M3 47h56L48 60H14Z" fill="#ad5940"/><path d="M31 3v40H4Z" fill="#fffdf2"/><path d="M35 17v26h20Z" fill="#ff8458"/>',
@@ -5626,7 +5793,7 @@ function levelText(k){return T('Уровень')+' '+(Math.floor(k/5)+1)+' · '+
 function levelRing(done,size=74,color='#ffbf3e'){
   const r=31,c=2*Math.PI*r;
   return `<svg class="level-ring" viewBox="0 0 74 74" width="${size}" height="${size}" aria-hidden="true"><circle cx="37" cy="37" r="${r}" fill="none" stroke="#00000014" stroke-width="7"/>
-    <circle cx="37" cy="37" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*done/5} ${c}" transform="rotate(-90 37 37)"/></svg>`;
+    ${done>0?`<circle cx="37" cy="37" r="${r}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*done/5} ${c}" transform="rotate(-90 37 37)"/>`:''}</svg>`;
 }
 function levelGlyph(state){
   if(state==='done')return '<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path d="M8 16.5l5.5 5.5L24.5 10" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -5639,76 +5806,105 @@ function moduleName(m){return (LANG==='en'?['Pier','Lighthouse','Trail','Koi Pon
   ['Пристань','Маяк','Тропинка','Пруд с карпами','Поляна','Старый пень','Перевал','Вершина','Фонари','Крыши'])[m]}
 function moduleReward(m){return m%2?15:12}
 function moduleChest(m){
-  const r=state.road,done=r.best.length>=m*10+10,open=r.chests.includes(m);
+  const r=state.road,done=marks(r,m*10,10).length===10,open=r.chests.includes(m);
   return open?'open':done?'ready':'closed';
 }
 function levelStatus(L){
-  const r=state.road,first=L*5,got=r.best.slice(first,first+5);
+  const r=state.road,first=L*5,got=marks(r,first,5);
   if(got.length===5)return got.every(v=>v===5)?'gold':'done';
-  return first>r.best.length?'locked':'open';
+  return got.length||accessible(r,first)?'open':'locked';
 }
-function levelCard(L){
-  const r=state.road,cur=roadCurrent(),first=L*5,gift=glowingLesson();
-  const lessons=[0,1,2,3,4].map(i=>{
-    const k=first+i,n=r.best[k],locked=k>r.best.length,glow=k===gift;
-    return `<button data-stop="${k}" class="lesson-dot ${n?'passed':''} ${n===5?'perfect':''} ${k===cur?'here':''} ${glow?'surprise':''}" ${locked?'disabled':''} aria-label="${levelText(k)}. ${roadTitle(k)}. ${locked?T('Закрыт'):n?(n===5?'★':'✓'):T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">${n===5?'★':n?'✓':i+1}</button>`;
-  }).join('');
-  const inside=cur>=first&&cur<first+5,done=r.best.slice(first,first+5).length;
-  const next=inside?cur:first+Math.max(0,r.best.slice(first,first+5).findIndex(v=>v<5));
-  const label=inside?(r.draft?.k===cur?T('Продолжить'):T('Начать')):T('Повторить');
-  const st=levelStatus(L),glow=gift>=first&&gift<first+5;
-  const go=glow&&!inside&&r.draft?.k!==gift?gift:next;
-  return `<div class="level-card ${st}" role="dialog" aria-label="${T('Уровень')} ${L+1}">
-    <b>${T('Уровень')} ${L+1}</b><small>${st==='gold'?T('Золотой уровень'):done===5?T('Пройди без ошибок — будет золото'):T('Занятие')+' '+(cur-first+1)+' '+T('из')+' 5'}</small>
-    <div class="lesson-dots">${lessons}</div>
+// 0.8.4 · Map like Duolingo: every lesson is its own circle on the path. A level shows as many
+// circles as it has lessons (PER_LEVEL), under a level plate that sticks to the top while it scrolls.
+const PER_LEVEL=5,ROW=96,CHEST_ROW=92;
+function lessonDx(i){return Math.round(24*Math.sin(i*Math.PI/4))}
+function lessonState(k){
+  const r=state.road,n=markAt(r,k);
+  if(n)return n===5?'perfect':'passed';
+  return accessible(r,k)?'open':'locked';
+}
+function lessonGlyph(k,st){
+  if(st==='locked')return levelGlyph('locked');
+  if(isCheck(k))return flagIcon();
+  if(st==='perfect')return '<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M16 3l3.6 8 8.4.8-6.3 5.7 1.9 8.5L16 21.6 8.4 26l1.9-8.5L4 11.8l8.4-.8Z" fill="#fff6c9"/></svg>';
+  if(st==='passed')return levelGlyph('done');
+  return levelGlyph('open');
+}
+function lessonCard(k){
+  const r=state.road,st=lessonState(k),glow=k===glowingLesson();
+  const label=r.draft?.k===k?T('Продолжить'):st==='open'?T('Начать'):T('Повторить');
+  return `<div class="level-card lesson-card ${st}" role="dialog" aria-label="${levelText(k)}">
+    <b>${roadTitle(k)}</b><small>${shortLevel(k)}${st==='perfect'?' · ★':''}</small>
     ${glow?`<p class="surprise-note">${shellIcon(20)}<span>${T('Сюрприз дня')} · +${SURPRISE_SHELLS} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}
-    <button class="btn btn-primary" data-stop="${go}">${label}</button></div>`;
+    <button class="btn btn-primary" data-stop="${k}">${label}</button></div>`;
 }
-// The review stone lies by the path next to the level where Chip stands, on the side without Chip.
-function mendStone(j){
+// The review stone lies beside the lesson where Chip stands, on the side away from Chip.
+function mendStone(dx,y){
   const area=weakSkill();
   if(!area)return '';
-  const nx=[50,29,50,71][j],x=nx<=50?Math.max(11,nx-23):Math.min(89,nx+19),y=[8,31,69,86][j],name=AREAS[area].name;
-  return `<button class="mend-stone area-${area}" data-mend="1" style="left:${x}%;top:${y}%" aria-expanded="${mapOpen==='mend'}" aria-label="${T('Повтор')} · ${name}"><svg width="22" height="22" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-    ${mapOpen==='mend'?`<div class="level-pop" style="top:calc(${y}% + 34px)"><div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
+  const name=AREAS[area].name,side=dx>0?1:-1;
+  return `<button class="mend-stone area-${area}" data-mend="1" style="left:calc(${50+dx}% + ${side*86}px);top:${y+26}px" aria-expanded="${mapOpen==='mend'}" aria-label="${T('Повтор')} · ${name}"><svg width="22" height="22" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+    ${mapOpen==='mend'?`<div class="level-pop" style="top:${y+58}px"><div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
       <b>${T('Повтор')} · ${name}</b><small>${LANG==='en'?'3 puzzles, no timer':'3 задачи без таймера'}</small>
       <button class="btn btn-primary" data-mend-go="1">${T('Начать')}</button></div></div>`:''}`;
 }
+function levelTrail(L,g){
+  const r=state.road,cur=roadCurrent(),gift=glowingLesson(),first=L*PER_LEVEL;
+  const items=[];let y=34;
+  for(let i=0;i<PER_LEVEL;i++){items.push({k:first+i,dx:lessonDx(first+i),y});y+=ROW;}
+  const m=Math.floor(L/2),chest=L%2===1;
+  if(chest){items.push({chest:m,dx:lessonDx(first+PER_LEVEL),y:y-4});y+=CHEST_ROW;}
+  const height=y-ROW/2+10;
+  const pts=items.map(it=>[50+it.dx,it.y]);
+  let d=`M${pts[0][0]} 0V${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){const [x0,y0]=pts[i-1],[x1,y1]=pts[i],h=(y1-y0)/2;d+=`C${x0} ${y0+h} ${x1} ${y1-h} ${x1} ${y1}`;}
+  d+=`V${height}`;
+  const nodes=items.map(it=>{
+    if(it.chest!==undefined){
+      const cs=moduleChest(it.chest),tier=it.chest%2?2:1;
+      return `<button class="map-chest ${cs}" data-module="${it.chest}" style="left:${50+it.dx}%;top:${it.y}px" ${cs==='ready'?'':'disabled'} aria-label="${T('Сундук модуля')} ${it.chest+1}. ${cs==='open'?T('Сундучок открыт'):cs==='ready'?T('Открыть сундучок'):T('Пройди модуль, чтобы открыть')}">${chestArt(cs==='open'?'open':'closed',tier)}</button>`;
+    }
+    const {k,dx}=it,st=lessonState(k),here=k===cur,glow=k===gift,check=isCheck(k);
+    const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:stageCount(k);
+    return `<button class="lesson-node ${st} ${here?'here':''} ${check?'check':''} ${glow?'surprise':''}" data-lesson="${k}" style="left:${50+dx}%;top:${it.y}px" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===k}" aria-label="${levelText(k)}. ${roadTitle(k)}. ${st==='locked'?T('Закрыт'):st==='perfect'?'★':st==='passed'?'✓':T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">
+      ${here?levelRing(done*5/total,86,'#58b46d'):''}<b>${lessonGlyph(k,st)}</b>${glow?`<i class="surprise-badge">${shellIcon(18)}</i>`:''}${here?`<span class="level-chip ${dx>0?'':'west'}">${chameleon()}</span>`:''}</button>
+      ${mapOpen===k?`<div class="level-pop" style="top:${it.y+50}px">${lessonCard(k)}</div>`:''}
+      ${here?mendStone(dx,it.y):''}`;
+  }).join('');
+  // Small marks of the chapter sit on the side away from the path.
+  const marks=skyMarks(Math.floor(L/4)).split('</g>').filter(Boolean);
+  const decor=items.filter(it=>it.k!==undefined&&Math.abs(it.dx)>=17).map((it,j)=>`<svg class="map-mark" style="left:${it.dx>0?13:87}%;top:${it.y}px" viewBox="-16 -16 32 32" aria-hidden="true">${(marks[j%marks.length]||'').replace(/^<g[^>]*>/,'')}</svg>`).join('');
+  const tree=`<svg class="map-tree ${L%2?'at-right':'at-left'}" style="top:${Math.round(height*.3)}px" viewBox="0 40 110 125" aria-hidden="true">${landscape(Math.floor(L/4))}</svg>`;
+  return `<div class="level-trail" style="height:${height}px">${tree}${decor}
+    <svg class="road-path" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
+      <path d="${d}" fill="none" stroke="${g.foam}" stroke-width="22" opacity=".55" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="#fff9e6" stroke-width="15" vector-effect="non-scaling-stroke"/>
+      <path d="${d}" fill="none" stroke="${g.dots}" stroke-linecap="round" stroke-width="4" stroke-dasharray=".1 11" vector-effect="non-scaling-stroke"/></svg>
+    ${nodes}</div>`;
+}
+function levelPlate(L){
+  const st=levelStatus(L),first=L*PER_LEVEL,count=marks(state.road,first,PER_LEVEL).length;
+  return `<div class="level-plate ${st}"><div><b>${T('Уровень')} ${L+1}</b><small>${T('Модуль')} ${Math.floor(L/2)+1} · ${moduleName(Math.floor(L/2))}</small></div>
+    <span aria-label="${st==='gold'?T('Золотой уровень'):count+' '+T('из')+' '+PER_LEVEL}">${st==='gold'?levelGlyph('gold'):st==='done'?levelGlyph('done'):st==='locked'?levelGlyph('locked'):`<progress value="${count}" max="${PER_LEVEL}"></progress>`}</span></div>`;
+}
 function renderRoad(){
-  const r=state.road,current=roadCurrent(),curLevel=Math.floor(current/5),gift=glowingLesson();
+  const r=state.road;
   const pane0=main.querySelector('.road-scroll'),keep=view==='road'&&pane0?pane0.scrollTop:null;
-  const xs=[50,29,50,71],ys=[7,25,63,80],path='M50 0V7C50 16 29 16 29 25C29 32 50 31 50 37V63C50 72 71 72 71 80C71 87.5 50 86 50 92V100';
   const scene=([name,bg],chapter)=>{
-    const g=mapGround(chapter),done=r.best.slice(chapter*20,chapter*20+20).length;
-    const nodes=xs.map((x,j)=>{
-      const L=chapter*4+j,first=L*5,count=r.best.slice(first,first+5).length;
-      const st=levelStatus(L),here=L===curLevel,glow=gift>=L*5&&gift<L*5+5;
-      return `<button class="level-node ${st} ${here?'here':''} ${glow?'surprise':''} ${mapOpen===L?'open-card':''}" data-level="${L}" style="left:${x}%;top:${ys[j]}%" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===L}" aria-label="${T('Уровень')} ${L+1}. ${st==='locked'?T('Закрыт'):st==='gold'?T('Золотой уровень'):count+' '+T('из')+' 5'}${glow?'. '+T('Сюрприз дня'):''}">
-        ${st==='locked'?'':levelRing(count,74,st==='done'?'#7cc58a':'#ffbf3e')}<b>${levelGlyph(st)}</b>${glow?`<i class="surprise-badge">${shellIcon(20)}</i>`:''}${here?`<span class="level-chip ${x<=50?'west':''}">${chameleon()}</span>`:''}</button>
-        ${mapOpen===L?`<div class="level-pop" style="top:calc(${ys[j]}% + 50px)">${levelCard(L)}</div>`:''}`;
-    }).join('');
-    return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots}">
-      <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Модуль')} ${chapter*2+1} · ${moduleName(chapter*2)}</small></span></h2>
-      <div class="route level-route">${mapDecor(chapter,0)}${mapDecor(chapter,1)}
-        <svg class="road-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <path d="${path}" fill="none" stroke="${g.foam}" stroke-width="7.4" opacity=".55"/>
-          <path d="${path}" fill="none" stroke="#fff9e6" stroke-width="5"/>
-          <path d="${path}" fill="none" stroke="${g.dots}" stroke-linecap="round" stroke-width="1.4" stroke-dasharray=".1 2.6"/></svg>
-        ${[0,1].map(i=>{
-          const m=chapter*2+i,cs=moduleChest(m),tier=i?2:1;
-          return `<button class="map-chest ${cs}" data-module="${m}" style="top:${i?92:37}%" ${cs==='ready'?'':'disabled'} aria-label="${T('Сундук модуля')} ${m+1}. ${cs==='open'?T('Сундучок открыт'):cs==='ready'?T('Открыть сундучок'):T('Пройди модуль, чтобы открыть')}">${chestArt(cs==='open'?'open':'closed',tier)}</button>`;
-        }).join('')}
-        <div class="module-sign" style="top:48.5%" aria-hidden="true">${T('Модуль')} ${chapter*2+2} · ${moduleName(chapter*2+1)}</div>
-        ${nodes}${chapter===Math.floor(curLevel/4)?mendStone(curLevel%4):''}</div></section>`;
+    const g=mapGround(chapter),plate=['#2f9c86','#4f9a3c','#c8603f','#4a7db5','#6656a6'][chapter%5];
+    const levels=[0,1,2,3].map(j=>{const L=chapter*4+j;return `<section class="level-band" aria-label="${T('Уровень')} ${L+1}">${levelPlate(L)}${levelTrail(L,g)}</section>`}).join('');
+    return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots};--plate:${plate}">
+      <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Глава')} ${chapter+1}</small></span></h2>
+      ${levels}</section>`;
   };
-  const studioIcon='<circle cx="14" cy="14" r="11" fill="#f6dcae"/><circle cx="9" cy="11" r="2.6" fill="#ef7756"/><circle cx="14.5" cy="8" r="2.6" fill="#ffc23d"/><circle cx="19.5" cy="12" r="2.6" fill="#4fae73"/><circle cx="17" cy="18.5" r="3.4" fill="#fffaf0"/>';
+  const studioIcon='<path d="M14 3.5C7.5 3.5 3.5 8 3.5 13.5S8 24.5 14 24.5c1.8 0 2.8-.9 2.8-2.3 0-1.7-1.5-2.2-1.5-3.8 0-1.4 1.1-2.2 2.8-2.2h2.6c2.4 0 3.8-1.7 3.8-4.1 0-4.6-4.6-8.6-10.5-8.6Z" fill="#ffd58a" stroke="#b8643a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="9" cy="12" r="2.2" fill="#ef7756"/><circle cx="13.5" cy="8.2" r="2.2" fill="#4fae73"/><circle cx="19" cy="9.4" r="2.2" fill="#5a9bd8"/>';
   const cabinIcon='<path d="M5 21V11l9-7 9 7v10z" fill="#ffd58a"/><path d="M3 12l11-9 11 9" fill="none" stroke="#b8643a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="14" width="6" height="7" rx="1.5" fill="#b8643a"/>';
   main.innerHTML=`<section class="screen road">
-    <div class="between"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1">${T('Карта')}</h1>
-      <button class="close" data-action="locate-stage" aria-label="${T('К текущему этапу')}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
+    <div class="between"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1"><button class="jump-trigger" data-levels="1" aria-label="${LANG==='en'?'Choose a level':'Сменить уровень'}">${shortLevel(roadCurrent())}<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h1>
+      <button class="close" data-action="locate-stage" aria-label="${T('К текущему уровню')}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
     <div class="road-scroll" tabindex="0" role="region" aria-label="${T('Уровни')}">${roads.map(scene).join('')}${r.best.length===100&&!r.draft?weekButton():''}</div>
-    <div class="room-links map-links"><button data-action="studio"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${studioIcon}</svg><span>${T('Оформление берега')}</span></button><button data-action="cabin"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${cabinIcon}</svg><span>${T('Домик Чипа')}</span></button></div>
+    <div class="room-links map-links"><button data-action="studio"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${studioIcon}</svg><span>${T('Украсить берег')}</span></button><button data-action="cabin"><svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${cabinIcon}</svg><span>${T('Домик Чипа')}</span></button></div>
   </section>`;
   if(keep!==null)main.querySelector('.road-scroll').scrollTop=keep;
   else{mapOpen=null;locateStage();}
@@ -5759,7 +5955,7 @@ function checkLanding(t){
     ${chameleon()}
     <button class="speech" data-action="speech"><b>${T('Чип')}</b><span id="chip-line" data-full="${phrase}">${phrase}</span><i></i></button>
     ${skillsStrip(ids,t.answers)}
-    <p class="muted">${replace?(LANG==='en'?'You’ll lose your progress on stage':'Придётся заново пройти этап')+' '+(state.road.draft.k+1):week?T('Лучший результат')+' · '+(state.road.finals.history[t.weekKey]??'—')+'/10':pathGoal(ids.length)}</p>
+    <p class="muted">${replace?(LANG==='en'?'You’ll restart':'Придётся заново пройти')+' '+levelText(state.road.draft.k).toLowerCase():week?T('Лучший результат')+' · '+(state.road.finals.history[t.weekKey]??'—')+'/10':pathGoal(ids.length)}</p>
     <button class="btn btn-primary" data-action="sail">${replace?T('Начать заново'):pos?T('Продолжить'):T('Начать')}</button>
   </section>`;
   speakChip();
@@ -5785,7 +5981,9 @@ function weekDock(t){
 }
 function roadVisit(k){
   mapOpen=null;
-  if(!Number.isInteger(k)||k<0||k>state.road.best.length||k>=100)return;
+  if(!accessible(state.road,k))return;
+  if(state.road.draft&&state.road.draft.k!==k){confirmStop(k,true);return}
+  if(state.road.parked[k]){selectStop(state.road,k);persist()}
   const d=state.road.draft;
   const pack=d?.k===k?state.road.packs[k]||newPack(k,true):null;
   const answers=d?.k===k?d.answers.slice():[];
@@ -5814,6 +6012,7 @@ function arrivalCard(c){
 }
 function arrivalNumber(t){
   if(!t?.road||t.weekKey||!t.advanced||(t.k+1)%20!==0)return 0;
+  if(state.road.extra?.[t.k])return 0;
   return (t.k+1)/20;
 }
 function greetArrival(){
@@ -5830,20 +6029,22 @@ function roadDock(){
   const t=trip;
   if(t.weekKey)return weekDock(t);
   const n=t.answers.filter(Boolean).length,count=taskCount(t),win=n>=clearGoal(count);
-  const next=win&&t.k<99?t.k+1:t.k,final=win&&t.k===99;
-  const chapter=win&&!final&&(t.k+1)%20===0?Math.floor(next/20):0;
-  const title=!win?T('Ещё попытка?'):final?T('Путешествие пройдено'):chapter?T('Глава пройдена'):T('Этап пройден');
+  const final=win&&state.road.best.length===100&&(t.k===99||t.advanced);
+  const next=win&&!final?nextStop(state.road,t.k):t.k;
+  const chapter=win&&!final&&state.road.best.length>t.k&&next===t.k+1&&(t.k+1)%20===0?Math.floor(next/20):0;
+  const title=!win?T('Ещё попытка?'):final?T('Путешествие пройдено'):chapter?T('Глава пройдена'):T('Занятие пройдено');
   const label=mixedTrip(t)?checkTitle(t.k):GAME[t.id].name;
-  const step=roadTitle(next),arrival=win?arrivalNumber(t):0;
+  const step=roadTitle(next),arrival=win&&(chapter||final&&t.k===99)?arrivalNumber(t):0;
   main.innerHTML=`<section class="screen dock overlay road-end${arrival?' arrived':''}">
     <h1 tabindex="-1">${title}</h1>
     ${arrival?arrivalCard(arrival):chameleon('',win?'proud':'curious')}
     <h2>${arrival?'':label}${t.xp?(arrival?'+':' · +')+t.xp+' XP':''}</h2>
     ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):`<div class="summary-track"><progress value="${n}" max="${count}" aria-label="${T('Верно')}"></progress></div>`}
-    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):t.advanced?T('Открыт этап')+' '+(next+1):T('Лучший результат сохранён.')}</p>`}
+    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):t.advanced?T('Дальше')+' · '+shortLevel(next):T('Лучший результат сохранён.')}</p>`}
     ${roomReward(t)}
     ${t.surprise?`<p class="surprise-note">${shellIcon(20)}<span>${T('Сюрприз дня')} · +${t.surprise} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}
     ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше ·')+' '+step}</button>`}
+    ${Number.isInteger(t.suggest)?`<button class="btn btn-quiet" data-pace="1">${t.suggest<t.k?(LANG==="en"?"Try something easier":"Хочешь полегче?"):(LANG==="en"?"Try something harder":"Попробуем сложнее?")}</button>`:""}
     <div class="road-options">${win&&n<count?`<button class="btn btn-quiet" data-stop="${t.k}">${T('Ещё раз')}</button>`:''}
       <button class="btn btn-quiet" data-action="chart">${T('К карте')}</button></div>
   </section>`;
@@ -5864,12 +6065,79 @@ function renderStudio(){
     ${fitting&&!ownsShore()?("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"shop"+"\""+">"+T('Набор «Берег» в лавке')+"<"+"/button"+">"+"<"+"small"+">"+T('Примерка бесплатная. Сейчас на берегу время суток.')+"<"+"/small"+">"):`<button class="btn btn-primary" data-action="wear" ${fitting===shownTheme()?'disabled':''}>${T('Применить')}</button>`}
     </section>`;
 }
+const probeIds=['flash','flock','sequence','arith','mirror'];
+function readProbe(p){
+  if(p?.v!==1||!Number.isInteger(p.seed)||p.seed<0||p.seed>0xffffffff||
+     !Array.isArray(p.answers)||p.answers.length>10||!p.answers.every(x=>typeof x==='boolean'))return null;
+  return {v:1,seed:p.seed,answers:p.answers.slice()};
+}
+function probeLevel(a){
+  const pairs=probeIds.filter((_,i)=>a[i]&&a[i+5]).length;
+  return pairs>=4?5:pairs>=2?3:1;
+}
+function probeBoard(p,i){
+  return {id:probeIds[i%5],stage:i<5?2:p.answers[i-5]?4:0,seed:dayHash('probe1/'+p.seed+'/'+i)>>>0};
+}
+function beginProbe(){
+  const r=state.road;
+  if(!r.probe||r.probe.answers.length===10)r.probe={v:1,seed:Math.floor(Math.random()*4294967296),answers:[]};
+  const index=r.probe.answers.length;
+  practice={placement:true,back:'road',temporary:true,index,items:Array.from({length:10},(_,i)=>probeBoard(r.probe,i))};
+  persist();show('practice');
+}
+function shortLevel(k){return T('Уровень')+' '+(1+Math.floor(k/5))}
+function chooseLevel(){
+  const r=state.road,a=r.probe?.answers;
+  const resume=Object.keys(r.parked).map(Number);
+  if(r.draft)resume.unshift(r.draft.k);
+  const title=LANG==='en'?'Choose a level':'Сменить уровень';
+  const label=a?.length===10?(LANG==='en'?'See my level':'Мой результат'):a?.length?(LANG==='en'?'Resume warm-up':'Продолжить разминку'):(LANG==='en'?'Find my level':'Подобрать уровень');
+  openPanel('jump',title,`<button class="btn btn-primary" data-probe="${a?.length===10?'result':'go'}">${label}</button>
+    <p>${LANG==='en'?'10 puzzles at your own pace':'10 задач без таймера'}</p>
+    ${resume.map(k=>`<button class="btn btn-quiet" data-resume-stop="${k}">${T('Продолжить')} · ${shortLevel(k)} · ${roadTitle(k)}</button>`).join('')}
+    ${roads.map(([name],c)=>`<section><b>${name}</b><div class="jump-row">${[0,1,2,3].map(j=>{
+      const l=c*4+j,k=l*5,n=marks(r,k,5).length;
+      return `<button data-jump="${k}" aria-label="${shortLevel(k)}" aria-pressed="${Math.floor(roadCurrent()/5)===l}">${l+1}<progress value="${n}" max="5"></progress></button>`;
+    }).join('')}</div></section>`).join('')}`);
+}
+function confirmStop(k,direct=false,recommended=false){
+  const r=state.road,en=LANG==='en',paused=r.draft&&r.draft.k!==k;
+  const title=recommended?(en?'Try level '+(k/5+1)+'?':'Начнём с уровня '+(k/5+1)+'?'):shortLevel(k);
+  openPanel('jump',title,`<h3>${roads[Math.floor(k/20)][0]} · ${roadTitle(k)}</h3>
+    ${recommended?`<p>${en?'Correct answers':'Верных ответов'} · ${r.probe.answers.filter(Boolean).length} ${T('из')} 10</p>`:''}
+    ${paused?`<p>${en?'We’ll save your place':'Сохраним место'} · ${roadTitle(r.draft.k)}</p><button class="btn btn-quiet" data-resume-stop="${r.draft.k}">${en?'Finish lesson':'Доиграть'}</button>`:''}
+    <button class="btn btn-primary" data-set-stop="${k}">${paused?(en?'Save and switch':'Отложить и перейти'):r.parked[k]||r.draft?.k===k?T('Продолжить'):(en?'Start here':'Начать здесь')}</button>
+    ${direct?'':`<button class="btn btn-quiet" data-try-stop="${k}">${en?'Try one puzzle':'Попробовать одну задачу'}</button>`}
+    <button class="btn btn-quiet" data-levels="1">${en?'Choose another':'Выбрать другой'}</button>
+    ${recommended?`<button class="btn btn-quiet" data-probe="go">${en?'Repeat warm-up':'Пройти заново'}</button>`:''}`);
+}
+function probeResult(){confirmStop((probeLevel(state.road.probe.answers)-1)*5,false,true)}
 function roadClick(d){
+  if(view==='dock'&&trip?.road&&d.pace!==undefined){
+    const k=trip.suggest;
+    if(Number.isInteger(k)){leaveTrip();confirmStop(k)}
+    return true;
+  }
+  if(view==='road'){
+    if(d.levels){chooseLevel();return true}
+    if(d.probe){d.probe==='result'?probeResult():beginProbe();return true}
+    if(d.jump!==undefined){confirmStop(Number(d.jump));return true}
+    if(d.tryStop!==undefined){
+      const k=Number(d.tryStop),id=courseGames(k)[0];
+      practice={trial:true,back:'road',temporary:true,index:0,items:[{id,stage:Math.min(8,Math.floor(k/5)+(k>=5?1:0)),seed:Math.floor(Math.random()*4294967296)}]};
+      show('practice');return true;
+    }
+    if(d.setStop!==undefined||d.resumeStop!==undefined){
+      const k=Number(d.setStop??d.resumeStop);
+      if(d.setStop!==undefined){state.road.start=true;state.road.pace=[]}
+      selectStop(state.road,k);persist();roadVisit(k);return true;
+    }
+  }
   if(d.finals&&['today','road','dock'].includes(view)){unlockSound();visitFinals();return true}
   if(view==='today'&&d.trail!==undefined){unlockSound();roadVisit(Number(d.trail));return true}
   if(view==='road'||view==='dock'&&trip?.road){
     if(d.stop!==undefined){unlockSound();roadVisit(Number(d.stop));return true}
-    if(view==='road'&&d.action==='locate-stage'){locateStage();return true}
+    if(view==='road'&&d.action==='locate-stage'){mapOpen=null;renderRoad();locateStage();return true}
     if(view==='road'&&d.module!==undefined){
       const m=Number(d.module),r=state.road;
       if(moduleChest(m)!=='ready')return true;
@@ -5878,7 +6146,7 @@ function roadClick(d){
     if(view==='road'&&d.mendGo!==undefined){startMend();return true}
     if(view==='road'&&d.mend!==undefined){mapOpen=mapOpen==='mend'?null:'mend';haptic('tick');tone('step');renderRoad();
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
-    if(view==='road'&&d.level!==undefined){const L=Number(d.level);mapOpen=mapOpen===L?null:L;haptic('tick');tone('step');renderRoad();
+    if(view==='road'&&d.lesson!==undefined){const k=Number(d.lesson);mapOpen=mapOpen===k?null:k;haptic('tick');tone('step');renderRoad();
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
   }
   if(view==='studio'&&d.fit!==undefined){fitting=Number(d.fit);tone('step');renderStudio();return true}
@@ -5906,7 +6174,7 @@ function renderLanding() {
     <h1 tabindex="-1">${g.name}</h1>
     ${chameleon(`<g transform="translate(-22 -22)">${icon(g.id,44)}</g>`)}
     <button class="speech" data-action="speech" aria-label="${T('Чип.')} ${hint}"><b>${T('Чип')}</b><span id="chip-line" data-full="${hint}">${hint}</span><i></i></button>
-    <p class="muted">${trip.road&&state.road.draft&&state.road.draft.k!==trip.k?((LANG==='en'?'You’ll lose your progress on stage':'Придётся заново пройти этап')+" ")+(state.road.draft.k+1):replace?T('Новый этап заменит незавершённую попытку «')+GAME[state.voyage.draft.id].name+(Q[1]+'.'):trip.road?pathGoal(trip.pack?taskCount(trip):stageCount(trip.k)):trip.answers.length?(T('Осталось задач ·')+" ")+(5-trip.answers.length):T('5 задач без спешки. Для прохода нужны 3 верных ответа.')}</p>
+    <p class="muted">${trip.road&&state.road.draft&&state.road.draft.k!==trip.k?((LANG==='en'?'You’ll restart':'Придётся заново пройти')+" ")+levelText(state.road.draft.k).toLowerCase():replace?T('Новый этап заменит незавершённую попытку «')+GAME[state.voyage.draft.id].name+(Q[1]+'.'):trip.road?pathGoal(trip.pack?taskCount(trip):stageCount(trip.k)):trip.answers.length?(T('Осталось задач ·')+" ")+(5-trip.answers.length):T('5 задач без спешки. Для прохода нужны 3 верных ответа.')}</p>
     <button class="btn btn-primary" data-action="sail">${replace?T('Начать заново'):trip.answers.length?T('Продолжить'):T('Начать')}</button>
   </section>`;
   speakChip();
@@ -5938,7 +6206,7 @@ function experience(answers){
 }
 function stageBar(t){
   const n=taskCount(t),i=t.answers.length,combo=i-1-t.answers.lastIndexOf(false);
-  return `<div id="path-progress"><progress value="${i}" max="${n}" aria-label="${T('Этап')}"></progress>${t.road&&combo>=3?`<strong>${boostText(combo)}</strong>`:''}</div>`;
+  return `<div id="path-progress"><progress value="${i}" max="${n}" aria-label="${T('Занятие')}"></progress>${t.road&&combo>=3?`<strong>${boostText(combo)}</strong>`:''}</div>`;
 }
 function pathErrors(t){
   const errors=[];
@@ -6135,6 +6403,8 @@ function tripPick(a) {
   const last=t.answers.length===taskCount(t);
   t.paint();
   $('#path-progress').outerHTML=stageBar(t);
+  const chain=t.answers.length-1-t.answers.lastIndexOf(false);
+  if(t.road&&(chain===3||chain===5))flecks($('#path-progress strong'),5);
   if(t.road){
     if(!ok)state.review=readReview([t.board,...state.review]);
     roadSave(t,last);
@@ -6808,7 +7078,7 @@ function renderShop(){
     </section>
     <section class="card shop-item">
       <div class="shop-shores">${[1,2].map(i=>`<div class="shore mini">${beach(shoreTime(new Date().getHours()),i)}</div>`).join('')}</div>
-      <div class="shop-row"><span><b>${T('Набор «Берег»')}</b><small>${(LANG==='en'?'Two skies for Chip’s shore — northern lights and sunset':'Два фона для берега Чипа — северное сияние и закат')}</small></span></div>
+      <div class="shop-row"><span><b>${T('Набор «Берег»')}</b><small>${(LANG==='en'?'Two skies for Chip’s shore: northern lights and sunset':'Два фона для берега Чипа: северное сияние и закат')}</small></span></div>
       ${buy}
       ${own?'':("<"+"button class="+"\""+"btn btn-quiet"+"\""+" data-action="+"\""+"studio"+"\""+">"+T('Примерить бесплатно')+"<"+"/button"+">")}
       ${store.message?`<p class="shop-msg" role="status">${store.message}</p>`:''}
@@ -7811,7 +8081,7 @@ const MISSION_KINDS={
   sets:{need:()=>1,text:()=>T('Пройди тренировку дня'),go:'daily'},
   correct:{need:h=>[15,20,25][h%3],text:n=>(T('Дай')+" ")+n+' '+plural(n,T('верный ответ'),T('верных ответа'),T('верных ответов')),go:'daily'},
   rounds:{need:()=>4,text:()=>T('Сыграй 4 раунда'),go:'games'},
-  road:{need:()=>1,text:()=>(LANG==='en'?'Finish a stage':'Пройди этап на карте'),go:'road'},
+  road:{need:()=>1,text:()=>(LANG==='en'?'Finish a lesson on the map':'Пройди занятие на карте'),go:'road'},
   trips:{need:()=>1,text:()=>(LANG==='en'?'Play a letter or an island stage':'Реши задачи из письма или с острова'),go:'chart'},
   room:{need:()=>1,text:()=>T('Сыграй «Что изменилось?»'),go:'cabin'}
 };
@@ -7821,7 +8091,7 @@ function dayMissions(key){
   return [['sets',0],[['correct','rounds'][h%2],1],[['road','trips','room'][(h>>>3)%3],2]].map(([kind,slot])=>{
     if(kind==='sets'&&key!==state.oldMissionDay){
       const row=state.log[key],have=row?.sets?2:Math.min(2,row?.stops?.length||0);
-      return {kind,slot,need:2,have,done:have===2,text:T('Пройди два разных этапа или тренировку дня'),go:'daily',reward:8+((h>>>9)%8)};
+      return {kind,slot,need:2,have,done:have===2,text:T('Пройди два разных занятия или тренировку дня'),go:'daily',reward:8+((h>>>9)%8)};
     }
     const m=MISSION_KINDS[kind],need=m.need(h>>>7);
     const have=Math.min(need,state.log[key]?.[kind]||0);
@@ -8087,7 +8357,7 @@ function unpackProgress(saved){
     history: Array.isArray(saved?.history) ? saved.history.filter((e) => e && validDay(e.day) && Number.isInteger(e.score)).slice(0, 10) : [],
     days: new Set(Array.isArray(saved?.days) ? saved.days.filter(validDay) : []),
     // v0.3
-    road,room:readCabin(saved?.room,road.best.length),
+    road,room:readCabin(saved?.room,wonCount(road)),
     plan:readPlan(saved?.plan),
     garden:readGarden(saved?.garden),
     cups:readCups(saved?.cups),
@@ -8455,7 +8725,7 @@ function renderWelcome(){
     <div class="recall" id="lesson-grid"></div>
     <div class="welcome-foot">
       ${won?(back?("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"welcome-out"+"\""+">"+T('Готово')+"<"+"/button"+">"):
-      ("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"welcome-road"+"\""+">"+T('Открыть карту')+"<"+"/button"+">"+"<"+"button class="+"\""+"welcome-out"+"\""+" data-action="+"\""+"welcome-daily"+"\""+">"+T('Тренировка дня · 3 × 60 с')+"<"+"/button"+">")):
+      `<button class="btn btn-primary" data-action="welcome-road">${T('Открыть карту')}</button><button class="welcome-out" data-action="welcome-probe">${en?'Find my level · 10 puzzles':'Подобрать уровень · 10 задач'}</button><button class="welcome-out" data-action="welcome-daily">${T('Тренировка дня · 3 × 60 с')}</button>`):
       miss?("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"welcome-peek"+"\""+">"+T('Попробовать ещё раз')+"<"+"/button"+">"):
       q.show?'':
       ("<"+"button class="+"\""+"welcome-out"+"\""+" data-action="+"\""+"welcome-peek"+"\""+">"+T('Показать ещё раз')+"<"+"/button"+">")}
@@ -8502,6 +8772,7 @@ function welcomeAction(action){
   }
   if(welcome.q.done?.ok&&!welcome.back){
     if(action==='welcome-road')leaveWelcome('road');
+    if(action==='welcome-probe'){leaveWelcome('road');beginProbe();}
     if(action==='welcome-daily')leaveWelcome('daily');
   }
 }
@@ -8579,7 +8850,7 @@ function coastPath(){
     </svg>
     <div class="coast-sign">${roadArt(chapter)}</div>
     ${marks.map(([x,y],i)=>{
-      const j=first+i,locked=j>r.best.length,done=r.best[j],active=j===k;
+      const j=first+i,locked=!accessible(r,j),done=markAt(r,j),active=j===k;
       return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''}" style="left:${100*x/340}%;top:${100*y/280}%">
         ${done?(done===5?'★':'✓'):locked?i+1:mix?flagIcon():icon(id,27)}
         ${active?`<span class="guide at-${i} ${i===2||i===1?'west':''}">${chameleon()}</span>`:''}</span>`
@@ -8599,7 +8870,7 @@ function renderToday(){
   const final=r.best.length===100&&!r.draft;
   main.innerHTML=`<section class="screen home">
     <div class="between coast-head">
-      <div><small>${final?T('Маршрут недели'):levelText(k)}</small><h1 tabindex="-1">${roads[Math.floor(k/20)][0]}</h1></div>
+      <div><small>${final?T('Маршрут недели'):shortLevel(k)}</small><h1 tabindex="-1">${roads[Math.floor(k/20)][0]}</h1></div>
       <button class="open-map" data-action="road">${T('Карта')}<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
     ${coastPath()}
@@ -8663,6 +8934,14 @@ function toggleFavorite(button){
   if(on)tone('step');
 }
 let gameFilter='all';
+function freshGames(games){
+  return `<div class="fresh-list">${games.map(g=>{
+    const best=recordOf('single',g.id,state.diff)?.best;
+    return `<button class="gcard area-${g.area}" data-game="${g.id}"><span class="ic">${icon(g.id,28)}</span>
+      <span><h3>${g.name}</h3><small>${AREAS[g.area].name}</small></span>
+      ${best?`<b class="best">${fmt(best)}</b>`:'<svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg>'}</button>`;
+  }).join('')}</div>`;
+}
 function renderGames() {
   const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since==='0.6.2':state.plays[g.id]>0));
   main.innerHTML = `<section class="screen">
@@ -8672,7 +8951,7 @@ function renderGames() {
     ${state.review.length?`<button class="passport review-link" data-action="review"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg><b>${T('Повторить ошибки')}</b><small>${state.review.length} ›</small></button>`:''}
     <div class="games-filter">${[['all',(T('Все ·')+" ")+GAMES.length],['new',T('Новые')],['played',T('Играл')],...(state.favorites.length?[['star',T('Избранное')]]:[])].map(([key,title])=>`<button data-filter="${key}" aria-label="${title}" aria-pressed="${gameFilter===key}">${key==='star'?starIcon():title}</button>`).join('')}</div>
     ${games.length?'':("<"+"p class="+"\""+"muted"+"\""+">"+T('Рекорды появятся после первого раунда.')+"<"+"/p"+">")}
-    ${AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
+    ${gameFilter==='new'?freshGames(games):AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${games.filter(g=>g.area===area).map(g=>{
         const best=recordOf('single',g.id,state.diff)?.best;
         return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.6.2'&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3><small class="${best?'best':'muted'}">${best?(T('Рекорд')+" ")+fmt(best):state.plays[g.id]?T('Без рекорда'):T('Ещё не играл')}</small></button>`;
@@ -8718,7 +8997,7 @@ function renderTest() {
   main.innerHTML=`<section class="screen check-in">
     <div class="lead"><h1 tabindex="-1">${T('Проверка навыков')}</h1>
       <p class="muted">${duration===60?T('Пять игр по минуте'):`5 × ${duration} ${T('с')} · debug`}</p></div>
-    ${last||best?gradeBox(last?.total??best,last?T('В прошлый раз'):T('Рекорд'),last&&best>last.total?T('Рекорд ·')+' '+fmt(best):''):chameleon('','curious')}
+    ${last||best?gradeBox(last?.total??best,last?T('В прошлый раз'):T('Рекорд'),last&&best>last.total?T('Рекорд ·')+' '+fmt(best):''):chameleon('','proud')}
     <div class="stack"><b>${T('Темп игры')}</b>${segHtml(state.diff)}</div>
     <button class="btn btn-primary" data-action="test">${T('Начать')}</button>
     ${last?`<details class="grade-info"><summary>${T('Результаты по играм')}</summary>
@@ -8846,7 +9125,7 @@ function chameleon(prop = '', mood = '') {
         <ellipse class="chip-eye" cx="141" cy="71" rx="10" ry="13" fill="#38221e"/></g>
         ${mood==='curious'?'<path class="chip-brow" d="M98 38q9-10 23-8" fill="none" stroke="#38221e" stroke-width="6" stroke-linecap="round"/>':''}
         ${hatArt(state.mail.hat)}
-        <path class="chip-mouth" d="${mood==='proud'?'M131 109Q142 130 163 102':mood==='curious'?'M145 111Q153 101 163 106':'M145 110l19-8'}" fill="${mood==='proud'?'#39231f':'none'}" stroke="#38221e" stroke-width="6" stroke-linecap="round"/>
+        <path class="chip-mouth" d="${mood==='proud'?'M131 109Q142 130 163 102':mood==='curious'?'M145 111Q153 101 163 106':'M146 107Q154 113 163 103'}" fill="${mood==='proud'?'#39231f':'none'}" stroke="#38221e" stroke-width="6" stroke-linecap="round"/>
       </g>
     </g>
     <g transform="translate(230 29)"><g class="chip-prop">${prop}</g></g></g>
@@ -8952,7 +9231,7 @@ function renderRun() {
       <button class="close" data-action="pause" aria-label="${T('Пауза')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-pause"/></svg></button>
       <div class="timebar" id="tbar" role="progressbar" aria-label="${T('Время')}" aria-valuemin="0" aria-valuemax="${run.total/1000}"><i id="tb"></i>
         <div id="run-clock" aria-hidden="true">
-          <svg width="18" height="18"><use class="running-icon" href="#i-clock"/><use class="held-icon" href="#i-pause"/></svg>
+          <svg width="18" height="18"><use href="#i-clock"/></svg>
           <span id="tt"></span>
         </div></div>
     </div>
@@ -9214,7 +9493,8 @@ function renderPractice() {
   const q=p.q=makeBoard(game,item.stage,item.seed);
   main.innerHTML=`<section class="screen run area-${game.area}">
     ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    <b>${p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    ${p.placement?`<progress class="probe-bar" max="10" value="${p.index}" aria-label="${LANG==='en'?'Warm-up':'Разминка'}"></progress>`:''}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
     <p class="run-feedback" aria-live="polite" id="practice-note">${p.free?T('Без таймера и очков'):''}</p>
@@ -9260,6 +9540,16 @@ function practicePick(a) {
   note.dataset.tone=ok?'good':'bad';
   const why=ok?lesson(game.id,q):explainPick(game.id,q);
   note.textContent=(why || (ok?T('Верно.'):T('Ответ выделен зелёным.'))).replace(/\.$/,'');
+  if(p.placement||p.trial){
+    if(p.placement){
+      const a=state.road.probe.answers;
+      if(a.length===p.index)a.push(ok);
+      if(p.index<5)p.items[p.index+5]=probeBoard(state.road.probe,p.index+5);
+      $('.probe-bar').value=a.length;persist();
+    }
+    $('#practice-actions').innerHTML=`<button class="btn btn-primary" data-action="practice-next">${p.trial?T('К карте'):p.index===9?(LANG==='en'?'See my level':'Узнать уровень'):T('Дальше')}</button>`;
+    return;
+  }
   if(p.free){
     if(!ok)p.chain=0;
     else if(!p.repeat)p.chain=Math.min(3,p.chain+1);
@@ -10074,6 +10364,7 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'practice-exit': exitPractice(); break;
     case 'practice-again': practice.repeat=true;renderPractice(); window.scrollTo(0,0); break;
     case 'practice-next':
+      if(practice.placement&&practice.index===9){exitPractice();probeResult();break}
       if(practice.index+1>=practice.items.length) exitPractice();
       else {practice.index++;practice.related=false;practice.sibling=null;practice.repeat=false;renderPractice();window.scrollTo(0,0);}
       break;
@@ -10137,7 +10428,7 @@ window.addEventListener('focus', () => {
 });
 
 // In a plain browser (no Android bridge) show the settings sheet in preview mode.
-if (!android) window.configureApp({ version: 'v0.8.3 Preview', debug: true, updates: false, available: false });
+if (!android) window.configureApp({ version: 'v0.8.4 Preview', debug: true, updates: false, available: false });
 if(state.introduced){render();syncBack();announceLevel();}
 else beginWelcome();
 </script>

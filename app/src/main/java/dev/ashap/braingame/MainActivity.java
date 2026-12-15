@@ -42,6 +42,7 @@ public final class MainActivity extends Activity {
     private WebView webView;
     private Distribution distribution;
     private boolean homeLoaded;
+    private boolean rendererGone;
     private String pendingChallenge;
     private Store store;
     private boolean updateAvailable;
@@ -66,6 +67,9 @@ public final class MainActivity extends Activity {
         webView.getSettings().setAllowContentAccess(false);
         webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         webView.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Follow the phone's font size setting: WebView text ignores it unless told.
+        // Screens are checked up to 130%; larger settings stop there until the layout is ready for them.
+        webView.getSettings().setTextZoom(Math.round(Math.min(1.3f, getResources().getConfiguration().fontScale) * 100));
         webView.setHapticFeedbackEnabled(true);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
@@ -93,6 +97,18 @@ public final class MainActivity extends Activity {
                         Toast.makeText(MainActivity.this, en() ? "No browser found" : "Браузер не найден", Toast.LENGTH_SHORT).show();
                     }
                 }
+                return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, android.webkit.RenderProcessGoneDetail detail) {
+                // The page renderer died (low memory or a crash). Build the screen anew instead of closing the app.
+                if (view != webView) return true;
+                if (root != null) root.removeView(view);
+                homeLoaded = false;
+                rendererGone = true;
+                view.destroy();
+                recreate();
                 return true;
             }
 
@@ -449,8 +465,10 @@ public final class MainActivity extends Activity {
         if (barsAnimator != null) barsAnimator.cancel();
         distribution.close();
         store.close();
-        webView.removeJavascriptInterface("BrainGameAndroid");
-        webView.destroy();
+        if (!rendererGone) {
+            webView.removeJavascriptInterface("BrainGameAndroid");
+            webView.destroy();
+        }
         super.onDestroy();
     }
 

@@ -566,7 +566,7 @@ console.log('Shore layouts, speech, skip and navigation passed')
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>{state.road=readRoad(null);persist();show('today')})
 await click('[data-action=road]')
-await click('.level-node[data-level="0"]')
+await click('.lesson-node[data-lesson="0"]')
 await click('.level-card .btn[data-stop="0"]')
 await click('[data-action=sail]')
 for(let j=0;j<5;j++){
@@ -587,13 +587,13 @@ assert.deepEqual(await page.evaluate(()=>[state.road.surprise.k,state.road.surpr
 assert.equal(await page.locator('.dock .surprise-note').count(),1)
 assert.equal(await page.locator('[data-prize="1"]').count(),1)
 await click('[data-action=chart]')
-assert.equal(await page.locator('.level-node.surprise').count(),0)
+assert.equal(await page.locator('.lesson-node.surprise').count(),0)
 // The glow and the review stone on the map.
 await page.evaluate(()=>{const r=state.road;r.surprise={day:dateKey(new Date()),k:0,paid:false};r.skills.memory={miss:2,day:dateKey(new Date())};renderRoad()})
-assert.equal(await page.locator('.level-node.surprise').count(),1)
-await click('.level-node.surprise')
-assert.equal(await page.locator('.lesson-dot.surprise').count(),1)
-assert.equal(await page.locator('.level-card .surprise-note').count(),1)
+assert.equal(await page.locator('.lesson-node.surprise').count(),1)
+await click('.lesson-node.surprise')
+assert.equal(await page.locator('.lesson-card .surprise-note').count(),1)
+await click('.lesson-node.surprise')
 await click('.mend-stone')
 assert.match(await page.locator('.mend-card b').textContent(),/Повтор · Память/)
 await click('[data-mend-go]')
@@ -611,9 +611,10 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
    const errors=[]
    for(const p of [0,1]){
      renderRoad();const pane=document.querySelector('.road-scroll');pane.scrollTop=p*pane.scrollHeight;
-     if(document.querySelectorAll('.level-node').length!==20)errors.push('missing levels')
+     if(document.querySelectorAll('.lesson-node').length!==100)errors.push('missing lessons')
+     if(document.querySelectorAll('.level-plate').length!==20)errors.push('missing levels')
      if(document.documentElement.scrollWidth>innerWidth+1)errors.push(p)
-     for(const label of document.querySelectorAll('.level-node,.map-sign')){
+     for(const label of document.querySelectorAll('.lesson-node,.map-sign,.level-plate,.map-chest')){
        const box=label.getBoundingClientRect()
        if(box.left<0||box.right>innerWidth)errors.push([p,box.left,box.right])
      }
@@ -1028,12 +1029,12 @@ await page.evaluate(()=>{
 })
 await click('.open-coast')
 assert.equal(await page.evaluate(()=>view),'road')
-assert.equal(await page.locator('.level-node').count(),20)
+assert.equal(await page.locator('.lesson-node').count(),100)
 await page.evaluate(()=>document.querySelector('.road-scroll').scrollTop=0)
 await click('[data-action=locate-stage]')
 assert(await page.evaluate(()=>{
  const p=document.querySelector('[aria-current=step]'),r=p.getBoundingClientRect()
- return p.dataset.level==='10'&&r.top>0&&r.bottom<innerHeight
+ return p.dataset.lesson==='52'&&r.top>0&&r.bottom<innerHeight
 }))
 await click('[aria-current=step]')
 await click('.level-card .btn')
