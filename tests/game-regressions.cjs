@@ -150,7 +150,7 @@ vm.runInContext(`
     current.forEach(id=>seen.add(id));
     previousIds = current;
   }
-  assert.equal(seen.size,30);
+  assert.equal(seen.size,GAMES.length);
 
   state.days.delete(day);
   state.stamps.delete(day);
@@ -315,7 +315,8 @@ vm.runInContext(`
 `,context);
 
 vm.runInContext(`
-  for(const area of AREA_ORDER) assert.equal(GAMES.filter(g=>g.area===area).length,6);
+  // Six original games per skill; 0.8.8 adds new ones on top.
+  for(const area of AREA_ORDER) assert.equal(GAMES.filter(g=>g.area===area&&g.since!=='0.8.8').length,6);
   for(const g of GAMES) for(let stage=0;stage<20;stage++){
     for(let i=0;i<100;i++){
       const seed=Math.imul(314159265,i*20+stage)>>>0;
@@ -382,7 +383,7 @@ vm.runInContext(`
     state.plays[g.id]=1;
     for(const d of DIFF_ORDER)state.records[recordKey('single',g.id,d)]={peak:10};
   }
-  assert.deepEqual(coatProgress(),[1,30,0,0,30,30]);
+  assert.deepEqual(coatProgress(),[1,GAMES.length,0,0,GAMES.length,GAMES.length]);
   state=old;
   console.log('30 games, deterministic practice, new puzzle invariants and color unlocks passed');
 `,context);
@@ -680,17 +681,17 @@ vm.runInContext(`
   for(const game of GAMES)for(const kind of ['single','test','daily','retry']){
     state.records[recordKey(kind,game.id,'medium')]={best:210,last:80,correct:8,wrong:2,peak:20,solved:1};
   }
-  assert.equal(skillBook().total,120);assert.deepEqual(skillBook().areas,[24,24,24,24,24]);
+  assert.equal(skillBook().total,GAMES.length*4);assert.deepEqual(skillBook().areas,AREA_ORDER.map(a=>GAMES.filter(g=>g.area===a).length*4));
   state.days=new Set(['2026-12-30','2026-12-31','2027-01-01','2027-01-04']);
   assert.equal(longestChain(),3);
-  console.log('Garden goals, restart, duplicate rewards, seven attempts, short mode, scarves, dates and all 120 signs passed');
+  console.log('Garden goals, restart, duplicate rewards, seven attempts, short mode, scarves, dates and all signs passed');
 }
 `,context);
 
 vm.runInContext(`
 {
   assert.equal(roadGames.length,100);
-  for(const g of GAMES)assert.equal(originalRoad.filter(id=>id===g.id).length,g.since==="0.6.2"?0:4);
+  for(const g of GAMES)assert.equal(originalRoad.filter(id=>id===g.id).length,["0.6.2","0.8.8"].includes(g.since)?0:4);
   state.road=readRoad(null);
   const old=JSON.stringify([state.mail,state.voyage,state.garden,state.records]);
   const seeds=new Set();
@@ -1323,7 +1324,7 @@ vm.runInContext(`{
       plan.ids.forEach(id=>all.add(id));
       state.plan=plan;
     }
-    assert.equal(all.size,30,start+' misses '+GAMES.filter(g=>!all.has(g.id)).map(g=>g.id));
+    assert.equal(all.size,GAMES.length,start+' misses '+GAMES.filter(g=>!all.has(g.id)).map(g=>g.id));
   }
   console.log('0.7.4 · All games reachable with alternating coach slots over 4 x 730 dates');
   for(let stage=0;stage<20;stage++)for(let seed=0;seed<40;seed++){
@@ -1423,3 +1424,30 @@ vm.runInContext(`{
 }`,context);
 
 vm.runInContext("{\n  for(const [answers,want] of [[[2,2,2],15],[[0,1,0],5],[[1,2,0],null]]){\n    const r=readRoad(null);r.pace=[];\n    for(const [i,n] of answers.entries()){\n      assert.equal(notePace(r,10+i,n>0,n===2),i===2?want:null);\n    }\n    assert.equal(notePace(r,13,true,true),null);\n    assert.equal(r.cursor,null);\n  }\n  const snapshot=state.road;\n  const roundTrip=r=>readRoad(JSON.parse(JSON.stringify(r)));\n  assert.equal(readRoad({best:[4,0,5],extra:{50:5},cursor:50}).cursor,null);\n  assert.equal(readRoad({schema:2,extra:{1:9,2:4.5,100:5},cursor:100}).cursor,null);\n  assert.equal(readProbe({v:1,seed:42,answers:[0]}),null);\n  for(let mask=0;mask<1024;mask++){\n    const answers=Array.from({length:10},(_,i)=>!!(mask&(1<<i)));\n    const votes=(mask&(mask>>5)&31).toString(2).split('1').length-1;\n    assert.equal(probeLevel(answers),[1,1,3,3,5,5][votes]);\n    const probe={v:1,seed:42,answers};\n    for(let i=5;i<10;i++)assert.equal(probeBoard(probe,i).stage,answers[i-5]?4:0);\n  }\n  state.road=readRoad(null);\n  let r=state.road;\n  r.packs[0]=newPack(0);r.draft={k:0,answers:[true,false]};\n  const initial=JSON.stringify(r.packs[0]);\n  selectStop(r,95);r.start=true;\n  r=state.road=roundTrip(r);\n  assert.equal(roadCurrent(),95);\n  assert.equal(wonCount(r),0);\n  assert.equal(JSON.stringify(r.packs[0]),initial);\n  assert.equal(moduleChest(9)==='ready',false);\n  assert(openingLevel(roadGames[95],95)>0);\n  for(let k=95;k<100;k++){\n    const pack=r.packs[k]=newPack(k);\n    const t={k,id:pack.id,pack,road:true,answers:pack.seeds.map(()=>true)};\n    roadSave(t,true);\n    assert.equal(arrivalNumber(t),0);\n    assert.equal(r.best.length,0);\n    assert.equal(wonCount(r),k-94);\n    r=state.road=roundTrip(r);\n  }\n  assert.equal(roadCurrent(),0);\n  assert.equal(moduleChest(9)==='ready',false);\n  selectStop(r,0);assert.deepEqual(r.draft.answers,[true,false]);\n  assert.equal(JSON.stringify(r.packs[0]),initial);\n  r.draft=null;\n  for(let k=94;k>=0;k--){\n    recordStop(r,k,4);recordStop(r,k,3);\n    r=state.road=roundTrip(r);\n    assert.equal(wonCount(r),100-k);assert.equal(markAt(r,k),4);\n  }\n  assert.equal(r.best.length,100);assert.equal(Object.keys(r.extra).length,0);\n  assert.equal(moduleChest(9),'ready');\n  for(let i=0;i<20;i++){\n    r=state.road=readRoad(null);selectStop(r,i*5);r.start=true;\n    const pack=r.packs[i*5]=newPack(i*5);\n    r.draft={k:i*5,answers:[false]};\n    r=state.road=roundTrip(r);\n    assert.equal(roadCurrent(),i*5);\n    assert.deepEqual(r.packs[i*5],pack);\n  }\n  state.road=readRoad(null);\n  const x={v:1,seed:7,answers:[]};\n  for(let i=0;i<10;i++){\n    state.road.probe=x;\n    const board=probeBoard(x,i);\n    assert.deepEqual(board,probeBoard(roundTrip(state.road).probe,i));\n    const game=GAME[board.id];\n    const q=makeBoard(game,board.stage,board.seed);\n    assert.equal(typeof game.render(q),'string');\n    x.answers.push(i%2===0);\n  }\n  state.road=snapshot;\n  console.log('20 jumps, 1024 warm-ups, parked attempts, 100 reverse wins and rewards passed');\n}\n{\n  const prev=state.road;\n  state.road=readRoad(null);\n  const shells=state.week.shells;\n  state.road.probe={v:1,seed:42,answers:[]};\n  const p=practice={placement:true,back:'road',temporary:true,index:0,items:Array.from({length:10},(_,i)=>probeBoard(state.road.probe,i))};\n  for(let i=0;i<10;i++){\n    p.index=i;\n    renderPractice();\n    const q=p.q;\n    if(q.cells)for(const n of q.cells)practicePick(String(n));\n    else practicePick(String(q.answer));\n    assert(q.done?.ok,p.items[i].id);\n    assert.equal(state.road.probe.answers.length,i+1);\n    practicePick('0');\n    assert.equal(state.road.probe.answers.length,i+1);\n    state.road=readRoad(JSON.parse(JSON.stringify(state.road)));\n  }\n  assert.equal(state.week.shells,shells);assert.equal(wonCount(state.road),0);\n  assert.equal(probeLevel(state.road.probe.answers),5);\n  assert.equal((freshGames(GAMES.filter(g=>g.since==='0.6.2')).match(/data-game=/g)||[]).length,5);\n  practice=null;state.road=prev;\n  console.log('Warm-up: 10 live boards, double taps, save/restore, no shells, five new games passed');\n}",context);
+
+vm.runInContext(`{
+  // 0.8.8 · Сборка: 20 stages x 1000 seeds. The right pair always covers the shape, no wrong pair does.
+  let boards=0,turned=0;
+  for(let stage=0;stage<20;stage++)for(let i=0;i<1000;i++){
+    const seed=Math.imul(2246822519,i*20+stage+7)>>>0,q=makeBoard(GAME.parts,stage,seed);
+    assert(q,'parts '+stage+'/'+seed);
+    assert.equal(q.choices.length,stage<4?3:4);
+    assert.equal(new Set(q.choices.map(p=>keyOf(p[0])+'|'+keyOf(p[1]))).size,q.choices.length);
+    assert(q.target.every(([x,y])=>x>=0&&y>=0&&x<q.gs&&y<q.gs));
+    assert.equal(new Set(q.target.map(c=>c.join(','))).size,q.target.length);
+    for(const [j,[a,b]] of q.choices.entries()){
+      assert.equal(a.length+b.length,q.target.length,'same cell count in every pair');
+      assert(partsLinked(a)&&partsLinked(b));
+      assert.equal(!!partsFit(q.target,a,b,q.turns),j===q.answer,'parts '+stage+'/'+seed+' option '+j);
+    }
+    if(q.turns>1)turned++;
+    boards++;
+  }
+  assert.equal(turned,10000);
+  const q=makeBoard(GAME.parts,8,11);
+  q.done={ok:false,a:String((q.answer+1)%q.choices.length)};
+  assert(/часть другой формы/.test(GAME.parts.explain(q)));
+  GAME.parts.render(q);assert.equal(q.split.length,q.choices[q.answer][0].length);
+  assert(!dailyGames(new Date(2026,0,5),true).includes('parts'),'legacy calendar unchanged');
+  console.log('0.8.8 · Сборка: '+boards+' boards, one fitting pair each, turns from stage 11 passed');
+}`,context);

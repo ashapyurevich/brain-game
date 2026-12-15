@@ -1878,6 +1878,13 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .ans.bad{position:relative}
 .ans.bad::after{content:"";position:absolute;top:7px;right:9px;width:12px;height:12px;background:
   linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%)}
+
+/* 0.8.8 · Сборка: the shape on top, pairs of pieces as answers */
+.parts-target{display:grid;place-items:center;padding:12px;border-radius:24px;background:var(--as)}
+.parts-target svg{width:min(52vw,190px,25dvh);height:auto}
+.parts-ans{min-height:76px;padding:10px}
+.parts-ans .parts-pair{width:100%;max-width:128px;max-height:72px}
+@media (max-height:640px){.parts-target{padding:8px}.parts-target svg{width:min(40vw,150px,21dvh)}.parts-ans{min-height:60px;padding:6px}.parts-ans .parts-pair{max-height:52px}}
 </style>
 </head>
 <body>
@@ -2397,6 +2404,18 @@ const LANG = (() => {
 const LOCALE = LANG === 'en' ? 'en-US' : 'ru-RU';
 const Q = LANG === 'en' ? ['\u201c', '\u201d'] : ['\u00ab', '\u00bb'];
 const EN = {
+"Сборка": "Pieces",
+"Найди две части, из которых складывается фигура": "Find the two pieces that make the shape",
+"Какие части сложатся? Их можно повернуть": "Which pieces fit? You may turn them",
+"Какие две части сложатся в фигуру?": "Which two pieces make the shape?",
+"Фигура из частей": "Shape to build",
+"Вариант": "Option",
+"Поверни части, и они закроют всю фигуру": "Turn the pieces and they cover the whole shape",
+"Две части вместе закрывают всю фигуру": "Together the two pieces cover the whole shape",
+"Правая часть другой формы": "The right piece has a different shape",
+"Левая часть другой формы": "The left piece has a different shape",
+"Сложи фигуру из двух частей.": "Build the shape from two pieces.",
+"Я ставлю большую часть в угол фигуры и смотрю, что осталось.": "I put the bigger piece in a corner of the shape and look at what is left.",
 "Профиль":"Profile",
 "Парусник":"Sailboat",
 "Лисёнок":"Fox",
@@ -4247,7 +4266,8 @@ const newPaths={
   shoal:'M7 8Q14 1 21 8Q14 15 7 8L3 11V5ZM16 8h.1M9 17q4-5 10 0-6 5-10 0l-3 2v-4z',
   vault:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM12 12l2-2M3 8h1m-1 8h1',
   ferry:'M6 11V6h12v5M10 6V3h4v3M5 17l-3-5 10-3 10 3-3 5M12 10v6M2 20q2.5 2 5 0t5 0 5 0 5 0',
-  inlay:'M3 4h6v3a3 3 0 0 0 6 0V4h6v16H3ZM9 20v-3a3 3 0 0 1 6 0v3'
+  inlay:'M3 4h6v3a3 3 0 0 0 6 0V4h6v16H3ZM9 20v-3a3 3 0 0 1 6 0v3',
+  parts:'M3 3h8v8H3ZM3 11v6h4v4h4v-6H7M14 6h7v7h-4v4h-3Z'
 };
 const seatNames=[T('круг'),T('треугольник'),T('квадрат'),T('ромб'),T('крест'),T('звезда'),T('сердце')];
 function seatShape(i){
@@ -4414,6 +4434,130 @@ function trainerGames(){
   ].map(g=>({...g,since:'0.6.2'}));
 }
 
+// 0.8.8 · New games from the plan (shapes, attention, memory). Draft art; Codex does the final pass.
+const PARTS_B='#5fb3a8',PARTS_BD='#3f8f85';
+function partsTurn(cells,turn){let c=norm(cells);for(let i=0;i<turn;i++)c=rot(c);return c}
+function partsLinked(cells){
+  if(!cells.length)return false;
+  const keys=new Set(cells.map(c=>c.join(','))),seen=new Set([cells[0].join(',')]),todo=[cells[0]];
+  while(todo.length){
+    const [x,y]=todo.pop();
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const k=(x+dx)+','+(y+dy);
+      if(keys.has(k)&&!seen.has(k)){seen.add(k);todo.push([x+dx,y+dy])}
+    }
+  }
+  return seen.size===cells.length;
+}
+// Where piece a sits inside the target so that piece b fills the rest, or null.
+function partsFit(target,a,b,turns){
+  if(a.length+b.length!==target.length)return null;
+  const want=new Set(target.map(c=>c.join(','))),rest=new Set();
+  for(let t=0;t<turns;t++)rest.add(keyOf(partsTurn(b,t)));
+  for(let t=0;t<turns;t++){
+    const p=partsTurn(a,t);
+    for(const [tx,ty] of target){
+      const placed=p.map(([x,y])=>(x+tx-p[0][0])+','+(y+ty-p[0][1]));
+      if(!placed.every(k=>want.has(k)))continue;
+      const left=target.filter(c=>!placed.includes(c.join(',')));
+      if(rest.has(keyOf(norm(left))))return placed;
+    }
+  }
+  return null;
+}
+function partsGrow(cells,size,inside){
+  const has=new Set(cells.map(c=>c.join(',')));
+  for(let guard=0;cells.length<size&&guard<400;guard++){
+    const [x,y]=pick(cells),[dx,dy]=pick([[1,0],[-1,0],[0,1],[0,-1]]),k=(x+dx)+','+(y+dy);
+    if(has.has(k)||!inside(x+dx,y+dy))continue;
+    has.add(k);cells.push([x+dx,y+dy]);
+  }
+  return cells;
+}
+// The wrong pair: one cell of one piece moved next to it. Same number of cells, so counting alone never tells.
+function partsNudge(piece){
+  for(let guard=0;guard<60;guard++){
+    const drop=ri(0,piece.length-1),kept=piece.filter((_,i)=>i!==drop);
+    if(kept.length&&!partsLinked(kept))continue;
+    const [x,y]=pick(kept.length?kept:piece),[dx,dy]=pick([[1,0],[-1,0],[0,1],[0,-1]]);
+    const cell=[x+dx,y+dy];
+    if(kept.some(c=>c[0]===cell[0]&&c[1]===cell[1])||(cell[0]===piece[drop][0]&&cell[1]===piece[drop][1]))continue;
+    const next=norm([...kept,cell]);
+    if(keyOf(next)!==keyOf(norm(piece)))return next;
+  }
+  return null;
+}
+function partsSvg(cells,fill,shadow,w,h,ox=0,oy=0){
+  return cells.map(([x,y])=>`<rect x="${(ox+x)*10+.6}" y="${(oy+y)*10+1.4}" width="8.8" height="8.8" rx="2.4" fill="${shadow}"/><rect x="${(ox+x)*10+.6}" y="${(oy+y)*10+.6}" width="8.8" height="8.8" rx="2.4" fill="${fill}"/>`).join('');
+}
+function partsSize(pair){
+  const size=c=>[Math.max(...c.map(v=>v[0]))+1,Math.max(...c.map(v=>v[1]))+1];
+  const [aw,ah]=size(pair[0]),[bw,bh]=size(pair[1]);
+  return {aw,ah,bw,bh,w:aw+1+bw,h:Math.max(ah,bh,2)};
+}
+// Every answer uses the same cell size, so a piece never looks bigger only because its pair is smaller.
+function partsPair(pair,box){
+  const {aw,ah,bh,w,h}=partsSize(pair),W=box.w,H=box.h,ox=(W-w)/2;
+  return `<svg class="parts-pair" viewBox="-2 -2 ${W*10+4} ${H*10+4}" aria-hidden="true">${partsSvg(pair[0],'var(--a)','var(--ad)',W,H,ox,(H-ah)/2)}${partsSvg(pair[1],PARTS_B,PARTS_BD,W,H,ox+aw+1,(H-bh)/2)}</svg>`;
+}
+function partsBoard(q){
+  const split=q.done?new Set(q.split):null,n=q.gs;
+  const grid=Array.from({length:n*n},(_,i)=>`<rect x="${i%n*10+.6}" y="${Math.floor(i/n)*10+.6}" width="8.8" height="8.8" rx="2.4" fill="#00000009"/>`).join('');
+  const cells=q.target.map(([x,y])=>{
+    const a=!split||split.has(x+','+y);
+    return partsSvg([[x,y]],split?(a?'var(--a)':PARTS_B):'var(--ai)',split?(a?'var(--ad)':PARTS_BD):'#00000040',n,n);
+  }).join('');
+  return `<svg viewBox="-2 -2 ${n*10+4} ${n*10+4}" role="img" aria-label="${T('Фигура из частей')}">${grid}${cells}</svg>`;
+}
+function newGames088(){
+  return [
+    {
+      id:'parts',area:'spatial',name:T('Сборка'),how:T('Найди две части, из которых складывается фигура'),
+      make(L,stage=L*2){
+        const gs=stage<4?3:stage<12?4:5,size=at([4,5,6,6,7,7,8,8,9,10],L),turns=stage>=10?4:1,count=stage<4?3:4;
+        for(let tries=0;tries<400;tries++){
+          const inside=(x,y)=>x>=0&&y>=0&&x<gs&&y<gs;
+          const target=partsGrow([[ri(0,gs-1),ri(0,gs-1)]],size,inside);
+          if(target.length<size)continue;
+          const keys=new Set(target.map(c=>c.join(',')));
+          const a=partsGrow([pick(target)],Math.floor(size/2)+(size%2&&R()<.5?1:0),(x,y)=>keys.has(x+','+y));
+          const b=target.filter(c=>!a.some(d=>d[0]===c[0]&&d[1]===c[1]));
+          if(!partsLinked(b)||!b.length)continue;
+          const show=piece=>turns>1?partsTurn(piece,ri(0,3)):norm(piece);
+          const right=[show(a),show(b)],choices=[right],seen=new Set([keyOf(right[0])+'|'+keyOf(right[1])]);
+          for(let guard=0;choices.length<count&&guard<120;guard++){
+            const m=ri(0,1),moved=partsNudge(right[m]);
+            if(!moved)continue;
+            const pair=m?[right[0],show(moved)]:[show(moved),right[1]];
+            const key=keyOf(pair[0])+'|'+keyOf(pair[1]);
+            if(seen.has(key)||partsFit(target,pair[0],pair[1],turns))continue;
+            seen.add(key);choices.push(pair);
+          }
+          if(choices.length<count)continue;
+          const order=shuffle(choices.map((_,i)=>i)),list=order.map(i=>choices[i]);
+          const shape=norm(target),w=Math.max(...shape.map(c=>c[0]))+1,h=Math.max(...shape.map(c=>c[1]))+1;
+          const ox=Math.floor((gs-w)/2),oy=Math.floor((gs-h)/2);
+          return {gs,target:shape.map(([x,y])=>[x+ox,y+oy]),
+            choices:list,answer:order.indexOf(0),opts:list.map((_,i)=>i),turns,split:[]};
+        }
+        return null;
+      },
+      prompt:q=>q.turns>1?T('Какие части сложатся? Их можно повернуть'):T('Какие две части сложатся в фигуру?'),
+      render:q=>{
+        if(q.done&&!q.split.length)q.split=partsFit(q.target,...q.choices[q.answer],q.turns)||[];
+        const sizes=q.choices.map(partsSize),box={w:Math.max(...sizes.map(v=>v.w)),h:Math.max(...sizes.map(v=>v.h))};
+        return `<div class="parts-target">${partsBoard(q)}</div>`+choiceHtml(q,q.opts,q.answer,i=>partsPair(q.choices[i],box)+`<span class="sr-only">${T('Вариант')} ${i+1}</span>`,()=>'parts-ans');
+      },
+      pick:mailPick,
+      explain(q){
+        if(!q.done||q.done.ok||Number(q.done.a)===q.answer)return q.turns>1?T('Поверни части, и они закроют всю фигуру'):T('Две части вместе закрывают всю фигуру');
+        const wrong=q.choices[Number(q.done.a)],right=q.choices[q.answer];
+        const side=keyOf(wrong[0])===keyOf(right[0])?1:0;
+        return side?T('Правая часть другой формы'):T('Левая часть другой формы');
+      }
+    }
+  ].map(g=>({...g,since:'0.8.8'}));
+}
 const GAMES = [
   {
     id: 'flash', area: 'memory', name: T('Огоньки'),
@@ -4898,7 +5042,7 @@ const GAMES = [
       return q.selected+v===q.target?'ok':'bad';
     },
     explain:q=>q.pair.join(' + ')+' = '+q.target
-  },...postalGames(),...trainerGames()
+  },...postalGames(),...trainerGames(),...newGames088()
 ];
 const GAME = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const icon = (id, size=24) => (Object.hasOwn(newPaths,id)||mailIds.includes(id))?`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${newPaths[id]??postagePaths[mailIds.indexOf(id)]}"/></svg>`:`<svg${size ? ` width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#g-${id}"/></svg>`;
@@ -7530,7 +7674,8 @@ function resultTip(r){
       fold:T('Посчитай клетки от точки до сгиба.'),
       queue:T('Начни с того, перед кем никого нет.'),
       typo:T('Я сравниваю знаки сверху вниз, по одному столбцу.'),
-      blocks:T('Считай по столбикам, вместе со скрытыми кубиками.')
+      blocks:T('Считай по столбикам, вместе со скрытыми кубиками.'),
+      parts:T('Я ставлю большую часть в угол фигуры и смотрю, что осталось.')
     };
     return hints[r.id]||T('Давай ещё раз посмотрим на сложные задачи.');
   }
@@ -7708,7 +7853,8 @@ const coachTips={
   change:T('Посчитай сдачу.'),pair:T('Подбери два слагаемых.'),code:T('Вспомни закрытую цифру.'),
   typo:T('Сравни две строки.'),beads:T('Найди пропавшую бусину.'),cargo:T('Уравновесь лодку.'),helm:T('Поверни штурвал.'),
   seats:T('Запомни соседей по ряду.'),shoal:T('Сосчитай рыбок в стайке.'),vault:T('Подбери код по подсказкам.'),
-  ferry:T('Узнай, сколько длился рейс.'),inlay:T('Закрой дырки в узоре.')
+  ferry:T('Узнай, сколько длился рейс.'),inlay:T('Закрой дырки в узоре.'),
+  parts:T('Сложи фигуру из двух частей.')
 };
 function renderCoach(){
   const day=dateKey(new Date()),ids=dailyCandidates(day),p=state.plan;
@@ -7801,7 +7947,7 @@ const boardSeconds=Object.freeze({
   shade:1.55,match:2,flock:2,typo:2.5,stroop:1.35,shoal:2.5,
   sequence:3,rule:3,beads:3,balance:3,queue:3,vault:5,
   pair:2.5,arith:2,compare:1.5,change:3,cargo:3,ferry:3.5,
-  path:4,fold:3,helm:3,blocks:3,mirror:2.5,inlay:3
+  path:4,fold:3,helm:3,blocks:3,mirror:2.5,inlay:3,parts:4
 });
 function roundPoints(work,correct,wrong){
   if(!correct)return 0;
@@ -8579,7 +8725,7 @@ function dailyGames(date = new Date(),legacy=false) {
     R = seeded((day * 100019) ^ 0x51ac);
     const areas = shuffle(AREA_ORDER).slice(0,3);
     return areas.map(area => {
-      const games = GAMES.filter(g => g.area === area&&(!legacy||g.since!=='0.6.2'));
+      const games = GAMES.filter(g => g.area === area&&(!legacy||!['0.6.2','0.8.8'].includes(g.since)));
       // Shift one place after each complete cycle. A skill occupied every other
       // day by the coach must not permanently hide half of its six games.
       const offset=legacy?0:Math.floor(day/games.length);
@@ -9044,6 +9190,7 @@ function toggleFavorite(button){
   if(on)tone('step');
 }
 let gameFilter='all';
+const FRESH_SINCE='0.8.8';
 function freshGames(games){
   return `<div class="fresh-list">${games.map(g=>{
     const best=recordOf('single',g.id,state.diff)?.best;
@@ -9053,7 +9200,7 @@ function freshGames(games){
   }).join('')}</div>`;
 }
 function renderGames() {
-  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since==='0.6.2':state.plays[g.id]>0));
+  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since===FRESH_SINCE:state.plays[g.id]>0));
   main.innerHTML = `<section class="screen">
     <div class="between"><h1 tabindex="-1">${T('Игры')}</h1><small>${T('60 с на раунд')}</small></div>
     ${segHtml(state.diff)}
@@ -9064,7 +9211,7 @@ function renderGames() {
     ${gameFilter==='new'?freshGames(games):AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${games.filter(g=>g.area===area).map(g=>{
         const best=recordOf('single',g.id,state.diff)?.best;
-        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.6.2'&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3>${best?`<small class="best">${T('Рекорд')} ${fmt(best)}</small>`:''}</button>`;
+        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since===FRESH_SINCE&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3>${best?`<small class="best">${T('Рекорд')} ${fmt(best)}</small>`:''}</button>`;
       }).join('')}</div>`).join('')}
   </section>`;
 }
