@@ -19,6 +19,12 @@ for(const lang of ['ru','en']){
  assert.equal(title,await page.evaluate(()=>roads[1][0]))
  assert.equal(await page.locator('.jump-trigger').getAttribute('aria-label')!==null,true)
  await fits('map '+lang)
+ // Home path and big map mark the same lessons the same way.
+ const marks=await page.evaluate(()=>{state.road=readRoad({best:[5,4,5,3,5,5,4]});show('today')
+  const home=[...document.querySelectorAll('.coast .pier')].map(p=>p.classList.contains('locked')?'locked':p.classList.contains('perfect')?'perfect':p.classList.contains('passed')?'passed':'open')
+  show('road');const map=[5,6,7,8,9].map(k=>document.querySelector(`.lesson-node[data-lesson="${k}"]`)).map(b=>['locked','perfect','passed'].find(c=>b.classList.contains(c))||'open')
+  return [home,map]})
+ assert.deepEqual(marks[0],marks[1])
  // A miss: when the reason only repeats what the board now shows, Chip says the short line.
  const hints=await page.evaluate(()=>{
   const out=[]

@@ -1831,6 +1831,16 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .fresh-list .gcard>svg{color:var(--ai)}
 #path-progress strong{position:relative}
 @media(max-height:700px){.welcome:has([data-action=welcome-probe]) .grid{width:min(78vw,30dvh)}.welcome-foot:has([data-action=welcome-probe]){gap:2px}}
+/* 0.8.5 · the home path uses the marks of the big map */
+.pier{background:#58b46d;box-shadow:0 5px #3a8a50,0 8px #62481a20}
+.pier.passed{background:#7cc58a;box-shadow:0 5px #4f9a60}
+.pier.perfect{background:#ffbf3e;box-shadow:0 5px #d8901d}
+.pier.locked{color:#a49c8b;background:#e7e1d3;box-shadow:0 4px #cdc4b0}
+.pier.here{background:#58b46d;color:#fff;box-shadow:0 5px #3a8a50,0 0 0 6px #ffffffa0}
+.pier>svg{width:60%;height:60%}
+.pier.flag-stop>svg{width:70%;height:70%}
+.quick-links .bay-gift .chest-art{width:42px;height:37px}
+@media(max-height:650px){.quick-links .bay-gift .chest-art{width:34px;height:30px}}
 /* 0.8.5 · one interface language: shared fixes for the core path */
 .parked-list{display:grid;gap:10px}
 .parked-list .btn{min-height:52px;font-size:.95rem}
@@ -8860,9 +8870,7 @@ function coastPath(){
   const k=roadCurrent(),r=state.road,first=k-k%5,chapter=Math.floor(k/20);
   const [,sea,line,deep]=roads[chapter];
   const [bank,foam,land,dots]=shores71[chapter];
-  const id=r.draft?(r.packs[k]?.id||originalRoad[k]):roadGames[k];
   const final=r.best.length===100&&!r.draft;
-  const mix=isCheck(k)&&(!r.draft||r.packs[k]?.ids);
   const marks=[[105,235],[207,194],[260,116],[164,87],[67,48]];
   const path='M105 235C147 236 163 204 207 194S294 113 260 116S201 89 164 87S84 102 67 48';
   return `<section class="coast place-${chapter}" style="--sea:${chapter===4?'#403e7c':sea};--deep:${deep}">
@@ -8880,8 +8888,9 @@ function coastPath(){
     <div class="coast-sign">${roadArt(chapter)}</div>
     ${marks.map(([x,y],i)=>{
       const j=first+i,locked=!accessible(r,j),done=markAt(r,j),active=j===k;
-      return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''}" style="left:${100*x/340}%;top:${100*y/280}%">
-        ${done?(done===5?'★':'✓'):locked?i+1:mix?flagIcon():icon(id,27)}
+      // Same marks as the big map: lock, white star to play, check when passed, gold star when flawless.
+      return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''} ${done===5?'perfect':''}" style="left:${100*x/340}%;top:${100*y/280}%">
+        ${done?levelGlyph(done===5?'open':'done'):locked?levelGlyph('locked'):isCheck(j)?flagIcon():levelGlyph('open')}
         ${active?`<span class="guide at-${i} ${i===2||i===1?'west':''}">${chameleon()}</span>`:''}</span>`
     }).join('')}
     <button class="open-coast" data-action="road" aria-label="${T('К карте')} · ${levelText(k)}"></button>
