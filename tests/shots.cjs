@@ -1,6 +1,7 @@
 // Screenshots of the core path for visual review (not a pass/fail test).
 // node tests/shots.cjs <out-dir>   · env CHROME, CHROME_NO_SANDBOX as for mobile-smoke
 // Screens: welcome, today, map, map card, landing, task, miss, result, review.
+// env EXTRA_CSS: a style block added on every screen (palette trials).
 // Sizes 320x568, 360x740, 412x892 · ru/en · text 100% and 130% (Android text zoom cap).
 const {chromium}=require('playwright')
 const {mkdirSync}=require('node:fs')
@@ -40,6 +41,7 @@ for(const lang of langs)for(const zoom of zooms)for(const [w,h] of sizes){
   try{
    const r=await page.evaluate(fn)
    if(r==='reload')await page.reload()
+   if(process.env.EXTRA_CSS)await page.addStyleTag({content:process.env.EXTRA_CSS})
    if(zoom!==100)await page.addStyleTag({content:`html{-webkit-text-size-adjust:${zoom}%;text-size-adjust:${zoom}%}`})
    await page.waitForTimeout(350)
    if(only&&!only.includes(name))continue
