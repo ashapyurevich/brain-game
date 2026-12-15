@@ -1531,13 +1531,31 @@ vm.runInContext(`{
   for(const id of ['parts','hops','lone'])assert.equal(roadGames.filter(g=>g===id).length,2);
   for(const row of courses)assert.equal(new Set(row.map(id=>GAME[id].area)).size,5);
   for(const k of [52,54,99]){
-    const old=courseGames(k,courses087),raw={v:71,ids:old,seeds:old.map((_,i)=>i+1),levels:old.map(()=>3)};
+    const old=courseGames(k,courses087,stageCount087),raw={v:71,ids:old,seeds:old.map((_,i)=>i+1),levels:old.map(()=>3)};
     assert.deepEqual(roadPack(raw,k).ids,old,'old pack '+k);
     const fresh=newPack(k);
     assert.deepEqual(roadPack(JSON.parse(JSON.stringify(fresh)),k).ids,courseGames(k));
     assert(!roadPack({...raw,ids:old.map(()=>'flash')},k),'foreign ids rejected '+k);
   }
-  const saved=readRoad({schema:2,best:Array(52).fill(5),packs:{52:{v:71,ids:courseGames(52,courses087),seeds:[1,2,3,4,5,6].slice(0,stageCount(52)),levels:Array(stageCount(52)).fill(4)}},draft:{k:52,answers:[true,false]}});
+  const saved=readRoad({schema:2,best:Array(52).fill(5),packs:{52:{v:71,ids:courseGames(52,courses087,stageCount087),seeds:[1,2,3,4,5,6,7].slice(0,stageCount087(52)),levels:Array(stageCount087(52)).fill(4)}},draft:{k:52,answers:[true,false]}});
   assert.equal(saved.packs[52].id,'blocks');assert.deepEqual(saved.draft.answers,[true,false]);
   console.log('0.8.8 · New games on the map: 6 lessons, same areas, old packs kept passed');
+}`,context);
+
+vm.runInContext(`{
+  // 0.8.8 · Balance: lesson length follows how long a board takes, 4–7 boards, checkpoints keep 5.
+  const work=k=>courseGames(k).reduce((s,id)=>s+boardSeconds[id],0),old=k=>courseGames(k,courses087,stageCount087).reduce((s,id)=>s+boardSeconds[id],0);
+  const now=[],before=[];
+  for(let k=0;k<100;k++){
+    const n=stageCount(k);assert(n>=4&&n<=7);if(isCheck(k))assert.equal(n,5);
+    now.push(work(k));before.push(old(k));
+  }
+  const spread=a=>Math.max(...a)/Math.min(...a);
+  assert(spread(now)<3&&spread(before)>5,'spread '+spread(before).toFixed(1)+' -> '+spread(now).toFixed(1));
+  assert.equal(stageCount(20),5,'seven code boards become five');assert.equal(stageCount(93),6,'four compare boards become six');
+  // A 0.8.7 draft of seven code boards keeps its seven boards.
+  const old7=courseGames(20,courses087,stageCount087);assert.equal(old7.length,7);
+  const r=readRoad({schema:2,best:Array(20).fill(5),packs:{20:{v:71,ids:old7,seeds:old7.map((_,i)=>i+9),levels:old7.map(()=>2)}},draft:{k:20,answers:[true,true,true,true,false]}});
+  assert.equal(r.packs[20].seeds.length,7);assert.equal(r.draft.answers.length,5);
+  console.log('0.8.8 · Balance: lesson work spread '+spread(before).toFixed(1)+'x -> '+spread(now).toFixed(1)+'x, old drafts keep their length passed');
 }`,context);

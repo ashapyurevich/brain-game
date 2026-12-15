@@ -5730,15 +5730,21 @@ for(const [row,col,id] of ROAD_088)courses[row][col]=id;
 const roadGames=courses.flat();
 const isCheck=k=>k>=0&&k<100&&k%5===4;
 const lessonLengths=[[5,4,6,4],[4,6,5,7],[6,5,4,6],[5,7,6,4],[7,4,5,6]];
-function stageCount(k){return isCheck(k)?5:lessonLengths[Math.floor(k/5)%5][k%5]}
+function stageCount087(k){return isCheck(k)?5:lessonLengths[Math.floor(k/5)%5][k%5]}
+// 0.8.8 · Balance: a lesson of a slow game (code, vault) gets fewer boards, a quick one
+// (compare, shade) more, so lessons take a similar time. The rhythm of the rows stays.
+function stageCount(k){
+  if(isCheck(k))return 5;
+  return Math.max(4,Math.min(7,Math.round(stageCount087(k)*Math.sqrt(3/boardSeconds[roadGames[k]]))));
+}
 function taskCount(t){return t?.road&&t.pack?t.pack.seeds.length:5}
 function clearGoal(n){return Math.ceil(n*.6)}
 function pathGoal(n){
   const misses=n-clearGoal(n);
   return LANG==='en'?'You can miss '+misses:'Можно ошибиться '+misses+' '+plural(misses,'раз','раза','раз');
 }
-function courseGames(k,rows=courses){
-  if(!isCheck(k))return Array(stageCount(k)).fill(rows[Math.floor(k/5)][k%5]);
+function courseGames(k,rows=courses,count=stageCount){
+  if(!isCheck(k))return Array(count(k)).fill(rows[Math.floor(k/5)][k%5]);
   const row=rows[Math.floor(k/5)];
   return [1,3,0,2,4].map(i=>row[i]);
 }
@@ -5746,7 +5752,8 @@ function roadPack(raw,k){
   if(!raw||!Array.isArray(raw.seeds)||!raw.seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff))return null;
   const seeds=raw.seeds.slice();
   if(raw.v===71){
-    const now=courseGames(k),ids=Array.isArray(raw.ids)&&now.some((id,i)=>id!==raw.ids[i])?courseGames(k,courses087):now;
+    // A pack saved by 0.8.7 keeps its games and its length.
+    const now=courseGames(k),ids=Array.isArray(raw.ids)&&(raw.ids.length!==now.length||now.some((id,i)=>id!==raw.ids[i]))?courseGames(k,courses087,stageCount087):now;
     if(seeds.length!==ids.length||!Array.isArray(raw.ids)||raw.ids.length!==ids.length||
       !ids.every((id,i)=>id===raw.ids[i])||!Array.isArray(raw.levels)||raw.levels.length!==ids.length||
       !raw.levels.every(n=>Number.isInteger(n)&&n>=0&&n<=MAX_LEVEL))return null;
@@ -6196,7 +6203,7 @@ function levelTrail(L,g){
       return `<button class="map-chest ${cs}" data-module="${it.chest}" style="left:${50+it.dx}%;top:${it.y}px" ${cs==='ready'?'':'disabled'} aria-label="${T('Сундук модуля')} ${it.chest+1}. ${cs==='open'?T('Сундучок открыт'):cs==='ready'?T('Открыть сундучок'):T('Пройди модуль, чтобы открыть')}">${chestArt(cs==='open'?'open':'closed',tier)}</button>`;
     }
     const {k,dx}=it,st=lessonState(k),here=k===cur,glow=k===gift,check=isCheck(k);
-    const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:stageCount(k);
+    const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:r.packs[k]?.seeds.length??stageCount(k);
     return `<button class="lesson-node ${st} ${here?'here':''} ${check?'check':''} ${glow?'surprise':''}" data-lesson="${k}" style="left:${50+dx}%;top:${it.y}px" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===k}" aria-label="${levelText(k)}. ${roadTitle(k)}. ${st==='locked'?T('Закрыт'):st==='perfect'?'★':st==='passed'?'✓':T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">
       ${here?levelRing(done*5/total,86,'#58b46d'):''}<b>${lessonGlyph(k,st)}</b>${glow?`<i class="surprise-badge">${shellIcon(18)}</i>`:''}${here?`<span class="level-chip ${dx>0?'':'west'}">${chameleon()}</span>`:''}</button>
       ${mapOpen===k?`<div class="level-pop" style="top:${it.y+50}px">${lessonCard(k)}</div>`:''}
