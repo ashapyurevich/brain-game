@@ -1230,6 +1230,7 @@ button.purse{border:0;font:inherit;font-weight:880;min-height:32px}
 .bay{position:relative;width:100%;height:clamp(200px,43dvh,390px);background:var(--sea)}
 .waves{width:100%;height:100%;display:block}
 .coast-sign{position:absolute;width:13%;right:5%;bottom:4%}
+.shore-lantern{position:absolute;width:9%;left:5%;bottom:5%;pointer-events:none}
 .pier,.bay-gift{position:absolute;border:0;margin:0;padding:0;display:grid;place-items:center}
 .pier{transform:translate(-50%,-50%);width:clamp(44px,7.6dvh,62px);aspect-ratio:1;border:4px solid #fffaf0;border-radius:50%;font-weight:950;font-size:19px;background:#48ac66;color:white;box-shadow:0 5px #237445,0 8px #62481a20}
 .pier.locked{opacity:1;color:#78694f;background:#f1dfb8;box-shadow:0 4px #c5aa78}
@@ -8908,6 +8909,19 @@ function skyMarks(c){
 }
 
 
+// 0.8.7 · «Берег помнит»: the first finished module lights a lantern on the home coast and it stays.
+// Draft art; Codex does the final pass. Decor only: sits on the sand left of the path, never on it.
+function shoreLantern(){
+  return `<svg class="shore-lantern" viewBox="0 0 40 72" aria-hidden="true">
+   <circle cx="20" cy="22" r="18" fill="#ffd66b" opacity=".35"/>
+   <ellipse cx="20" cy="68" rx="11" ry="3.5" fill="#00000022"/>
+   <path d="M18 34h4v34h-4z" fill="#6f4a2b"/><path d="M13 66h14" stroke="#6f4a2b" stroke-width="4" stroke-linecap="round"/>
+   <path d="M12 14h16l-2 20H14Z" fill="#ffe08a" stroke="#4b3426" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M17 19h6v10h-6z" fill="#fff6c9"/>
+   <path d="M10 14h20M15 9h10l3 5H12Z" fill="#c2603d" stroke="#4b3426" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M20 4v5" stroke="#4b3426" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>`;
+}
 function coastPath(){
   const k=roadCurrent(),r=state.road,first=k-k%5,chapter=Math.floor(k/20);
   const [,sea,line,deep]=roads[chapter];
@@ -8928,6 +8942,7 @@ function coastPath(){
      ${skyMarks(chapter)}
     </svg>
     <div class="coast-sign">${roadArt(chapter)}</div>
+    ${moduleChest(0)==='closed'?'':shoreLantern()}
     ${marks.map(([x,y],i)=>{
       const j=first+i,locked=!accessible(r,j),done=markAt(r,j),active=j===k;
       // Same marks as the big map: lock, white star to play, check when passed, gold star when flawless.

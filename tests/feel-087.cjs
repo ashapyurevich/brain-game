@@ -51,8 +51,17 @@ for(const motion of ['no-preference','reduce']){
   assert.equal(hop[5],'null','no walk after a failed lesson')
   assert.equal(hop[8],0)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'map too wide')
+  // «Берег помнит»: no lantern until the first module (10 lessons) is finished, then it stays, off the path.
+  const lamp=await page.evaluate(()=>{
+    const at=n=>{state.road=readRoad({best:Array(n).fill(3),chests:[]});show('today');
+      const l=document.querySelector('.coast .shore-lantern');if(!l)return 'none'
+      const b=l.getBoundingClientRect(),hit=[...document.querySelectorAll('.coast .pier')].some(p=>{const r=p.getBoundingClientRect();return r.left<b.right&&b.left<r.right&&r.top<b.bottom&&b.top<r.bottom})
+      return [getComputedStyle(l).pointerEvents,l.getAttribute('aria-hidden'),hit].join(' ')}
+    return [at(9),at(10),at(47),at(99)]
+  })
+  assert.deepEqual(lamp,['none','none true false','none true false','none true false'])
   await page.close()
 }
-console.log('0.8.7 · Miss steps back with a cross, Chip walks to the next stop after a win (reduced motion: no walk) passed')
+console.log('0.8.7 · Miss steps back with a cross, Chip walks to the next stop after a win (reduced motion: no walk), lantern after the first module passed')
 }finally{await browser.close()}
 })()
