@@ -117,6 +117,22 @@ assert.match(skill[2],/^Сегодня [01] из 1\. Первый результ
 assert.equal(skill[3],'Сегодня 4 из 5. Обычно 3 из 5')
 assert.equal(skill[4],'Сегодня 4 из 5')
 assert.equal(skill[5],'{"arith/3":{"2027-01-02":[1,2]}}')
+// Harder favourite: only when nothing is due and today's riddle is over; one step above the best clean result.
+const harder=await page.evaluate(()=>{
+  const t=dateKey(new Date()),out=[]
+  state.mentor.due=[];state.favorites=[]
+  state.skillLog={'arith/6':{[dayBefore(3)]:[5,5],[dayBefore(2)]:[2,5],[t]:[4,5]},'flash/4':{[t]:[3,3]}}
+  state.riddles={};show('today');out.push(!!document.querySelector('.harder-line'))
+  state.riddles={[t]:{picks:[riddleState(t).answer],spent:5}};show('today');out.push(document.querySelector('.harder-line small')?.textContent)
+  out.push(document.querySelector('.harder-line b').textContent)
+  state.favorites=['flash'];show('today');out.push(document.querySelector('.harder-line b').textContent)
+  document.querySelector('.harder-line').click();out.push(view+' '+practice.free+' '+practice.items[0].id+'/'+practice.items[0].stage+' '+practice.back)
+  exitPractice();out.push(view)
+  state.skillLog={'arith/6':{[t]:[4,5]}};state.favorites=[];show('today');out.push(!!document.querySelector('.harder-line'),!!document.querySelector('.riddle-line'))
+  state.skillLog={};state.riddles={};persist()
+  return [out,GAME.arith.name,GAME.flash.name]
+})
+assert.deepEqual(harder[0],[false,'На ступень выше, без таймера',harder[1]+' · Ступень 8',harder[2]+' · Ступень 6','practice true flash/5 today','today',false,true])
 // English and the narrow screen.
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'en'));await page.reload()
 await page.evaluate(()=>{state.riddles={};show('today')})

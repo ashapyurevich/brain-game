@@ -1852,8 +1852,8 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .related-actions{display:grid;grid-template-columns:minmax(0,1fr) auto}
 .related-actions>.btn:only-child{grid-column:1/-1}
 .related-actions .btn-quiet{white-space:nowrap;padding-inline:12px}
-.riddle-line>div{display:block!important;min-width:0}
-.riddle-line b,.riddle-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.riddle-line>div,.harder-line>div{display:block!important;min-width:0}
+.riddle-line b,.riddle-line small,.harder-line b,.harder-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skill-card ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .skill-card li{display:grid;gap:2px}
 .skill-card small{color:var(--muted);font-weight:720;font-variant-numeric:tabular-nums}
@@ -9507,7 +9507,7 @@ function freeBoard(stage) {
   show('practice');
 }
 function freeHeader(p,item){
-  return `<div class="between"><button class="close" data-action="practice-exit" aria-label="${T('К выбору режима')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
+  return `<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):T('К выбору режима')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
     <b>${T('Без таймера')}</b><label class="free-level">${T('Ст.')} <select aria-label="${T('Ступень')}" id="free-stage">${Array.from({length:MAX_LEVEL+1},(_,i)=>`<option value="${i+1}" ${i===item.stage?'selected':''}>${i+1}</option>`).join('')}</select></label></div>
     ${freeChain(p)}`;
 }
@@ -9614,8 +9614,45 @@ function riddleLine(){
     s.picks.length?(en?'Tries left: ':'Осталось попыток: ')+(3-s.picks.length):(en?'One for everyone, three tries':'Одна на всех, три попытки');
   return `<button class="revisit-card riddle-line area-spatial" data-action="riddle"><span>${icon('path',26)}</span><div><b>${en?'Riddle of the day':'Загадка дня'} · №${riddleNumber(day)}</b><small>${sub}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
 }
-// One extra line under the shore: a mistake to revisit comes first (plan, section 6), then the riddle.
-function todayLine(){return dueButton()||riddleLine()}
+// 0.8.6 · No misses to revisit: once today's riddle is over, offer one step up in a favourite game.
+// Favourite = marked by the player, else the game played on most days. The step is one above the best clean result.
+function harderPick(){
+  const played=new Map();
+  for(const [key,days] of Object.entries(state.skillLog)){
+    const [id,stage]=key.split('/'),list=Object.values(days);
+    const row=played.get(id)??{days:0,clean:-1};
+    row.days+=list.length;
+    if(list.some(([r,n])=>r===n))row.clean=Math.max(row.clean,Number(stage));
+    played.set(id,row);
+  }
+  const order=[...state.favorites,...[...played].filter(([,v])=>v.days>=3).sort((a,b)=>b[1].days-a[1].days).map(([id])=>id)];
+  for(const id of order){
+    const clean=played.get(id)?.clean??-1;
+    if(clean<0||clean>=MAX_LEVEL)continue;
+    return {id,stage:clean+1};
+  }
+  return null;
+}
+function harderLine(){
+  const pick=harderPick();
+  if(!pick)return '';
+  const g=GAME[pick.id],en=LANG==='en';
+  return `<button class="revisit-card harder-line area-${g.area}" data-action="harder"><span>${icon(g.id,26)}</span><div><b>${g.name} · ${T('Ступень')} ${pick.stage+1}</b><small>${en?'One step harder, no timer':'На ступень выше, без таймера'}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
+function startHarder(){
+  const pick=harderPick();
+  if(!pick||view!=='today')return;
+  practice={free:true,back:'today',temporary:true,index:0,chain:0,items:[{id:pick.id,stage:pick.stage,seed:0}]};
+  unlockSound();freeBoard(pick.stage);
+}
+// One extra line under the shore: a mistake to revisit comes first (plan, section 6), then the riddle,
+// then, when the riddle is over and nothing is due, one step up in a favourite game.
+function todayLine(){
+  const due=dueButton();
+  if(due)return due;
+  const s=riddleState(dateKey(new Date()));
+  return (s.solved||s.over)&&harderLine()||riddleLine();
+}
 function startRiddle(){
   if(view!=='today')return;
   const day=dateKey(new Date());
@@ -10554,6 +10591,7 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'free-up': tone('promote');freeBoard(practice.items[0].stage+1);break;
     case 'recall-due': startDue();break;
     case 'riddle': startRiddle();break;
+    case 'harder': startHarder();break;
     case 'riddle-share': shareRiddle(button);break;
     case 'related': nextPracticeBoard();break;
     case 'practice': openPractice(); break;
