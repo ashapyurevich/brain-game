@@ -202,11 +202,12 @@ nav button.is-pressed{transform:scale(.88)}
 .prompt{font-size:clamp(1.3rem,6vw,1.6rem);text-align:center;margin-top:4px;min-height:2.1rem;outline:none}
 .stage{display:grid;gap:14px;align-content:start;min-height:300px}
 .grid{width:min(100%,46dvh,350px);margin:0 auto;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
-.cell{border:2px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 4px 0 var(--line-dark);aspect-ratio:1;display:grid;place-items:center;min-width:0;font-size:clamp(1rem,5.5vw,1.45rem);font-weight:900;padding:0;transition:transform .1s,box-shadow .1s,background .15s;color:var(--ink)}
+.cell{border:2px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 4px 0 var(--line-dark);aspect-ratio:1;display:grid;place-items:center;min-width:0;font-size:clamp(1.17rem,5.5vw,1.45rem);font-weight:900;padding:0;transition:transform .1s,box-shadow .1s,background .15s;color:var(--ink)}
 .cell.is-pressed:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line-dark)}
 .cell:disabled{cursor:default}
 .cell.lit{background:var(--a);border-color:var(--a);box-shadow:0 4px 0 var(--ad);color:#fff;animation:pop .35s var(--spring) both}
-.cell.good{background:var(--green);border-color:var(--green);box-shadow:0 4px 0 var(--green-dark);color:#fff;animation:pop .3s var(--spring)}
+.cell.good{background:var(--green-dark);border-color:var(--green-dark);box-shadow:0 4px 0 var(--green-ink);color:#fff;animation:pop .3s var(--spring)}
+.cell.lit:not(:empty){background:var(--ad);border-color:var(--ad);box-shadow:0 4px 0 var(--ai)}
 .cell.bad,.ans.bad{background:var(--coral-soft);border-color:#f0b4a5;box-shadow:0 4px 0 #f0b4a5;color:var(--coral-ink);animation:shake .35s}
 .cell.hint{border:3px dashed var(--green);color:var(--green-ink)}
 .cell.start{background:var(--as);border-color:var(--a)}
@@ -232,6 +233,7 @@ nav button.is-pressed{transform:scale(.88)}
 .qcard{display:grid;place-items:center;gap:10px;min-height:130px;padding:20px;border-radius:28px;background:var(--as);text-align:center}
 .qcard .expr{font-size:clamp(2rem,10vw,2.7rem);font-weight:900;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
 .stroop{font-size:clamp(2.2rem,11vw,3rem);font-weight:900;letter-spacing:.02em;text-transform:uppercase}
+.qcard.stroop-card{background:#fffdf8;box-shadow:inset 0 0 0 2px var(--line)}
 .seq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .seq span{display:grid;place-items:center;min-width:52px;height:52px;padding:0 8px;border-radius:16px;background:var(--card);font-weight:900;font-size:1.3rem;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 var(--line-dark)}
 .seq span.q{background:var(--a);color:#fff;box-shadow:0 3px 0 var(--ad)}
@@ -524,6 +526,7 @@ body.briefing header{display:none}
 .paints button[aria-pressed=true] span{outline:2px solid #3c4937;outline-offset:5px}
 .paints button:disabled span{background:color-mix(in srgb,var(--paint) 34%,white);font-size:.82rem}
 .paints small{font-size:.7rem;line-height:1.16}
+.paints button:disabled{color:#5b6058;opacity:1}
 .gcard{position:relative}
 .gcard .new{position:absolute;right:12px;top:15px;font-size:.7rem;background:#fff0c1;border-radius:18px;padding:4px 7px;color:#865619}
 .games-filter{display:flex;gap:7px;flex-wrap:wrap}
@@ -734,7 +737,7 @@ body.briefing header{display:none}
 .hat-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .hat-list button{display:grid;justify-items:center;gap:4px;border:0;border-radius:16px;background:#f4ead7;padding:8px 2px;font-size:.8rem;font-weight:800}
 .hat-list button[aria-pressed=true]{background:#e2efc9;outline:2px solid #428045}
-.hat-list button:disabled{filter:grayscale(.85);opacity:.69}
+.hat-list button:disabled svg{filter:grayscale(.85);opacity:.6}
 .hat-list svg{width:56px}
 .hat-list small{font-size:.64rem}
 .chameleon{overflow:visible}
@@ -1424,7 +1427,7 @@ main:has(>.home){display:flex;flex-direction:column}
 .quick-links .chest-art{width:42px}
 .quick-links .bay-gift.ready:after{top:9px;right:calc(50% - 25px)}
 .quick-links .bay-gift.ready{background:#ffedc5;box-shadow:0 4px #edd298}
-#home-profile{display:flex;align-items:center;gap:10px;border:none;padding:0;background:none;color:var(--ink);min-height:44px;text-align:left}
+#home-profile{display:flex;align-items:center;gap:10px;border:none;padding:0;background:none;color:var(--ink);min-height:48px;text-align:left}
 #home-profile b{font-size:1rem}
 #home-profile>span:last-child{display:grid;gap:5px;min-width:94px}
 .portrait{display:grid;place-items:center;aspect-ratio:1;width:46px;border-radius:50%;overflow:hidden}
@@ -1785,11 +1788,11 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .level-band{position:relative}
 .level-plate{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 10px 0;padding:9px 10px 9px 16px;border-radius:18px;background:var(--plate);color:#fff;box-shadow:0 4px #0000002a}
 .level-plate b{display:block;font-size:1.06rem;line-height:1.15}
-.road-scene .level-plate small{display:block;font-size:.8rem;font-weight:760;color:inherit;opacity:.9}
+.road-scene .level-plate small{display:block;font-size:.8rem;font-weight:760;color:inherit}
 .level-plate span{display:grid;place-items:center;min-width:44px;height:40px;padding:0 6px;border-radius:14px;background:#ffffff38;font-weight:900;font-size:.95rem}
 .level-plate span svg{width:26px;height:26px}
 .level-plate.gold{background:#f2a81d;color:#4a2d00}
-.level-plate.locked{background:#e2dccd;color:#6f6858;box-shadow:0 4px #cdc4b0}
+.level-plate.locked{background:#e2dccd;color:#5f5949;box-shadow:0 4px #cdc4b0}
 .level-plate.locked span{background:#00000010;color:#9b937f}
 .level-trail{position:relative}
 .lesson-node{position:absolute;transform:translate(-50%,-50%);width:74px;height:70px;border:0;padding:0;background:none;display:grid;place-items:center;z-index:2;color:#fff}
@@ -4765,7 +4768,7 @@ const GAMES = [
     },
     prompt: (q) => q.ask === 'ink' ? T('Какого цвета буквы?') : T('Что написано?'),
     render(q) {
-      return `<div class="qcard"><span class="stroop" style="color:${INKS[q.ink].c}">${INKS[q.word].n}</span></div>` +
+      return `<div class="qcard stroop-card"><span class="stroop" style="color:${INKS[q.ink].c}">${INKS[q.word].n}</span></div>` +
         `<div class="answers">${q.opts.map((o, j) => `<button class="ans small ${mark(q, o, q.answer)}" data-a="${o}"${q.done ? ' disabled' : ''}${q.paint && !q.done ? ` style="color:${INKS[q.paint[j]].c}"` : ''}>${INKS[o].n}</button>`).join('')}</div>`;
     },
     pick: (q, a) => Number(a) === q.answer ? 'ok' : 'bad'
@@ -6247,7 +6250,7 @@ function renderRoad(){
   const r=state.road;
   const pane0=main.querySelector('.road-scroll'),keep=view==='road'&&pane0?pane0.scrollTop:null;
   const scene=([name,bg],chapter)=>{
-    const g=mapGround(chapter),plate=['#2f9c86','#4f9a3c','#c8603f','#4a7db5','#6656a6'][chapter%5];
+    const g=mapGround(chapter),plate=['#27816e','#438233','#bd5636','#4677ac','#6656a6'][chapter%5];
     const levels=[0,1,2,3].map(j=>{const L=chapter*4+j;return `<section class="level-band" aria-label="${T('Уровень')} ${L+1}">${levelPlate(L)}${levelTrail(L,g)}</section>`}).join('');
     return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots};--plate:${plate}">
       <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Глава')} ${chapter+1}</small></span></h2>
@@ -7615,7 +7618,7 @@ function gardenChart(book,id){
 const gardenRanks=[3,7,12,20];
 const totalSigns=GAMES.length*gardenRanks.length;
 const signsIn=area=>GAMES.filter(g=>g.area===area).length*gardenRanks.length;
-const gardenColors=['#8659c3','#287bb1','#378457','#b3691b','#c14861'];
+const gardenColors=['#8659c3','#287bb1','#378457','#a96217','#c14861'];
 const scarfNames=[T('Сирень'),T('Море'),T('Хвоя'),T('Мёд'),T('Вишня')];
 let gardenArea=null,gardenBack='today',gardenPanel='trees';
 function readGarden(data){
