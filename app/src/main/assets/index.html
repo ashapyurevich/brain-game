@@ -1849,8 +1849,11 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .quick-links button{padding:8px 4px;font-size:clamp(.74rem,3.5vw,1rem);min-width:0}
 .quick-links button span{max-width:100%;overflow-wrap:anywhere}
 .jump-trigger{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.related-actions .btn-primary{flex:2.2}
-.related-actions .btn-quiet{flex:1}
+.related-actions{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.related-actions>.btn:only-child{grid-column:1/-1}
+.related-actions .btn-quiet{white-space:nowrap;padding-inline:12px}
+.riddle-line>div{display:block!important;min-width:0}
+.riddle-line b,.riddle-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .road>.between h1{min-width:0;text-align:center;font-size:clamp(1.3rem,6.4vw,1.85rem)}
 </style>
 </head>
@@ -6419,17 +6422,7 @@ async function sendGrid(button){
   const id=view==='task'?trip.id:practice.items[practice.index].id;
   const text=puzzleMessage(id,board.q);
   if(!text)return;
-  if(android?.shareGrid){android.shareGrid(text);return}
-  try{
-    if(navigator.share){await navigator.share({text});return}
-    await navigator.clipboard.writeText(text);
-    button.textContent='✓';
-  }catch(e){
-    if(e.name!=='AbortError'){
-      const pre=document.createElement('pre');
-      pre.textContent=text;button.closest('.oops,.practice-help').append(pre);button.disabled=true;
-    }
-  }
+  shareText(text,button,button.closest('.oops,.practice-help'));
 }
 function tripPick(a) {
   const t=trip,q=t.q,g=GAME[t.id];
@@ -8404,6 +8397,7 @@ function unpackProgress(saved){
     cups:readCups(saved?.cups),
     mail:readMail(saved?.mail),
     mentor:readMentor(saved?.mentor),
+    riddles:readRiddles(saved?.riddles),
     review:readReview(saved?.review),
     favorites:Array.isArray(saved?.favorites)?[...new Set(saved.favorites.filter(id=>typeof id==='string' && Object.hasOwn(GAME,id)))]:[],
     v: 5, voyage:readVoyage(saved?.voyage), week:readWeek(saved?.week), friends:readFriends(saved?.friends), shop:readShop(saved?.shop,saved?.road),
@@ -8930,7 +8924,7 @@ function renderToday(){
         <span>${T('Ещё')}</span>
       </button>
     </div>
-    ${dueButton()}
+    ${todayLine()}
   </section>`;
 }
 function renderMissions(){
@@ -9522,6 +9516,103 @@ function openPractice() {
   practice={items,index:0,back:view,temporary:view==='final'?lastFinal.debug:lastSingle.debug};
   show('practice');
 }
+// 0.8.6 · Riddle of the day. One "Route" board per local date, the same on every phone with this version.
+// Three tries and no timer. The shared line has no answer. A solved riddle counts for the day, no rewards.
+const RIDDLE_V=1,RIDDLE_STAGE=12,RIDDLE_START=Date.UTC(2026,11,1);
+function riddleNumber(day){const [y,m,d]=day.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-RIDDLE_START)/864e5)+1}
+function riddleBase(day,salt){let h=(0x811c9dc5^RIDDLE_V^Math.imul(salt,0x9e3779b1))>>>0;for(const c of day)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function riddleDay(n){const d=new Date(RIDDLE_START+(n-1)*864e5);return `${d.getUTCFullYear()}-${two(d.getUTCMonth()+1)}-${two(d.getUTCDate())}`}
+// Built forward from riddle №1, so no board comes back within 60 days. Same chain on every phone.
+const riddleChain=[];
+function riddleSeed(day){
+  const n=riddleNumber(day);
+  if(n<1)return riddleBase(day,0);
+  while(riddleChain.length<n){
+    const d=riddleDay(riddleChain.length+1),recent=new Set(riddleChain.slice(-60).map(x=>x.key));
+    let salt=0,seed,key;
+    do{seed=riddleBase(d,salt++);const q=makeBoard(GAME.path,RIDDLE_STAGE,seed);key=q.start+':'+q.moves.join('')}while(recent.has(key)&&salt<50);
+    riddleChain.push({seed,key});
+  }
+  return riddleChain[n-1].seed;
+}
+function riddleItem(day){return {id:'path',stage:RIDDLE_STAGE,seed:riddleSeed(day)}}
+function readRiddles(raw){
+  const out={};
+  if(!raw||typeof raw!=='object')return out;
+  for(const [day,e] of Object.entries(raw).filter(([d])=>validDay(d)).sort().slice(-40)){
+    if(!Array.isArray(e?.picks)||e.picks.length>3||!e.picks.every(x=>Number.isInteger(x)&&x>=0&&x<64))continue;
+    out[day]={picks:e.picks.slice(),spent:validNum(e.spent)?Math.min(e.spent,864e5):0};
+  }
+  return out;
+}
+function riddleState(day){
+  const e=state.riddles[day],answer=makeBoard(GAME.path,RIDDLE_STAGE,riddleSeed(day)).answer;
+  const picks=e?.picks||[],solved=picks.includes(answer);
+  return {e,picks,answer,solved,over:solved||picks.length>=3};
+}
+function triesText(n){return (LANG==='en'?['on the first try','on the second try','on the third try']:['с первой попытки','со второй попытки','с третьей попытки'])[n-1]||''}
+function riddleLine(){
+  const day=dateKey(new Date()),s=riddleState(day),en=LANG==='en';
+  const sub=s.solved?(en?'Solved ':'Разгадана ')+triesText(s.picks.length):s.over?(en?'A new one tomorrow':'Новая будет завтра'):
+    s.picks.length?(en?'Tries left: ':'Осталось попыток: ')+(3-s.picks.length):(en?'One for everyone, three tries':'Одна на всех, три попытки');
+  return `<button class="revisit-card riddle-line area-spatial" data-action="riddle"><span>${icon('path',26)}</span><div><b>${en?'Riddle of the day':'Загадка дня'} · №${riddleNumber(day)}</b><small>${sub}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
+// One extra line under the shore: a mistake to revisit comes first (plan, section 6), then the riddle.
+function todayLine(){return dueButton()||riddleLine()}
+function startRiddle(){
+  if(view!=='today')return;
+  const day=dateKey(new Date());
+  practice={items:[riddleItem(day)],index:0,back:'today',riddle:{day,opened:Date.now()},temporary:true};
+  unlockSound();show('practice');
+}
+function riddleShow(p){
+  const {day}=p.riddle,s=riddleState(day),q=p.q,en=LANG==='en';
+  if(s.over&&!q.done){q.done={ok:s.solved,a:String(s.solved?s.answer:s.picks.at(-1))};p.paint();}
+  for(const i of s.picks)if(i!==s.answer){const c=$(`#practice-board [data-a="${i}"]`);if(c){c.classList.add('bad');c.disabled=true}}
+  const note=$('#practice-note');
+  note.dataset.tone=s.solved?'good':s.over||s.picks.length?'bad':'';
+  note.textContent=s.solved?(en?'Solved ':'Разгадана ')+triesText(s.picks.length):
+    s.over?(en?'Here is the route. A new riddle tomorrow':'Вот путь фишки. Новая загадка завтра'):
+    s.picks.length?(en?'Not there. Tries left: ':'Не здесь. Осталось попыток: ')+(3-s.picks.length):(en?'Three tries, no timer':'Три попытки, без таймера');
+  $('#practice-actions').innerHTML=s.over?`<div class="related-actions"><button class="btn btn-primary" data-action="riddle-share">${en?'Share':'Поделиться'}</button><button class="btn btn-quiet" data-action="practice-exit">${T('На главную')}</button></div>`:'';
+}
+function riddlePick(p,a,ok){
+  const {day}=p.riddle;
+  if(riddleState(day).over)return;
+  const e=state.riddles[day]||{picks:[],spent:0};
+  e.picks.push(Number(a));
+  e.spent=Math.min(864e5,e.spent+Math.max(0,Date.now()-p.riddle.opened));
+  p.riddle.opened=Date.now();
+  state.riddles=readRiddles({...state.riddles,[day]:e});
+  // Only today's own riddle counts for today's streak, even if the board stayed open past midnight.
+  if(ok&&dateKey(new Date())===day)state.days.add(day);
+  persist();
+  haptic(ok?'confirm':'reject');
+  tone(ok?'hit':'miss');
+  riddleShow(p);
+}
+function riddleMessage(day){
+  const s=riddleState(day),en=LANG==='en',t=Math.round((s.e?.spent||0)/1000);
+  const marks=s.picks.map(i=>i===s.answer?'🟩':'🟥').join('');
+  return `Brain Game · ${en?'Riddle':'Загадка'} №${riddleNumber(day)} · ${s.solved?triesText(s.picks.length):(en?'not solved':'не разгадана')} · ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}\n${marks}`;
+}
+function shareRiddle(button){
+  const day=practice?.riddle?.day;
+  if(day&&riddleState(day).over)shareText(riddleMessage(day),button,$('#practice-actions'));
+}
+async function shareText(text,button,host){
+  if(android?.shareGrid){android.shareGrid(text);return}
+  try{
+    if(navigator.share){await navigator.share({text});return}
+    await navigator.clipboard.writeText(text);
+    button.textContent='✓';
+  }catch(e){
+    if(e.name!=='AbortError'){
+      const pre=document.createElement('pre');
+      pre.textContent=text;host?.append(pre);button.disabled=true;
+    }
+  }
+}
 function exitPractice() {
   const back=practice.back;
   clearTimeout(practice.timer);
@@ -9534,7 +9625,7 @@ function renderPractice() {
   const q=p.q=makeBoard(game,item.stage,item.seed);
   main.innerHTML=`<section class="screen run area-${game.area}">
     ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')+(p.items.length>1?' · '+(p.index+1)+' '+T('из')+' '+p.items.length:'')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    <b>${p.riddle?(LANG==='en'?'Riddle of the day':'Загадка дня')+' · №'+riddleNumber(p.riddle.day):p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')+(p.items.length>1?' · '+(p.index+1)+' '+T('из')+' '+p.items.length:'')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
     ${p.placement?`<progress class="probe-bar" max="10" value="${p.index}" aria-label="${LANG==='en'?'Warm-up':'Разминка'}"></progress>`:''}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
@@ -9552,6 +9643,7 @@ function renderPractice() {
   };
   p.paint=paint;
   paint();
+  if(p.riddle){riddleShow(p);return}
   if(item.id==='missing'||item.id==='switch'){
     $('#practice-actions').innerHTML=("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"free-hide"+"\""+">"+(LANG==='en'?'Hide':'Спрятать')+"<"+"/button"+">");
     $('#practice-note').textContent=T('Смотри столько, сколько нужно.');
@@ -9565,6 +9657,7 @@ function practicePick(a) {
   const res=game.pick(q,a);
   if(!res)return;
   if(res==='part'){p.paint();tone('step');return;}
+  if(p.riddle)return riddlePick(p,a,res==='ok');
   clearTimeout(p.timer);
   const ok=res==='ok';
   q.done={ok,a};
@@ -10402,6 +10495,8 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'free-next': freeBoard(practice.items[0].stage);break;
     case 'free-up': tone('promote');freeBoard(practice.items[0].stage+1);break;
     case 'recall-due': startDue();break;
+    case 'riddle': startRiddle();break;
+    case 'riddle-share': shareRiddle(button);break;
     case 'related': nextPracticeBoard();break;
     case 'practice': openPractice(); break;
     case 'practice-exit': exitPractice(); break;
