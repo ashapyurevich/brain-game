@@ -1854,6 +1854,10 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .related-actions .btn-quiet{white-space:nowrap;padding-inline:12px}
 .riddle-line>div{display:block!important;min-width:0}
 .riddle-line b,.riddle-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skill-card ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.skill-card li{display:grid;gap:2px}
+.skill-card small{color:var(--muted);font-weight:720;font-variant-numeric:tabular-nums}
+.skill-card p{margin:0;font-size:.85rem}
 .road>.between h1{min-width:0;text-align:center;font-size:clamp(1.3rem,6.4vw,1.85rem)}
 </style>
 </head>
@@ -6441,6 +6445,7 @@ function tripPick(a) {
   if(t.road&&(chain===3||chain===5))flecks($('#path-progress strong'),5);
   if(t.road){
     if(!ok)state.review=readReview([t.board,...state.review]);
+    logSkill(t.board,ok);
     roadSave(t,last);
   }
   else if(t.mail)saveMail(t,last);
@@ -8406,6 +8411,7 @@ function unpackProgress(saved){
     mail:readMail(saved?.mail),
     mentor:readMentor(saved?.mentor),
     riddles:readRiddles(saved?.riddles),
+    skillLog:readSkillLog(saved?.skillLog),
     review:readReview(saved?.review),
     favorites:Array.isArray(saved?.favorites)?[...new Set(saved.favorites.filter(id=>typeof id==='string' && Object.hasOwn(GAME,id)))]:[],
     v: 5, voyage:readVoyage(saved?.voyage), week:readWeek(saved?.week), friends:readFriends(saved?.friends), shop:readShop(saved?.shop,saved?.road),
@@ -9033,12 +9039,55 @@ function gradeRows(results){
     <span class="meter"><i style="width:${Math.min(score/10,100)}%"></i></span></span><span class="num">${fmt(score)}</span>
     </div>`).join('')}</div>`;
 }
+// 0.8.6 · «Как я играю»: lesson answers grouped by one game at one step, one row per day.
+// A comparison needs three earlier days of the same game and step (plan, section 5). No ages, no IQ.
+function readSkillLog(raw){
+  const out={};
+  if(!raw||typeof raw!=='object')return out;
+  for(const [key,days] of Object.entries(raw)){
+    const [id,stage]=key.split('/');
+    if(!GAME[id]||!/^\d+$/.test(stage??'')||Number(stage)>MAX_LEVEL||!days||typeof days!=='object')continue;
+    const rows=Object.entries(days).filter(([d,v])=>validDay(d)&&Array.isArray(v)&&v.length===2&&Number.isInteger(v[0])&&Number.isInteger(v[1])&&v[0]>=0&&v[1]>0&&v[0]<=v[1]&&v[1]<=500).sort().slice(-30);
+    if(rows.length)out[key]=Object.fromEntries(rows);
+  }
+  const keys=Object.keys(out).sort((a,b)=>Object.keys(out[b]).at(-1).localeCompare(Object.keys(out[a]).at(-1))).slice(0,90);
+  return Object.fromEntries(keys.map(k=>[k,out[k]]));
+}
+function logSkill(board,ok){
+  if(!board||!GAME[board.id]||!Number.isInteger(board.stage))return;
+  const key=board.id+'/'+board.stage,day=dateKey(new Date());
+  const row=(state.skillLog[key]??={})[day]??=[0,0];
+  row[0]+=ok?1:0;row[1]++;
+  state.skillLog=readSkillLog(state.skillLog);
+}
+function skillRows(){
+  const today=dateKey(new Date()),en=LANG==='en',out=[];
+  for(const [key,days] of Object.entries(state.skillLog)){
+    const list=Object.entries(days).sort(),[last,[r,n]]=list.at(-1),before=list.slice(0,-1).slice(-6);
+    const [id,stage]=key.split('/');
+    const when=last===today?(en?'Today':'Сегодня'):(en?'Last time':'В прошлый раз');
+    let line=`${when} ${r} ${T('из')} ${n}`;
+    if(before.length>=3){
+      const usual=Math.round(median(before.map(([,v])=>v[0]/v[1]))*n);
+      line+=`. ${en?'Usually':'Обычно'} ${usual} ${T('из')} ${n}`;
+    }else if(!before.length)line+=`. ${en?'First result saved':'Первый результат сохранён'}`;
+    out.push({last,html:`<li><b>${GAME[id].name} · ${T('Ступень')} ${Number(stage)+1}</b><small>${line}</small></li>`});
+  }
+  return out.sort((a,b)=>b.last.localeCompare(a.last)).slice(0,3).map(x=>x.html).join('');
+}
+function skillCard(){
+  const rows=skillRows();
+  if(!rows)return '';
+  return `<section class="card skill-card"><h2>${LANG==='en'?'How I play':'Как я играю'}</h2><ul>${rows}</ul>
+    <p class="muted">${LANG==='en'?'Same game, same step, answers in lessons':'Одна игра, одна ступень, ответы в занятиях'}</p></section>`;
+}
 function renderTest() {
   const best=bestTest(state.diff),last=state.tests.find(t=>t.diff===state.diff);
   const duration=roundDuration('test',app.debug&&shortRounds.checked)/1000;
   main.innerHTML=`<section class="screen check-in">
     <div class="lead"><h1 tabindex="-1">${T('Проверка навыков')}</h1>
       <p class="muted">${duration===60?T('Пять игр по минуте'):`5 × ${duration} ${T('с')} · debug`}</p></div>
+    ${skillCard()}
     ${last||best?gradeBox(last?.total??best,last?T('В прошлый раз'):T('Рекорд'),last&&best>last.total?T('Рекорд ·')+' '+fmt(best):''):chameleon('','proud')}
     <div class="stack"><b>${T('Темп игры')}</b>${segHtml(state.diff)}</div>
     <button class="btn btn-primary" data-action="test">${T('Начать')}</button>

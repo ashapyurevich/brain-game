@@ -93,6 +93,30 @@ await page.evaluate(()=>{state.mentor=readMentor({count:5,due:[]});updateMentor(
 assert.equal(await page.evaluate(()=>state.mentor.due[0].day),day)
 assert.equal(await page.evaluate(()=>dueWhen(state.mentor.due[0].day)),'Решишь ещё одну?')
 await page.evaluate(()=>{state.mentor=readMentor(null);persist()})
+// «Как я играю»: one game at one step, three earlier days before «Обычно».
+const skill=await page.evaluate(()=>{
+  const out=[]
+  state.skillLog={};show('test');out.push(!!document.querySelector('.skill-card'))
+  let b
+  for(let k=0;k<100&&!b;k+=3){const pack=newPack(k);trip={road:true,k,pack,id:pack?.ids?.[0]??pack?.id,answers:[]};show('task')
+    if(trip.q.opts){b=trip.board;tripPick(String(trip.q.opts[0]))}}
+  const key=b.id+'/'+b.stage,today=dateKey(new Date())
+  out.push(JSON.stringify(state.skillLog[key][today]))
+  show('test');out.push(document.querySelector('.skill-card small').textContent)
+  state.skillLog={[key]:{[dayBefore(3)]:[3,5],[dayBefore(2)]:[2,5],[dayBefore(1)]:[3,5],[today]:[4,5]}}
+  show('test');out.push(document.querySelector('.skill-card small').textContent)
+  state.skillLog={[key]:{[dayBefore(1)]:[3,5],[today]:[4,5]}}
+  show('test');out.push(document.querySelector('.skill-card small').textContent)
+  out.push(JSON.stringify(readSkillLog({'nope/3':{'2027-01-01':[1,1]},'arith/40':{'2027-01-01':[1,1]},'arith/3':{'2027-01-01':[2,1],'2027-01-02':[1,2]}})))
+  state.skillLog={};persist()
+  return out
+})
+assert.equal(skill[0],false,'empty card shown')
+assert.match(skill[1],/^\[[01],1\]$/)
+assert.match(skill[2],/^Сегодня [01] из 1\. Первый результат сохранён$/)
+assert.equal(skill[3],'Сегодня 4 из 5. Обычно 3 из 5')
+assert.equal(skill[4],'Сегодня 4 из 5')
+assert.equal(skill[5],'{"arith/3":{"2027-01-02":[1,2]}}')
 // English and the narrow screen.
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'en'));await page.reload()
 await page.evaluate(()=>{state.riddles={};show('today')})
