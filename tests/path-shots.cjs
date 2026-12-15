@@ -1,5 +1,5 @@
 const {chromium}=require('playwright');const {pathToFileURL}=require('node:url');
-const tag=process.argv[3]||'before';const out=`/private/tmp/claude-501/s/661156156949/scratchpad/path/${tag}/`;require('fs').mkdirSync(out,{recursive:true});
+const tag=process.argv[3]||'before';const out=(process.env.OUT||'build/path-shots/')+tag+'/';require('fs').mkdirSync(out,{recursive:true});
 (async()=>{let view0;
 const b=await chromium.launch({executablePath:process.env.CHROME,args:['--single-process','--in-process-gpu','--disable-gpu']});
 for(const [w,h,z,lang] of [[360,740,100,'ru'],[320,568,130,'ru'],[412,915,100,'en']]){

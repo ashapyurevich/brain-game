@@ -1360,7 +1360,7 @@ dialog.treasure{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;m
 .crossing .speech b{font-size:.98rem}
 .crossing .speech:before{top:-8px;width:20px;height:20px}
 .guide.at-3{bottom:59%;left:115%}
-.guide.at-2{bottom:-51%;right:136%}
+.guide.at-2{bottom:-38%;left:112%}
 .guide.at-4{bottom:4%}
 .guide.at-1{bottom:10%}
 .place-4 .guide{filter:drop-shadow(0 1px 5px #fff9)}
@@ -1823,6 +1823,16 @@ main:has(>.road-end){display:flex;flex-direction:column}
 .parked-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);text-align:left}
 .parked-row b,.parked-row small{display:block}
 .parked-row small{color:#6a7469;font-weight:700}
+.riddle-line{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;margin-top:0;padding:6px 16px;border:0;border-radius:18px;background:var(--card);color:var(--ink);text-align:left;box-shadow:0 3px #e6decb}
+.riddle-line>span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+.riddle-line b{font-size:.98rem}
+.riddle-line small{color:#6a7469;font-weight:700;font-size:.82rem}
+@media(max-height:650px){.home .bay{min-height:150px}}
+@media(max-height:600px){.home .bay{min-height:124px}.home .riddle-line{min-height:48px;padding-block:4px}}
+.riddle-marks{display:inline-flex;gap:3px;vertical-align:-2px;margin-left:4px}
+.riddle-marks i{width:13px;height:13px;border-radius:4px;background:#d9534a}
+.riddle-marks i.ok{background:#3f9a54}
+.riddle-line.over svg{color:var(--green-ink)}
 .upd-errors{white-space:pre-wrap;font-size:.78rem;margin:8px 0 0;max-height:160px;overflow:auto}
 .dock .surprise-note{padding:8px 14px;border-radius:18px;background:#fff3c9;box-shadow:0 3px #f0d48a;animation:pop .3s var(--spring)}
 .mend-stone{position:absolute;transform:translate(-50%,-50%);width:46px;height:38px;border:0;padding:0;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;display:grid;place-items:center;background:#8eb4cc;color:#fff;box-shadow:0 4px #5f8aa6,0 0 0 4px #ffffffb0;z-index:3}
@@ -8112,6 +8122,46 @@ const MISSION_KINDS={
   room:{need:()=>1,text:()=>T('Сыграй «Что изменилось?»'),go:'cabin'}
 };
 function dayHash(key){let h=2166136261;for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
+// 0.8.4 · Riddle of the day: one puzzle per local date, the same on every phone and in the browser.
+// Games without words, one step for everyone, three tries, no timer. The shared text never holds the answer.
+const RIDDLE_GAMES=['path','sequence','code','balance'],RIDDLE_STAGE=5,RIDDLE_TRIES=3,RIDDLE_START='2026-12-01',RIDDLE_RULES=1;
+function riddleOf(day){
+  const h=dayHash('riddle-84/'+day);
+  return {id:RIDDLE_GAMES[h%RIDDLE_GAMES.length],stage:RIDDLE_STAGE,seed:dayHash('riddle-seed-84/'+day),day,n:Math.max(1,dayGap(RIDDLE_START,day)+1)};
+}
+function readRiddle(raw){
+  if(!validDay(raw?.day)||!Array.isArray(raw.tries)||raw.tries.length>RIDDLE_TRIES||!raw.tries.every(v=>typeof v==='boolean'))return null;
+  const okAt=raw.tries.indexOf(true);
+  if(okAt>=0&&okAt!==raw.tries.length-1)return null;
+  return {day:raw.day,tries:raw.tries.slice(),v:RIDDLE_RULES};
+}
+function riddleToday(day=dateKey(new Date())){
+  const r=state.riddle?.day===day?state.riddle:null;
+  const tries=r?.tries||[],solved=tries.includes(true);
+  return {...riddleOf(day),tries,solved,over:solved||tries.length>=RIDDLE_TRIES};
+}
+function riddleShare(day=dateKey(new Date())){
+  const r=riddleToday(day),en=LANG==='en';
+  const how=r.solved?(en?['first try','second try','third try'][r.tries.length-1]:['с первой попытки','со второй попытки','с третьей попытки'][r.tries.length-1]):(en?'not solved':'не решена');
+  return `${en?'Riddle of the day #':'Загадка дня №'}${r.n} · ${how} ${r.tries.map(ok=>ok?'🟩':'🟥').join('')}\nBrain Game`;
+}
+function riddleMarks(tries){return `<span class="riddle-marks" aria-label="${tries.map(ok=>ok?T('Верно'):T('Ошибка')).join(', ')}">${tries.map(ok=>`<i class="${ok?'ok':'no'}"></i>`).join('')}</span>`}
+function riddleLine(){
+  const r=riddleToday(),en=LANG==='en';
+  const line=r.solved?(en?'Solved':'Решена')+' '+riddleMarks(r.tries):r.over?(en?'Try again tomorrow':'Завтра будет новая'):r.tries.length?(en?'Tries left':'Осталось попыток')+': '+(RIDDLE_TRIES-r.tries.length):(en?'One puzzle for everyone today':'Одна задача на всех на сегодня');
+  return `<button class="riddle-line ${r.over?'over':''}" data-action="${r.over?'riddle-share':'riddle'}"><span><b>${en?'Riddle of the day #':'Загадка дня №'}${r.n}</b><small>${line}</small></span>${r.over?`<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 12 18 5M6 12l12 7" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="5" r="3.5"/><circle cx="18" cy="19" r="3.5"/></svg>`:`<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg>`}</button>`;
+}
+function startRiddle(){
+  const r=riddleToday();
+  if(r.over)return;
+  practice={riddle:true,back:'today',temporary:true,index:0,items:[{id:r.id,stage:r.stage,seed:r.seed}]};
+  show('practice');
+}
+async function shareRiddle(){
+  const text=riddleShare();
+  if(android?.shareGrid){android.shareGrid(text);return}
+  try{if(navigator.share){await navigator.share({text});return}await navigator.clipboard.writeText(text)}catch{}
+}
 function dayMissions(key){
   const h=dayHash(key);
   return [['sets',0],[['correct','rounds'][h%2],1],[['road','trips','room'][(h>>>3)%3],2]].map(([kind,slot])=>{
@@ -8390,6 +8440,7 @@ function unpackProgress(saved){
     mail:readMail(saved?.mail),
     mentor:readMentor(saved?.mentor),
     review:readReview(saved?.review),
+    riddle:readRiddle(saved?.riddle),
     favorites:Array.isArray(saved?.favorites)?[...new Set(saved.favorites.filter(id=>typeof id==='string' && Object.hasOwn(GAME,id)))]:[],
     v: 5, voyage:readVoyage(saved?.voyage), week:readWeek(saved?.week), friends:readFriends(saved?.friends), shop:readShop(saved?.shop,saved?.road),
     // v4 scores mixed durations. Preserve them in the archive only.
@@ -8879,7 +8930,7 @@ function coastPath(){
       const j=first+i,locked=!accessible(r,j),done=markAt(r,j),active=j===k;
       return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''} ${done===5?'perfect':''}" style="left:${100*x/340}%;top:${100*y/280}%">
         ${done||locked?lessonGlyph(j,done?(done===5?'perfect':'passed'):'locked'):mix?flagIcon():icon(id,27)}
-        ${active?`<span class="guide at-${i} ${i===2||i===1?'west':''}">${chameleon()}</span>`:''}</span>`
+        ${active?`<span class="guide at-${i} ${i===1?'west':''}">${chameleon()}</span>`:''}</span>`
     }).join('')}
     <button class="open-coast" data-action="road" aria-label="${T('К карте')} · ${levelText(k)}"></button>
    </div>
@@ -8900,6 +8951,7 @@ function renderToday(){
       <button class="open-map" data-action="road">${T('Карта')}<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
     ${coastPath()}
+    ${riddleLine()}
     <div class="quick-links">
       <button data-action="${resume?'resume-training':'coach'}" aria-label="${resume?(LANG==='en'?'Resume daily training':'Продолжить тренировку'):T('Тренировка дня')}">
         <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -9528,7 +9580,7 @@ function renderPractice() {
   const q=p.q=makeBoard(game,item.stage,item.seed);
   main.innerHTML=`<section class="screen run area-${game.area}">
     ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    <b>${p.riddle?(LANG==='en'?'Riddle of the day #':'Загадка дня №')+riddleToday().n:p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
     ${p.placement?`<progress class="probe-bar" max="10" value="${p.index}" aria-label="${LANG==='en'?'Warm-up':'Разминка'}"></progress>`:''}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
@@ -9553,6 +9605,27 @@ function renderPractice() {
   // Other study screens already have a ready button or allow a first move.
   // Leave their clues visible and avoid scheduling any automatic hide.
 }
+function riddlePick(p,ok,a){
+  const day=dateKey(new Date()),r=riddleToday(day);
+  if(r.over){exitPractice();return}
+  state.riddle={day,tries:[...r.tries,ok],v:RIDDLE_RULES};
+  if(ok){state.days.add(day)}
+  persist();
+  haptic(ok?'confirm':'reject');tone(ok?'hit':'miss');
+  const now=riddleToday(day),en=LANG==='en';
+  if(!ok&&!now.over){
+    // A miss does not show the answer: the same board comes back clean.
+    renderPractice();
+    const note=$('#practice-note');note.dataset.tone='bad';
+    note.textContent=(en?'Not this one. Tries left: ':'Не то. Осталось попыток: ')+(RIDDLE_TRIES-now.tries.length);
+    return;
+  }
+  p.q.done={ok,a};p.paint();
+  const note=$('#practice-note');note.dataset.tone=ok?'good':'bad';
+  note.innerHTML=ok?(en?'Solved':'Решено')+' '+riddleMarks(now.tries):(en?'Three tries are over. A new riddle tomorrow':'Три попытки закончились. Завтра будет новая загадка');
+  $('#practice-actions').innerHTML=`<div class="related-actions"><button class="btn btn-primary" data-action="riddle-share">${en?'Share result':'Поделиться результатом'}</button>
+    <button class="btn btn-quiet" data-action="practice-next">${T('На главную')}</button></div>`;
+}
 function practicePick(a) {
   const p=practice, game=GAME[p.items[p.index].id], q=p.q;
   if(q.done)return;
@@ -9561,6 +9634,7 @@ function practicePick(a) {
   if(res==='part'){p.paint();tone('step');return;}
   clearTimeout(p.timer);
   const ok=res==='ok';
+  if(p.riddle){riddlePick(p,ok,a);return}
   q.done={ok,a};
   p.paint();
   haptic(ok?'confirm':'reject');
@@ -10398,6 +10472,8 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'practice': openPractice(); break;
     case 'practice-exit': exitPractice(); break;
     case 'practice-again': practice.repeat=true;renderPractice(); window.scrollTo(0,0); break;
+    case 'riddle': unlockSound();startRiddle(); break;
+    case 'riddle-share': shareRiddle(); break;
     case 'practice-next':
       if(practice.placement&&practice.index===9){exitPractice();probeResult();break}
       if(practice.index+1>=practice.items.length) exitPractice();

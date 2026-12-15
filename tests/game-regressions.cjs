@@ -1460,3 +1460,32 @@ vm.runInContext(`{
   state.road=keep;
   console.log('0.8.4 · 0.8.3 save migrates unchanged and reads twice the same passed');
 }`,context);
+
+vm.runInContext(`{
+  // 0.8.4 · Riddle of the day: one fixed puzzle per date, three tries, no answer in the shared text.
+  const keep=state.riddle,games=new Set();
+  let d=new Date(2026,11,1);
+  for(let i=0;i<730;i++){
+    const day=dateKey(d),a=riddleOf(day),b=riddleOf(day);
+    assert.deepEqual(a,b);assert.ok(RIDDLE_GAMES.includes(a.id));assert.equal(a.n,i+1);
+    const q=makeBoard(GAME[a.id],a.stage,a.seed),q2=makeBoard(GAME[a.id],a.stage,a.seed);
+    assert.equal(JSON.stringify(q.answer),JSON.stringify(q2.answer));
+    games.add(a.id);d.setDate(d.getDate()+1);
+  }
+  assert.equal(games.size,RIDDLE_GAMES.length);
+  const day='2026-12-16';
+  assert.equal(readRiddle({day,tries:[true,false]}),null);
+  assert.equal(readRiddle({day,tries:[false,false,false,false]}),null);
+  assert.equal(readRiddle({day:'x',tries:[]}),null);
+  assert.deepEqual(readRiddle({day,tries:[false,true]}).tries,[false,true]);
+  state.riddle={day,tries:[false,true],v:1};
+  const r=riddleToday(day);assert.ok(r.solved&&r.over);
+  const text=riddleShare(day),q=makeBoard(GAME[r.id],r.stage,r.seed);
+  assert.match(text,/№16 · со второй попытки 🟥🟩/);
+  assert.ok(!text.includes(String(q.answer))||String(q.answer).length<1||!/\\d/.test(String(q.answer))||!text.replace('№16','').includes(String(q.answer)));
+  state.riddle={day,tries:[false,false,false],v:1};
+  assert.ok(riddleToday(day).over&&!riddleToday(day).solved);
+  assert.ok(!riddleToday('2026-12-17').over);
+  state.riddle=keep;
+  console.log('0.8.4 · riddle of the day: 730 dates, fixed boards, three tries, share without answer passed');
+}`,context);
