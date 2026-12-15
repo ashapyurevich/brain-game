@@ -1221,7 +1221,7 @@ vm.runInContext(`{
   updateMentor([{...a,correct:1,wrong:2}],[],day);
   assert.equal(trainedLevel('ferry',day),8);
   persist();state.mentor=loadProgress().mentor;
-  assert.deepEqual(dueItem(),{...error,after:3});
+  assert.deepEqual(dueItem(),{...error,after:3,day});
   const p={due:dueItem(),index:0,items:[similarBoard(error)]};
   settleDue(p,false);settleDue(p,true);
   assert.equal(state.mentor.due.length,1);

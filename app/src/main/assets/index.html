@@ -7795,7 +7795,7 @@ function readMentor(data){
   if(Array.isArray(data?.due))for(const entry of data.due){
     const [item]=readReview([entry]);
     if(!item||!validNum(entry.after)||entry.after>count+2||due.some(e=>e.id===item.id))continue;
-    due.push({...item,after:entry.after});
+    due.push({...item,after:entry.after,...(validDay(entry.day)?{day:entry.day}:{})});
     if(due.length===12)break;
   }
   return {count,levels,due};
@@ -7823,8 +7823,8 @@ function updateMentor(results,misses,day){
   for(const item of readReview(misses)){
     const index=m.due.findIndex(v=>v.id===item.id);
     // Keep an earlier appointment, even if the same game goes wrong again.
-    if(index>=0)m.due[index]={...item,after:m.due[index].after};
-    else m.due.push({...item,after:m.count+2});
+    if(index>=0)m.due[index]={...item,after:m.due[index].after,day:m.due[index].day??day};
+    else m.due.push({...item,after:m.count+2,day});
   }
   m.due=m.due.slice(-12);
 }
@@ -7845,8 +7845,16 @@ function dueButton(){
   if(!item)return '';
   const g=GAME[item.id];
   return `<button class="revisit-card area-${g.area}" data-action="recall-due">
-    <span>${icon(g.id,26)}</span><div><b>${g.name}</b><small>${T('Решишь ещё одну?')}</small></div>
+    <span>${icon(g.id,26)}</span><div><b>${g.name}</b><small>${dueWhen(item.day)}</small></div>
     <svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
+// 0.8.6 · «Вчера я тут ошибся»: the line says when the miss was, the result compares it with today.
+function dayBefore(n=1){const d=new Date();d.setDate(d.getDate()-n);return dateKey(d)}
+function dueWhen(day){
+  const en=LANG==='en';
+  if(day===dayBefore())return en?'Missed yesterday. Try a similar one?':'Вчера была ошибка. Решишь похожую?';
+  if(day&&day<dateKey(new Date()))return en?'Missed earlier. Try a similar one?':'Тут была ошибка. Решишь похожую?';
+  return T('Решишь ещё одну?');
 }
 function startDue(){
   const source=dueItem();
@@ -7861,7 +7869,7 @@ function settleDue(p,ok){
   p.settled=true;
   const m=state.mentor;
   m.due=m.due.filter(item=>!sameBoard(item,entry));
-  if(!ok)m.due.push({...p.items[p.index],after:m.count+2});
+  if(!ok)m.due.push({...p.items[p.index],after:m.count+2,day:dateKey(new Date())});
   persist();
 }
 // A changed shuffle alone is not a new problem.
@@ -9694,6 +9702,7 @@ function practicePick(a) {
     return;
   }
   if(ok&&p.back==='games'&&!state.review.length&&!p.related)note.textContent=T('Все ошибки исправлены');
+  if(ok&&p.due?.day&&p.due.day<dateKey(new Date()))note.textContent=p.due.day===dayBefore()?(LANG==='en'?'Yesterday a miss, today right':'Вчера ошибка, сегодня верно'):(LANG==='en'?'A miss before, right today':'Раньше ошибка, сегодня верно');
   if(!ok){
     note.innerHTML=`<span class="practice-help">${chameleon('','curious')}<span></span>${shareButton(game.id)}</span>`;
     note.querySelector('.practice-help>span').textContent=why;

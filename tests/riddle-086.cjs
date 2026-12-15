@@ -76,11 +76,28 @@ assert.equal(lost[3],false)
 assert.equal(lost[4],'🟥🟥🟥')
 // Broken saves are dropped, not trusted.
 assert.deepEqual(await page.evaluate(()=>readRiddles({'2027-01-01':{picks:[1,2,3,4]},'x':{picks:[1]},'2027-01-02':{picks:[-1]},'2027-01-03':{picks:[5],spent:-3}})),{'2027-01-03':{picks:[5],spent:0}})
+// «Вчера я тут ошибся»: the due line names yesterday, the result compares, the day survives a reload.
+const y=await page.evaluate(()=>{
+  state.mentor=readMentor({count:2,due:[{id:'arith',seed:543,stage:6,after:2,day:dayBefore()}]});persist()
+  return readMentor(JSON.parse(JSON.stringify(state.mentor))).due[0].day===dayBefore()})
+assert(y,'day lost on reload')
+await page.evaluate(()=>show('today'))
+assert.equal(await page.locator('[data-action="recall-due"] small').textContent(),'Вчера была ошибка. Решишь похожую?')
+assert.equal(await page.locator('.riddle-line').count(),0,'two extra lines on today')
+await page.locator('[data-action="recall-due"]').tap()
+await page.evaluate(()=>practicePick(String(practice.q.answer)))
+assert.equal(await page.locator('#practice-note').textContent(),'Вчера ошибка, сегодня верно')
+assert.equal(await page.evaluate(()=>state.mentor.due.length),0)
+// A new miss is dated today and waits for later.
+await page.evaluate(()=>{state.mentor=readMentor({count:5,due:[]});updateMentor([{id:'arith',stage:6,correct:0,wrong:1}],[{id:'arith',stage:6,seed:99}],dateKey(new Date()));persist()})
+assert.equal(await page.evaluate(()=>state.mentor.due[0].day),day)
+assert.equal(await page.evaluate(()=>dueWhen(state.mentor.due[0].day)),'Решишь ещё одну?')
+await page.evaluate(()=>{state.mentor=readMentor(null);persist()})
 // English and the narrow screen.
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'en'));await page.reload()
 await page.evaluate(()=>{state.riddles={};show('today')})
 assert.match(await page.locator('.riddle-line').textContent(),/Riddle of the day · №\d+One for everyone, three tries/)
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'today too wide')
-console.log('0.8.6 · Riddle of the day: 730 dates, three tries, saved misses, streak on solve only, no answer in the shared line passed')
+console.log('0.8.6 · Riddle of the day (730 dates, three tries, streak on solve, no answer shared) and yesterday’s miss passed')
 }finally{await browser.close()}
 })()
