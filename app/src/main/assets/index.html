@@ -1811,6 +1811,18 @@ main:has(>.road-end){display:flex;flex-direction:column}
 .dock-gifts .room-prize svg{width:36px;height:36px}
 .dock-gifts .room-prize small{font-size:.72rem}
 .dock-gifts .surprise-note{margin:0;display:flex;align-items:center;gap:6px;min-height:48px;box-sizing:border-box}
+/* 0.8.4 · Shore stops share the colours and marks of the map circles. */
+.pier{background:#7cc58a;box-shadow:0 5px #4f9a60}
+.pier.perfect{background:#ffbf3e;box-shadow:0 5px #d8901d}
+.pier.locked,.pier.flag-stop.locked{background:#e7e1d3;color:#a49c8b;box-shadow:0 4px #cdc4b0}
+.pier.here{background:#58b46d;color:#fff;box-shadow:0 5px #3a8a50,0 0 0 7px #ffffffa0}
+.pier.flag-stop{border-radius:50%}
+.pier svg{max-width:62%;height:auto}
+.parked-card{display:grid;gap:6px}
+.parked-card h2{margin:0 0 2px;font-size:1rem}
+.parked-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);text-align:left}
+.parked-row b,.parked-row small{display:block}
+.parked-row small{color:#6a7469;font-weight:700}
 .upd-errors{white-space:pre-wrap;font-size:.78rem;margin:8px 0 0;max-height:160px;overflow:auto}
 .dock .surprise-note{padding:8px 14px;border-radius:18px;background:#fff3c9;box-shadow:0 3px #f0d48a;animation:pop .3s var(--spring)}
 .mend-stone{position:absolute;transform:translate(-50%,-50%);width:46px;height:38px;border:0;padding:0;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;display:grid;place-items:center;background:#8eb4cc;color:#fff;box-shadow:0 4px #5f8aa6,0 0 0 4px #ffffffb0;z-index:3}
@@ -6121,6 +6133,12 @@ function confirmStop(k,direct=false,recommended=false){
 }
 function probeResult(){confirmStop((probeLevel(state.road.probe.answers)-1)*5,false,true)}
 function roadClick(d){
+  // 0.8.4 · Lessons put aside on the map can be picked up again from the profile.
+  if(view==='progress'&&d.resumeStop!==undefined){
+    const k=Number(d.resumeStop);
+    if(!state.road.parked[k])return true;
+    unlockSound();selectStop(state.road,k);persist();roadVisit(k);return true;
+  }
   if(view==='dock'&&trip?.road&&d.pace!==undefined){
     const k=trip.suggest;
     if(Number.isInteger(k)){leaveTrip();confirmStop(k)}
@@ -8859,8 +8877,8 @@ function coastPath(){
     <div class="coast-sign">${roadArt(chapter)}</div>
     ${marks.map(([x,y],i)=>{
       const j=first+i,locked=!accessible(r,j),done=markAt(r,j),active=j===k;
-      return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''}" style="left:${100*x/340}%;top:${100*y/280}%">
-        ${done?(done===5?'★':'✓'):locked?i+1:mix?flagIcon():icon(id,27)}
+      return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''} ${done===5?'perfect':''}" style="left:${100*x/340}%;top:${100*y/280}%">
+        ${done||locked?lessonGlyph(j,done?(done===5?'perfect':'passed'):'locked'):mix?flagIcon():icon(id,27)}
         ${active?`<span class="guide at-${i} ${i===2||i===1?'west':''}">${chameleon()}</span>`:''}</span>`
     }).join('')}
     <button class="open-coast" data-action="road" aria-label="${T('К карте')} · ${levelText(k)}"></button>
@@ -9056,6 +9074,14 @@ function dayCaption(key) {
 function playerName(s){
   return typeof s==='string'?s.replace(/[^a-zA-Zа-яА-ЯёЁ0-9 _-]/g,'').trim().slice(0,18):'';
 }
+function parkedCard(){
+  const list=Object.keys(state.road.parked).map(Number).sort((a,b)=>a-b);
+  if(!list.length)return '';
+  return `<section class="card parked-card"><h2>${LANG==='en'?'Put aside':'Отложенные занятия'}</h2>
+    ${list.map(k=>{const p=state.road.parked[k],n=p.answers?.length||0;
+      return `<button class="parked-row" data-resume-stop="${k}"><span><b>${roadTitle(k)}</b><small>${shortLevel(k)} · ${n} ${T('из')} ${taskCount({road:true,pack:state.road.packs[k]})}</small></span><svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>`}).join('')}
+  </section>`;
+}
 function renderProgress() {
   const today = new Date();
   const keys = Array.from({length:7},(_,i)=>dateKey(shiftDate(today,-i)));
@@ -9069,6 +9095,7 @@ function renderProgress() {
     <div class="profile-heading"><h1 tabindex="-1">${T('Профиль')}</h1>
       <button class="btn btn-quiet" data-action="album">${T('Гардероб')} ›</button></div>
     ${profileCard()}
+    ${parkedCard()}
     <h2>${T('За последние семь дней')}</h2>
     <div class="tiles">
       <div class="tile-stat"><b>${keys.filter(k=>state.days.has(k)).length}/7</b><small>${T('Дней с игрой')}</small></div>

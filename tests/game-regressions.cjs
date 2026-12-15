@@ -1423,3 +1423,40 @@ vm.runInContext(`{
 }`,context);
 
 vm.runInContext("{\n  for(const [answers,want] of [[[2,2,2],15],[[0,1,0],5],[[1,2,0],null]]){\n    const r=readRoad(null);r.pace=[];\n    for(const [i,n] of answers.entries()){\n      assert.equal(notePace(r,10+i,n>0,n===2),i===2?want:null);\n    }\n    assert.equal(notePace(r,13,true,true),null);\n    assert.equal(r.cursor,null);\n  }\n  const snapshot=state.road;\n  const roundTrip=r=>readRoad(JSON.parse(JSON.stringify(r)));\n  assert.equal(readRoad({best:[4,0,5],extra:{50:5},cursor:50}).cursor,null);\n  assert.equal(readRoad({schema:2,extra:{1:9,2:4.5,100:5},cursor:100}).cursor,null);\n  assert.equal(readProbe({v:1,seed:42,answers:[0]}),null);\n  for(let mask=0;mask<1024;mask++){\n    const answers=Array.from({length:10},(_,i)=>!!(mask&(1<<i)));\n    const votes=(mask&(mask>>5)&31).toString(2).split('1').length-1;\n    assert.equal(probeLevel(answers),[1,1,3,3,5,5][votes]);\n    const probe={v:1,seed:42,answers};\n    for(let i=5;i<10;i++)assert.equal(probeBoard(probe,i).stage,answers[i-5]?4:0);\n  }\n  state.road=readRoad(null);\n  let r=state.road;\n  r.packs[0]=newPack(0);r.draft={k:0,answers:[true,false]};\n  const initial=JSON.stringify(r.packs[0]);\n  selectStop(r,95);r.start=true;\n  r=state.road=roundTrip(r);\n  assert.equal(roadCurrent(),95);\n  assert.equal(wonCount(r),0);\n  assert.equal(JSON.stringify(r.packs[0]),initial);\n  assert.equal(moduleChest(9)==='ready',false);\n  assert(openingLevel(roadGames[95],95)>0);\n  for(let k=95;k<100;k++){\n    const pack=r.packs[k]=newPack(k);\n    const t={k,id:pack.id,pack,road:true,answers:pack.seeds.map(()=>true)};\n    roadSave(t,true);\n    assert.equal(arrivalNumber(t),0);\n    assert.equal(r.best.length,0);\n    assert.equal(wonCount(r),k-94);\n    r=state.road=roundTrip(r);\n  }\n  assert.equal(roadCurrent(),0);\n  assert.equal(moduleChest(9)==='ready',false);\n  selectStop(r,0);assert.deepEqual(r.draft.answers,[true,false]);\n  assert.equal(JSON.stringify(r.packs[0]),initial);\n  r.draft=null;\n  for(let k=94;k>=0;k--){\n    recordStop(r,k,4);recordStop(r,k,3);\n    r=state.road=roundTrip(r);\n    assert.equal(wonCount(r),100-k);assert.equal(markAt(r,k),4);\n  }\n  assert.equal(r.best.length,100);assert.equal(Object.keys(r.extra).length,0);\n  assert.equal(moduleChest(9),'ready');\n  for(let i=0;i<20;i++){\n    r=state.road=readRoad(null);selectStop(r,i*5);r.start=true;\n    const pack=r.packs[i*5]=newPack(i*5);\n    r.draft={k:i*5,answers:[false]};\n    r=state.road=roundTrip(r);\n    assert.equal(roadCurrent(),i*5);\n    assert.deepEqual(r.packs[i*5],pack);\n  }\n  state.road=readRoad(null);\n  const x={v:1,seed:7,answers:[]};\n  for(let i=0;i<10;i++){\n    state.road.probe=x;\n    const board=probeBoard(x,i);\n    assert.deepEqual(board,probeBoard(roundTrip(state.road).probe,i));\n    const game=GAME[board.id];\n    const q=makeBoard(game,board.stage,board.seed);\n    assert.equal(typeof game.render(q),'string');\n    x.answers.push(i%2===0);\n  }\n  state.road=snapshot;\n  console.log('20 jumps, 1024 warm-ups, parked attempts, 100 reverse wins and rewards passed');\n}\n{\n  const prev=state.road;\n  state.road=readRoad(null);\n  const shells=state.week.shells;\n  state.road.probe={v:1,seed:42,answers:[]};\n  const p=practice={placement:true,back:'road',temporary:true,index:0,items:Array.from({length:10},(_,i)=>probeBoard(state.road.probe,i))};\n  for(let i=0;i<10;i++){\n    p.index=i;\n    renderPractice();\n    const q=p.q;\n    if(q.cells)for(const n of q.cells)practicePick(String(n));\n    else practicePick(String(q.answer));\n    assert(q.done?.ok,p.items[i].id);\n    assert.equal(state.road.probe.answers.length,i+1);\n    practicePick('0');\n    assert.equal(state.road.probe.answers.length,i+1);\n    state.road=readRoad(JSON.parse(JSON.stringify(state.road)));\n  }\n  assert.equal(state.week.shells,shells);assert.equal(wonCount(state.road),0);\n  assert.equal(probeLevel(state.road.probe.answers),5);\n  assert.equal((freshGames(GAMES.filter(g=>g.since==='0.6.2')).match(/data-game=/g)||[]).length,5);\n  practice=null;state.road=prev;\n  console.log('Warm-up: 10 live boards, double taps, save/restore, no shells, five new games passed');\n}",context);
+
+vm.runInContext(`{
+  // 0.8.4 · A lesson put aside on the map shows in the profile and comes back with its answers.
+  const keep=state.road;
+  state.road=readRoad({best:[5,5,4,5,5,4,5]});
+  assert.equal(parkedCard(),'');
+  state.road.cursor=7;state.road.draft={k:7,answers:[true]};
+  selectStop(state.road,20);
+  assert.ok(state.road.parked[7]);
+  assert.match(parkedCard(),/data-resume-stop="7"/);
+  selectStop(state.road,7);
+  assert.equal(state.road.draft.k,7);assert.deepEqual(state.road.draft.answers,[true]);
+  assert.equal(parkedCard(),'');
+  state.road=keep;
+  console.log('0.8.4 · parked lesson in the profile and back passed');
+}`,context);
+
+vm.runInContext(`{
+  // 0.8.4 · A real 0.8.3 save (no schema) reads the same: progress, draft, chests, surprise and skills.
+  const keep=state.road,day='2026-12-14';
+  const old={best:[...Array(20).fill(5),...Array(17).fill(4)],draft:{k:37,answers:[true,false]},
+    packs:{},chests:[0,1],theme:1,likes:[2],surprise:{day,k:37,paid:false},
+    skills:{logic:{miss:1,day}},mended:day};
+  const r=readRoad(JSON.parse(JSON.stringify(old)));
+  assert.equal(r.schema,2);
+  assert.deepEqual(r.best,old.best);
+  assert.deepEqual(r.draft,{k:37,answers:[true,false]});
+  assert.deepEqual(r.chests,[0,1]);assert.equal(r.theme,1);assert.deepEqual(r.likes,[2]);
+  assert.deepEqual(r.surprise,{day,k:37,paid:false});
+  assert.equal(r.skills.logic.miss,1);assert.equal(r.mended,day);
+  assert.deepEqual(Object.keys(r.parked),[]);assert.equal(r.cursor,null);
+  state.road=r;assert.equal(roadCurrent(),37);
+  // Reading the new save again changes nothing.
+  assert.deepEqual(readRoad(JSON.parse(JSON.stringify(r))),r);
+  state.road=keep;
+  console.log('0.8.4 · 0.8.3 save migrates unchanged and reads twice the same passed');
+}`,context);
