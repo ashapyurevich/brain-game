@@ -1803,6 +1803,14 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .close,.icon-btn,.star-game{min-width:48px;min-height:48px;width:48px;height:48px}
 .btn,summary,select,input[type=text],input:not([type]),.mission-text,.open-map,.purse,.room-links button,.seg button,[class*="area-"]:is(button),main button:not(.grid button){min-height:48px!important}
 .switch-row{min-height:48px}
+/* 0.8.4 · Lesson result: one achievement, gifts in one quiet row, one main button. */
+main:has(>.road-end){display:flex;flex-direction:column}
+.road-end{flex:1;align-content:center}
+.dock-gifts{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;width:100%}
+.dock-gifts .room-prize{width:auto;max-width:100%;padding:4px 14px 4px 6px;gap:8px;border-radius:16px;box-shadow:0 3px #ebc888}
+.dock-gifts .room-prize svg{width:36px;height:36px}
+.dock-gifts .room-prize small{font-size:.72rem}
+.dock-gifts .surprise-note{margin:0;display:flex;align-items:center;gap:6px;min-height:48px;box-sizing:border-box}
 .upd-errors{white-space:pre-wrap;font-size:.78rem;margin:8px 0 0;max-height:160px;overflow:auto}
 .dock .surprise-note{padding:8px 14px;border-radius:18px;background:#fff3c9;box-shadow:0 3px #f0d48a;animation:pop .3s var(--spring)}
 .mend-stone{position:absolute;transform:translate(-50%,-50%);width:46px;height:38px;border:0;padding:0;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;display:grid;place-items:center;background:#8eb4cc;color:#fff;box-shadow:0 4px #5f8aa6,0 0 0 4px #ffffffb0;z-index:3}
@@ -3396,6 +3404,7 @@ const EN = {
 "Ст.": "Step",
 "Украсить берег": "Decorate the shore",
 "Сюрприз дня": "Surprise of the day",
+"Следующее": "Next up",
 "Ступень": "Step",
 "· лучшая": "· best",
 "Верно подряд": "Correct in a row",
@@ -5213,7 +5222,7 @@ function roomReward(t){
   if(!t.advanced)return '';
   const p=cabinPrizes().find(p=>p.at===wonCount(state.road));
   if(!p)return '';
-  return `<button class="room-prize" data-prize="${p.at}">${cabinThumb(p.i,p.j)}<span><small>${T('Для домика')}</small><b>${p.name}</b></span><i>›</i></button>`;
+  return `<button class="room-prize" data-prize="${p.at}" aria-label="${T('Для домика')}: ${p.name}">${cabinThumb(p.i,p.j)}<span><small>${T('Для домика')}</small><b>${p.name}</b></span></button>`;
 }
 function enterRoom(prize){
   const i=prize?.i??0;
@@ -6040,10 +6049,9 @@ function roadDock(){
     ${arrival?arrivalCard(arrival):chameleon('',win?'proud':'curious')}
     <h2>${arrival?'':label}${t.xp?(arrival?'+':' · +')+t.xp+' XP':''}</h2>
     ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):`<div class="summary-track"><progress value="${n}" max="${count}" aria-label="${T('Верно')}"></progress></div>`}
-    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):t.advanced?T('Дальше')+' · '+shortLevel(next):T('Лучший результат сохранён.')}</p>`}
-    ${roomReward(t)}
-    ${t.surprise?`<p class="surprise-note">${shellIcon(20)}<span>${T('Сюрприз дня')} · +${t.surprise} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}
-    ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше ·')+' '+step}</button>`}
+    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'No mistakes':'Без ошибок'):t.advanced?T('Следующее')+': '+step:T('Лучший результат сохранён.')}</p>`}
+    ${roomReward(t)||t.surprise?`<div class="dock-gifts">${roomReward(t)}${t.surprise?`<p class="surprise-note">${shellIcon(20)}<span>+${t.surprise} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}</div>`:''}
+    ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше')}</button>`}
     ${Number.isInteger(t.suggest)?`<button class="btn btn-quiet" data-pace="1">${t.suggest<t.k?(LANG==="en"?"Try something easier":"Хочешь полегче?"):(LANG==="en"?"Try something harder":"Попробуем сложнее?")}</button>`:""}
     <div class="road-options">${win&&n<count?`<button class="btn btn-quiet" data-stop="${t.k}">${T('Ещё раз')}</button>`:''}
       <button class="btn btn-quiet" data-action="chart">${T('К карте')}</button></div>
