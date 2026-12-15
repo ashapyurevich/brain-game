@@ -10,7 +10,7 @@ const old=ref=>execFileSync('git',['show',ref+':'+asset],{cwd:root,maxBuffer:8*1
 const prior=[['068',process.env.BRAIN_068],['071',process.env.BRAIN_071],['075',process.env.BRAIN_075]]
 const origin='https://brain.test/index.html'
 async function main(){
- const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:true,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
+ const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
  try{
   const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU',reducedMotion:'reduce'})
   const errors=[]

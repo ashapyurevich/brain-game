@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const out=mkdtempSync(join(tmpdir(),'brain-mobile-'))+'/';
 console.log('Screenshots',out);
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:true,timeout:20000,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
+const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
 try{
 const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
 page.on('pageerror',err=>{console.error(err);process.exitCode=1})
