@@ -4006,7 +4006,7 @@ window.handleBack = () => {
   if(view==='welcome'){leaveWelcome();return true;}
   if(view==='room'){exitRoom();return true;}
   if(view==='studio'){show('road');return true;}
-  if(view==='road'){if(mapOpen!==null){mapOpen=null;renderRoad()}else show('today');return true;}
+  if(view==='road'){if(mapOpen!==null)mapCard(null);else show('today');return true;}
   if(view==='garden'){leaveGarden();return true;}
   if (view==='cup'){cupBack();return true;}
   if (view==='friends'){friendsBack();return true;}
@@ -6182,9 +6182,27 @@ function mendStone(dx,y){
   if(!area)return '';
   const name=AREAS[area].name,side=dx>0?1:-1;
   return `<button class="mend-stone area-${area}" data-mend="1" style="left:calc(${50+dx}% + ${side*86}px);top:${y+26}px" aria-expanded="${mapOpen==='mend'}" aria-label="${T('Повтор')} · ${name}"><svg width="22" height="22" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-    ${mapOpen==='mend'?`<div class="level-pop" style="top:${y+58}px"><div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
+    ${mapOpen==='mend'?`<div class="level-pop" style="top:${y+58}px">${mendCard()}</div>`:''}`;
+}
+function mendCard(){
+  const name=AREAS[weakSkill()].name;
+  return `<div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
       <b>${T('Повтор')} · ${name}</b><small>${LANG==='en'?'3 puzzles, no timer':'3 задачи без таймера'}</small>
-      <button class="btn btn-primary" data-mend-go="1">${T('Начать')}</button></div></div>`:''}`;
+      <button class="btn btn-primary" data-mend-go="1">${T('Начать')}</button></div>`;
+}
+// 0.8.9 · A tap on the map opens or closes one card in place. Rebuilding the whole map
+// for it took about 70 ms on a slow phone; this takes a few.
+function mapCard(next){
+  const pane=main.querySelector('.road-scroll');
+  mapOpen=next;
+  if(!pane){renderRoad();return}
+  pane.querySelectorAll('.level-pop').forEach(pop=>pop.remove());
+  pane.querySelectorAll('.lesson-node[aria-expanded="true"],.mend-stone[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+  if(next===null)return;
+  const btn=pane.querySelector(next==='mend'?'.mend-stone':`.lesson-node[data-lesson="${next}"]`);
+  if(!btn||(next==='mend'&&!weakSkill())){renderRoad();return}
+  btn.setAttribute('aria-expanded','true');
+  btn.insertAdjacentHTML('afterend',`<div class="level-pop" style="top:${parseFloat(btn.style.top)+(next==='mend'?32:50)}px">${next==='mend'?mendCard():lessonCard(next)}</div>`);
 }
 function levelTrail(L,g){
   const r=state.road,cur=roadCurrent(),gift=glowingLesson(),first=L*PER_LEVEL;
@@ -6501,9 +6519,9 @@ function roadClick(d){
       r.chests=[...r.chests,m].sort((a,b)=>a-b);state.week.shells+=moduleReward(m);
       persist();haptic('confirm');renderRoad();showTreasure(moduleReward(m),m%2?2:1);return true}
     if(view==='road'&&d.mendGo!==undefined){startMend();return true}
-    if(view==='road'&&d.mend!==undefined){mapOpen=mapOpen==='mend'?null:'mend';haptic('tick');tone('step');renderRoad();
+    if(view==='road'&&d.mend!==undefined){mapCard(mapOpen==='mend'?null:'mend');haptic('tick');tone('step');
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
-    if(view==='road'&&d.lesson!==undefined){const k=Number(d.lesson);mapOpen=mapOpen===k?null:k;haptic('tick');tone('step');renderRoad();
+    if(view==='road'&&d.lesson!==undefined){const k=Number(d.lesson);mapCard(mapOpen===k?null:k);haptic('tick');tone('step');
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
   }
   if(view==='studio'&&d.fit!==undefined){fitting=Number(d.fit);tone('step');renderStudio();return true}

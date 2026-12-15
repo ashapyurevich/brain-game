@@ -73,6 +73,17 @@ for(const lang of ['ru','en']){
  assert.deepEqual(await page.evaluate(()=>[view,!!document.querySelector('[data-set-stop="7"]'),state.road.draft.k,!!state.road.parked[7]]),['road',true,40,true])
  await page.evaluate(()=>{state.road=readRoad(null);persist();show('progress')})
  assert.equal(await page.locator('.parked-list').count(),0)
+ // 0.8.9 · A lesson card opens and closes in place: one card, the map itself is not drawn again.
+ await page.evaluate(()=>{state.road=readRoad({best:Array(12).fill(5)});mapOpen=null;persist();show('road');window.__pane=main.querySelector('.road-scroll')})
+ const node=page.locator('.lesson-node[data-lesson="12"]')
+ await node.tap();await page.waitForTimeout(80)
+ assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.level-pop').length,main.querySelector('.road-scroll')===window.__pane]),[1,true])
+ assert.equal(await node.getAttribute('aria-expanded'),'true')
+ await fits('map card '+lang)
+ await page.locator('.lesson-node[data-lesson="10"]').tap();await page.waitForTimeout(80)
+ assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.level-pop').length,document.querySelectorAll('[aria-expanded="true"]').length,main.querySelector('.road-scroll')===window.__pane]),[1,1,true])
+ await page.locator('.lesson-node[data-lesson="10"]').tap();await page.waitForTimeout(80)
+ assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.level-pop').length,mapOpen,main.querySelector('.road-scroll')===window.__pane]),[0,null,true])
 }
 console.log('0.8.5 · Map title, miss hint, result line and lessons on hold in the profile passed in two languages')
 }finally{await browser.close()}
