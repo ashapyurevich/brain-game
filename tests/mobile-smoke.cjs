@@ -1226,7 +1226,7 @@ const sounds=await page.evaluate(async()=>{
   window.pauseIfPlaying()
   return [names.length,silent,Math.round(buf.duration*10),loop,routed,muted,stopped,resumed,!music]
 })
-assert.deepEqual(sounds,[28,[],457,true,true,true,true,true,true])
+assert.deepEqual(sounds,[28,[],1320,true,true,true,true,true,true])
 console.log('0.7.4 · All 28 audio files decoded, music loop, independent voice mute and background stop passed')
 await page.evaluate(()=>window.resumeSounds())
 const activeRun=async id=>page.evaluate(id=>{
