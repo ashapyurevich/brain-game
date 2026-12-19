@@ -1877,8 +1877,10 @@ main:has(>.road-end){display:flex;flex-direction:column}
 .related-actions{display:grid;grid-template-columns:minmax(0,1fr) auto}
 .related-actions>.btn:only-child{grid-column:1/-1}
 .related-actions .btn-quiet{white-space:nowrap;padding-inline:12px}
-.riddle-line>div,.harder-line>div{display:block!important;min-width:0}
-.riddle-line b,.riddle-line small,.harder-line b,.harder-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.riddle-line>div,.harder-line>div,.risk-line>div{display:block!important;min-width:0}
+.risk-line{--as:#fff0c2;--a:#e8b53c;--ai:var(--honey-ink)}
+.risk-line>span svg{color:var(--honey)}
+.riddle-line b,.riddle-line small,.harder-line b,.harder-line small,.risk-line b,.risk-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skill-card ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .skill-card li{display:grid;gap:2px}
 .skill-card small{color:var(--muted);font-weight:720;font-variant-numeric:tabular-nums}
@@ -9024,6 +9026,7 @@ function dateKey(date) { return `${date.getFullYear()}-${two(date.getMonth() + 1
 function shiftDate(date, offset) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12); }
 // Days covered by streak protection keep the chain but do not add to it.
 // 0.9.0 · Tell the phone what the reminder may say, and that today is played. Only on change.
+// 0.9.1 · Also how many streak shields there are: the evening reminder mentions one.
 let remindPlayed='',remindSent='',remindRiddle=['',false];
 function remindSync(){
   try{
@@ -9034,8 +9037,9 @@ function remindSync(){
     const rk=today+':'+(state.riddles?.[today]?.picks?.length||0);
     if(remindRiddle[0]!==rk)remindRiddle=[rk,!riddleState(today).over];
     const streak=getStreak(new Date(),state.days,new Set(state.week.frozen));
-    const key=`${left},${remindRiddle[1]},${streak}`;
-    if(key!==remindSent){remindSent=key;android.nudge(left,remindRiddle[1],streak)}
+    const shields=state.week.shields|0;
+    const key=`${left},${remindRiddle[1]},${streak},${shields}`;
+    if(key!==remindSent){remindSent=key;android.nudge(left,remindRiddle[1],streak,shields)}
   }catch{ /* A reminder must never break a save. */ }
 }
 function getStreak(today, days, frozen = new Set()) {
@@ -10210,7 +10214,22 @@ function startHarder(){
 }
 // One extra line under the shore: a mistake to revisit comes first (plan, section 6), then the riddle,
 // then, when the riddle is over and nothing is due, one step up in a favourite game.
+// 0.9.1 · In the evening, a streak not yet kept today comes first: one tap to the daily workout.
+const RISK_HOUR=18;
+function riskLine(now=new Date()){
+  const today=dateKey(now);
+  if(now.getHours()<RISK_HOUR||state.days.has(today))return '';
+  const streak=getStreak(now,state.days,new Set(state.week.frozen));
+  if(streak<1)return '';
+  const en=LANG==='en',shields=state.week.shields|0;
+  const title=en?`Your ${streak}-day streak ends at midnight`:`Серия ${streak} ${pluralDays(streak)} сгорит в полночь`;
+  const sub=shields?(en?'A shield would cover it, but one task keeps it':'Защита есть, но лучше одна задача'):(en?'One task keeps it':'Одна задача спасёт серию');
+  const resume=state.draft?.day===today;
+  return `<button class="revisit-card risk-line" data-action="${resume?'resume-training':'coach'}"><span>${sparkIcon(26)}</span><div><b>${title}</b><small>${sub}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
 function todayLine(){
+  const risk=riskLine();
+  if(risk)return risk;
   const due=dueButton();
   if(due)return due;
   const s=riddleState(dateKey(new Date()));

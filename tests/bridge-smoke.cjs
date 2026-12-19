@@ -60,8 +60,9 @@ for(const lang of ['ru','en']){
     const day=dateKey(new Date())
     state.draft={day,ids:['flash','flash','flash'],results:[{}]};persist();persist()
     state.days.add(day);persist();persist()
-    return bridgeCalls.map(c=>c.join(':'))
-  }),['nudge:2:true:0','played','nudge:2:true:1'])
+    // 0.9.1 · The fourth number is the count of streak shields, for the evening reminder.
+    return bridgeCalls.map(c=>c[0]==='nudge'?[...c.slice(0,4),c[4]===(state.week.shields|0)?'S':c[4]].join(':'):c.join(':'))
+  }),['nudge:2:true:0:S','played','nudge:2:true:1:S'])
   await page.evaluate(()=>{state.draft=null;state.days.clear();persist()})
   await page.evaluate(()=>{closeSheet();openSheet();closeSheet()})
   await page.waitForFunction(()=>!sheetOpen&&scrim.hidden&&!scrim.classList.contains('open'))

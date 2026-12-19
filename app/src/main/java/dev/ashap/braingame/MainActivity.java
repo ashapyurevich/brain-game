@@ -256,8 +256,8 @@ public final class MainActivity extends Activity {
 
         /** What the game waits with, for the reminder's words. */
         @JavascriptInterface
-        public void nudge(int lessonLeft, boolean riddle, int streak) {
-            onPage(() -> DailyReminder.nudge(MainActivity.this, lessonLeft, riddle, streak));
+        public void nudge(int lessonLeft, boolean riddle, int streak, int shields) {
+            onPage(() -> DailyReminder.nudge(MainActivity.this, lessonLeft, riddle, streak, shields));
         }
 
         /** Asked once, after the first finished lesson. Never asks again. */

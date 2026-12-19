@@ -1,6 +1,7 @@
 package dev.ashap.braingame;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 /** 0.9.0 · Smart reminder time on the plain JVM. Run: sh tests/smart-time.sh */
@@ -16,6 +17,11 @@ public final class SmartTimeTest {
         String log = "";
         for (int i = 0; i < days; i += step) log = SmartTime.record(log, from + i, minute);
         return log;
+    }
+
+    static boolean gaps(int[][] slots) {
+        for (int i = 1; i < slots.length; i++) if (slots[i][0] - slots[i - 1][0] < SmartTime.MIN_GAP) return false;
+        return true;
     }
 
     public static void main(String[] args) {
@@ -62,24 +68,74 @@ public final class SmartTimeTest {
         eq("keeps 60", SmartTime.KEEP, SmartTime.parse(log(monday - 100, 100, 600, 1)).size());
         eq("broken log is skipped", 1, SmartTime.parse("x,12:99999,5:600,:3").size());
 
-        // Backing off when ignored; quiet after a month away.
-        check("due at first", SmartTime.due(0, 1, 1));
-        check("ignored twice: every other day", !SmartTime.due(2, 1, 2) && SmartTime.due(2, 2, 3));
-        check("ignored five times: every fourth day", !SmartTime.due(5, 3, 6) && SmartTime.due(5, 4, 8));
-        check("ignored ten times: stop", !SmartTime.due(10, 30, 20));
-        check("a month away: stop", !SmartTime.due(0, 5, 31));
+        // 0.9.1 · Up to three a day: learned time, three hours later or lunch, 20:30.
+        int[][] day3 = SmartTime.slots(13 * 60);
+        eq("three slots", 3, day3.length);
+        eq("first at the learned time", 13 * 60, day3[0][0]);
+        eq("second three hours later", 16 * 60, day3[1][0]);
+        eq("last at 20:30", SmartTime.EVENING, day3[2][0]);
+        eq("last is the evening kind", SmartTime.LAST, day3[2][1]);
+        int[][] lateHabit = SmartTime.slots(18 * 60 + 15);
+        eq("evening habit: lunch, then 18:15, then 20:30", 3, lateHabit.length);
+        eq("lunch first", SmartTime.LUNCH, lateHabit[0][0]);
+        eq("lunch is the second kind", SmartTime.SECOND, lateHabit[0][1]);
+        int[][] atEvening = SmartTime.slots(20 * 60);
+        check("never two within 90 minutes", gaps(atEvening) && gaps(SmartTime.slots(9 * 60)) && gaps(SmartTime.slots(17 * 60 + 45)));
+        for (int m = 0; m < 1440; m += 5) {
+            int[][] s = SmartTime.slots(SmartTime.clamp(m));
+            boolean first = Math.abs(SmartTime.due(SmartTime.clamp(m), 1)[0][0] - SmartTime.clamp(m)) < SmartTime.MIN_GAP;
+            for (int[] x : s) { if (x[0] < SmartTime.EARLIEST || x[0] > SmartTime.LATEST) { System.out.println("FAIL slot outside hours at " + m); fails++; } }
+            if (!first || !gaps(s)) { System.out.println("FAIL slots at " + m); fails++; }
+        }
 
-        // Words.
-        eq("one left", "В тренировке дня осталась одна задача. Доделаем?", SmartTime.message(false, 1, true, 9, monday));
-        eq("streak ru", "5 дней подряд. Пара минут сегодня?", SmartTime.message(false, 0, true, 5, 2));
-        eq("streak 22", "22 дня подряд. Пара минут сегодня?", SmartTime.message(false, 0, false, 22, 4));
-        eq("streak 21", "21 день подряд. Пара минут сегодня?", SmartTime.message(false, 0, false, 21, 4));
-        eq("streak 12", "12 дней подряд. Пара минут сегодня?", SmartTime.message(false, 0, false, 12, 4));
-        eq("riddle on odd day", "На берегу новая загадка дня.", SmartTime.message(false, 0, true, 5, 3));
-        eq("streak en", "4 days in a row. A couple of minutes today?", SmartTime.message(true, 0, false, 4, 6));
-        check("lines change by day", !SmartTime.message(false, 0, false, 0, 0).equals(SmartTime.message(false, 0, false, 0, 1)));
+        // Pace: three a day for two missed days, then one a day, every third day, once a week. Never silent for good.
+        eq("played yesterday: three", 3, SmartTime.count(1, 1));
+        eq("missed one day: three", 3, SmartTime.count(2, 1));
+        eq("missed three days: one", 1, SmartTime.count(4, 1));
+        eq("two weeks away, wrote yesterday: none", 0, SmartTime.count(14, 1));
+        eq("two weeks away, three days later: one", 1, SmartTime.count(14, 3));
+        eq("two months away, wrote 4 days ago: none", 0, SmartTime.count(60, 4));
+        eq("two months away, a week later: one", 1, SmartTime.count(60, 7));
+        eq("a year away still weekly", 1, SmartTime.count(365, 7));
+        eq("one a day is the learned time", 13 * 60, SmartTime.due(13 * 60, 1)[0][0]);
+        eq("none due", 0, SmartTime.due(13 * 60, 0).length);
+
+        // Words: the tone follows the days away; the evening call is about the streak.
+        eq("one left", "В тренировке дня осталась одна задача. Доделаем?", SmartTime.message(false, SmartTime.FIRST, 1, 1, true, 9, 0, monday));
+        eq("streak 22", "22 дня подряд. Пара минут сегодня?", SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 22, 0, 4));
+        eq("streak 21", "21 день подряд. Пара минут сегодня?", SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 21, 0, 4));
+        eq("riddle on odd day", "На берегу новая загадка дня.", SmartTime.message(false, SmartTime.FIRST, 1, 0, true, 5, 0, 3));
+        String burn = SmartTime.message(false, SmartTime.LAST, 1, 0, false, 5, 0, 4);
+        check("evening names the streak: " + burn, burn.contains("5 дней"));
+        String burnEn = SmartTime.message(true, SmartTime.LAST, 1, 0, false, 5, 0, 4);
+        check("evening en names the streak: " + burnEn, burnEn.contains("5") && !burnEn.contains("{n}"));
+        String shield = SmartTime.message(false, SmartTime.LAST, 1, 0, false, 5, 1, 5);
+        check("shield line on odd day: " + shield, shield.contains("Защита"));
+        check("evening beats a half-done workout when the streak is at stake",
+                SmartTime.message(false, SmartTime.LAST, 1, 2, false, 5, 0, 4).contains("5 дней"));
+        check("evening without streak", Arrays.asList(SmartTime.RU_LAST).contains(SmartTime.message(false, SmartTime.LAST, 1, 0, false, 0, 0, 4)));
+        check("second is a joke", Arrays.asList(SmartTime.RU_SECOND).contains(SmartTime.message(false, SmartTime.SECOND, 1, 0, true, 0, 0, 4)));
+        check("missed yesterday", Arrays.asList(SmartTime.RU_MISSED).contains(SmartTime.message(false, SmartTime.FIRST, 2, 0, true, 9, 0, 4)));
+        check("three days: threats", Arrays.asList(SmartTime.RU_THREAT).contains(SmartTime.message(false, SmartTime.FIRST, 3, 0, true, 9, 0, 4)));
+        check("six days: hurt", Arrays.asList(SmartTime.EN_HURT).contains(SmartTime.message(true, SmartTime.FIRST, 6, 0, true, 9, 0, 4)));
+        check("two weeks: long", Arrays.asList(SmartTime.RU_LONG).contains(SmartTime.message(false, SmartTime.FIRST, 14, 0, true, 9, 0, 4)));
+        check("two months: misses you", Arrays.asList(SmartTime.RU_AWAY).contains(SmartTime.message(false, SmartTime.FIRST, 60, 0, true, 9, 0, 4)));
+        check("lines change by day", !SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 0, 0, 0).equals(SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 0, 0, 1)));
+        check("three slots of one day say different things",
+                !SmartTime.message(false, SmartTime.FIRST, 3, 0, false, 0, 0, 7).equals(SmartTime.message(false, SmartTime.SECOND, 3, 0, false, 0, 0, 7)));
+        String[][] pools = {SmartTime.RU_FIRST, SmartTime.EN_FIRST, SmartTime.RU_SECOND, SmartTime.EN_SECOND, SmartTime.RU_STREAK, SmartTime.EN_STREAK,
+                SmartTime.RU_SHIELD, SmartTime.EN_SHIELD, SmartTime.RU_LAST, SmartTime.EN_LAST, SmartTime.RU_MISSED, SmartTime.EN_MISSED,
+                SmartTime.RU_THREAT, SmartTime.EN_THREAT, SmartTime.RU_HURT, SmartTime.EN_HURT, SmartTime.RU_LONG, SmartTime.EN_LONG, SmartTime.RU_AWAY, SmartTime.EN_AWAY};
+        int ru = 0;
+        for (int i = 0; i < pools.length; i += 2) {
+            eq("ru and en lists match " + i, pools[i].length, pools[i + 1].length);
+            ru += pools[i].length;
+            for (String[] pool : new String[][]{pools[i], pools[i + 1]})
+                for (String text : pool) check("fits a notification: " + text, text.length() <= 80);
+        }
+        check("at least 40 lines, got " + ru, ru >= 40);
 
         if (fails > 0) { System.out.println(fails + " failed"); System.exit(1); }
-        System.out.println("0.9.0 · Smart reminder time passed");
+        System.out.println("0.9.1 · Smart reminders passed");
     }
 }
