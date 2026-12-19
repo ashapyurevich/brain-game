@@ -8598,7 +8598,8 @@ function homeProfile(){
   const el=$('#home-profile');
   el.hidden=view!=='today';
   $('.brand').hidden=!el.hidden;
-  if(!el.hidden)el.innerHTML=`${portrait()}<span><b>${T('Звание')} ${playerLevel(state.xp)}</b>${levelMeter()}</span>`;
+  // 0.9.1 · Home header is avatar and rank only. The XP bar lives in the profile, one progress bar per screen.
+  if(!el.hidden)el.innerHTML=`${portrait()}<span><b>${T('Звание')} ${playerLevel(state.xp)}</b></span>`;
 }
 function xpLog(){
   if(!state.xpHistory.length)return '';
