@@ -3592,6 +3592,9 @@ const EN = {
 "Играл": "Played",
 "Избранное": "Favorites",
 "Рекорды появятся после первого раунда.": "Records appear after your first round.",
+"Все навыки": "All skills",
+"Таких игр в этом навыке нет": "No such games in this skill",
+"В профиль": "To profile",
 "Новое": "New",
 "В избранном": "In favorites",
 "Рекорд": "Best",
@@ -9713,16 +9716,66 @@ function freshGames(games){
       ${best?`<b class="best">${fmt(best)}</b>`:'<svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg>'}</button>`;
   }).join('')}</div>`;
 }
+// 0.9.1 · Skill ring: five arcs from lesson answers of the last 14 days. A tap on an arc shows that skill's games.
+let gameSkill=null;
+function ringArcs(stats){
+  const r=54,C=2*Math.PI*r,seg=C/5,L=seg-8;
+  return AREA_ORDER.map((a,i)=>{
+    const {r:ok,n}=stats[a],v=n?ok/n:0;
+    return `<g class="arc area-${a}${gameSkill===a?' on':''}"><circle cx="72" cy="72" r="${r}" stroke="var(--as)" stroke-dasharray="${L} ${C-L}" stroke-dashoffset="${-i*seg}"/>${v?`<circle cx="72" cy="72" r="${r}" stroke="var(--a)" stroke-dasharray="${L*v} ${C-L*v}" stroke-dashoffset="${-i*seg}"/>`:''}</g>`;
+  }).join('');
+}
+function skillRing(){
+  const stats=skillStats(),en=LANG==='en',any=AREA_ORDER.some(a=>stats[a].n);
+  const pick=gameSkill&&stats[gameSkill],pct=pick?.n?Math.round(100*pick.r/pick.n):null;
+  const line=pick?(pick.n?(en?'Right in lessons over 14 days':'Верно в занятиях за 14 дней'):(en?'No lesson answers yet':'Пока нет ответов в занятиях'))
+    :(any?'':(en?'The ring grows with lessons on the map. ':'Кольцо растёт от занятий на карте. '))+(en?'Tap an arc to pick a skill':'Нажми на дугу, чтобы выбрать навык');
+  const buttons=AREA_ORDER.map((a,i)=>{
+    const t=(-90+72*i+36)*Math.PI/180,{r:ok,n}=stats[a];
+    return `<button data-ring="${a}" style="left:${(72+54*Math.cos(t)).toFixed(1)}px;top:${(72+54*Math.sin(t)).toFixed(1)}px" aria-pressed="${gameSkill===a}" aria-label="${AREAS[a].name}${n?', '+Math.round(100*ok/n)+'%':''}"></button>`;
+  }).join('');
+  return `<div class="skill-ring${gameSkill?' picked':''}">
+    <div class="ring-box"><svg width="144" height="144" viewBox="0 0 144 144" aria-hidden="true"><g transform="rotate(-90 72 72)" fill="none" stroke-width="16">${ringArcs(stats)}</g></svg>
+      ${pct!=null?`<b class="ring-mid" aria-hidden="true">${pct}%</b>`:''}${buttons}</div>
+    <div class="ring-text"><h2>${gameSkill?AREAS[gameSkill].name:T('Навыки')}</h2><p>${line}</p>
+      ${gameSkill?`<button class="btn btn-quiet" data-ring="all">${T('Все навыки')}</button>`:''}</div>
+  </div>`;
+}
+function skillGameList(games){
+  return `<div class="fresh-list">${games.map(g=>{
+    const best=recordOf('single',g.id,state.diff)?.best;
+    return `<button class="gcard area-${g.area}" data-game="${g.id}"><span class="ic">${icon(g.id,28)}</span>
+      <span><h3>${g.name}</h3><small>${best?T('Рекорд')+' '+fmt(best):T('Ещё не играл')}</small></span>
+      <svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+  }).join('')}</div>`;
+}
 function renderGames() {
-  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since===FRESH_SINCE:state.plays[g.id]>0));
+  uiCss('games',`
+.skill-ring{display:grid;grid-template-columns:144px minmax(0,1fr);gap:16px;align-items:center}
+.ring-box{position:relative;width:144px;height:144px}
+.ring-box svg{display:block}
+.ring-box .arc{transition:opacity .15s ease-out}
+.skill-ring.picked .arc{opacity:.3}
+.skill-ring.picked .arc.on{opacity:1}
+.ring-box button{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:50%;background:transparent}
+.ring-box button:focus-visible{outline-offset:-4px}
+.ring-box button.is-pressed{background:rgba(47,59,51,.08)}
+.ring-mid{position:absolute;inset:0;display:grid;place-items:center;font-size:1.3rem;font-weight:900;font-variant-numeric:tabular-nums;pointer-events:none}
+.ring-text{display:grid;gap:4px;align-content:center;min-width:0}
+.ring-text p{margin:0;color:#5d645e;font-size:.9rem;font-weight:720;line-height:1.3}
+.ring-text .btn-quiet{justify-self:start;width:auto;min-height:48px;padding:0;color:var(--green-ink)}
+@media(prefers-reduced-motion:reduce){.ring-box .arc{transition:none}}`);
+  const games=GAMES.filter(g=>(!gameSkill||g.area===gameSkill)&&(gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since===FRESH_SINCE:state.plays[g.id]>0)));
+  const empty=gameSkill&&gameFilter!=='played'?T('Таких игр в этом навыке нет'):T('Рекорды появятся после первого раунда.');
   main.innerHTML = `<section class="screen">
     <div class="between"><h1 tabindex="-1">${T('Игры')}</h1><small>${T('60 с на раунд')}</small></div>
+    ${skillRing()}
     ${segHtml(state.diff)}
     ${passport()}
     ${state.review.length?`<button class="passport review-link" data-action="review"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v6h6M4 11a8 8 0 1 1 2 7"/></svg><b>${T('Повторить ошибки')}</b><small>${state.review.length}</small></button>`:''}
     <div class="games-filter">${[['all',(T('Все ·')+" ")+GAMES.length],['new',T('Новые')],['played',T('Играл')],...(state.favorites.length?[['star',T('Избранное')]]:[])].map(([key,title])=>`<button data-filter="${key}" aria-label="${title}" aria-pressed="${gameFilter===key}">${key==='star'?starIcon():title}</button>`).join('')}</div>
-    ${games.length?'':("<"+"p class="+"\""+"muted"+"\""+">"+T('Рекорды появятся после первого раунда.')+"<"+"/p"+">")}
-    ${gameFilter==='new'?freshGames(games):AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
+    ${games.length?'':("<"+"p class="+"\""+"muted"+"\""+">"+empty+"<"+"/p"+">")}
+    ${gameSkill?skillGameList(games):gameFilter==='new'?freshGames(games):AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${games.filter(g=>g.area===area).map(g=>{
         const best=recordOf('single',g.id,state.diff)?.best;
         return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since===FRESH_SINCE&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3>${best?`<small class="best">${T('Рекорд')} ${fmt(best)}</small>`:''}</button>`;
@@ -9804,6 +9857,29 @@ function skillCard(){
   return `<section class="card skill-card"><h2>${LANG==='en'?'How I play':'Как я играю'}</h2><ul>${rows}</ul>
     <p class="muted">${LANG==='en'?'Same game, same step, answers in lessons':'Одна игра, одна ступень, ответы в занятиях'}</p></section>`;
 }
+// 0.9.1 · The same lesson answers summed by skill over the last days. Used by the skill ring and the profile.
+function skillStats(days=14){
+  const from=dateKey(shiftDate(new Date(),1-days)),out=Object.fromEntries(AREA_ORDER.map(a=>[a,{r:0,n:0}]));
+  for(const [key,log] of Object.entries(state.skillLog)){
+    const area=GAME[key.split('/')[0]]?.area;
+    if(!out[area])continue;
+    for(const [day,[r,n]] of Object.entries(log))if(day>=from){out[area].r+=r;out[area].n+=n}
+  }
+  return out;
+}
+// Strongest and weakest skill with at least five answers. Null when there is no comparison.
+// Even: less than 10 points apart, so there is no weak skill to name.
+function skillSpread(stats=skillStats()){
+  const share=a=>stats[a].r/stats[a].n;
+  const list=AREA_ORDER.filter(a=>stats[a].n>=5).sort((a,b)=>share(b)-share(a));
+  return list.length>=2?{strong:list[0],weak:list.at(-1),even:share(list[0])-share(list.at(-1))<.1}:null;
+}
+function startSkillPractice(area){
+  if(!AREAS[area])return;
+  unlockSound();
+  practice={items:mendBoards(area),index:0,back:'progress',mend:area,temporary:true};
+  show('practice');
+}
 function renderTest() {
   const best=bestTest(state.diff),last=state.tests.find(t=>t.diff===state.diff);
   const duration=roundDuration('test',app.debug&&shortRounds.checked)/1000;
@@ -9862,7 +9938,43 @@ function dayCaption(key) {
 function playerName(s){
   return typeof s==='string'?s.replace(/[^a-zA-Zа-яА-ЯёЁ0-9 _-]/g,'').trim().slice(0,18):'';
 }
+// 0.9.1 · «Как я играю» in the profile: one bar per skill, one line from Chip, one button for the weakest skill.
+function howIPlay(weekPlayed){
+  const stats=skillStats(),en=LANG==='en',spread=skillSpread(stats);
+  const seen=AREA_ORDER.filter(a=>stats[a].n).sort((a,b)=>stats[b].r/stats[b].n-stats[a].r/stats[a].n);
+  const name=a=>AREAS[a].name,low=a=>name(a).toLowerCase();
+  const say=(line,more='')=>`<section class="how-play"><h2>${en?'How I play':'Как я играю'}</h2>
+    <div class="chip-say">${chameleon('','')}<p>${line}</p></div>${more}</section>`;
+  if(!seen.length)return say(weekPlayed
+    ?(en?'Skills are counted from lessons on the map. Finish one and the bars appear.':'Навыки считаются по занятиям на карте. Пройди одно, и появятся полосы.')
+    :(en?'Play your first lesson on the map, and I will show how you play.':'Сыграй первое занятие на карте, и я покажу, как ты играешь.'));
+  const line=spread?.even?(en?'Your skills are level. No weak spot so far.':'Навыки идут ровно, слабого места пока нет.')
+    :spread
+    ?(en?`${name(spread.strong)} is your strongest. ${name(spread.weak)} is behind for now.`:`${name(spread.strong)} у тебя сильнее всего. ${name(spread.weak)} пока отстаёт.`)
+    :(en?`So far I only see ${seen.map(low).join(', ')}. Try the other skills too.`:`Пока я вижу только: ${seen.map(low).join(', ')}. Загляни и в другие навыки.`);
+  const rest=AREA_ORDER.filter(a=>!stats[a].n);
+  return say(line,`<ul class="skill-bars">${seen.map(a=>{
+      const v=stats[a].r/stats[a].n;
+      return `<li class="area-${a}"><span>${name(a)}</span><span>${Math.round(100*v)}%</span><i aria-hidden="true"><b style="transform:scaleX(${v.toFixed(3)})"></b></i></li>`;
+    }).join('')}</ul>
+    <small>${en?'Right answers in lessons over 14 days':'Верные ответы в занятиях за 14 дней'}${rest.length?'. '+(en?'No lessons yet: ':'Пока без занятий: ')+rest.map(low).join(', '):''}</small>
+    ${spread&&!spread.even?`<button class="btn btn-primary" data-practice-skill="${spread.weak}">${en?'Practice '+low(spread.weak):'Подтянуть '+low(spread.weak)}</button>`:''}`);
+}
 function renderProgress() {
+  uiCss('progress',`
+.how-play{display:grid;gap:12px}
+.how-play h2{margin:0}
+.chip-say{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center}
+.chip-say .chameleon{width:72px;height:auto}
+.chip-say p{margin:0;font-weight:800;line-height:1.35}
+.skill-bars{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.skill-bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-weight:800}
+.skill-bars li>span:last-of-type{font-variant-numeric:tabular-nums}
+.skill-bars i{grid-column:1/-1;display:block;height:10px;border-radius:5px;background:var(--as);overflow:hidden}
+.skill-bars b{display:block;height:100%;background:var(--a);transform-origin:left center}
+.how-play small,.week-empty{color:#5d645e;font-weight:720}
+.week-empty{margin:0}
+.profile-counts{display:flex;flex-wrap:wrap;gap:4px 16px}`);
   const today = new Date();
   const keys = Array.from({length:7},(_,i)=>dateKey(shiftDate(today,-i)));
   const total = field => keys.reduce((s,k)=>s+(state.log[k]?.[field]||0),0);
@@ -9871,29 +9983,33 @@ function renderProgress() {
   const fixedPace = ['daily','retry'].includes(recordMode);
   const diff = fixedPace ? 'medium' : state.diff;
   const archive = GAMES.filter(g=>Object.keys(state.scores[g.id]).length);
+  const playedDays = keys.filter(k=>state.days.has(k)).length, weekPlayed = playedDays||total('rounds')||correct+wrong;
+  const learnt = AREA_ORDER.some(a=>skillStats()[a].n);
+  const counts = [['Тренировки ·','sets'],['Реванши ·','retries'],['Дуэли ·','duels']].filter(([,f])=>total(f));
   main.innerHTML = `<section class="screen profile">
     <div class="profile-heading"><h1 tabindex="-1">${T('Профиль')}</h1>
       <button class="btn btn-quiet" data-action="album">${T('Гардероб')}</button></div>
     ${profileCard()}
     ${parkedList()}
-    <h2>${T('За последние семь дней')}</h2>
-    <div class="tiles">
-      <div class="tile-stat"><b>${keys.filter(k=>state.days.has(k)).length}/7</b><small>${T('Дней с игрой')}</small></div>
+    ${howIPlay(weekPlayed)}
+    ${weekPlayed||learnt?`<h2>${T('За последние семь дней')}</h2>`:''}
+    ${weekPlayed?`<div class="tiles">
+      <div class="tile-stat"><b>${playedDays}/7</b><small>${T('Дней с игрой')}</small></div>
       <div class="tile-stat"><b>${total('rounds')}</b><small>${T('Раундов')}</small></div>
-      <div class="tile-stat"><b>${correct+wrong?accuracy(correct,wrong)+'%':'—'}</b><small>${T('Точность')}</small></div>
+      ${correct+wrong?`<div class="tile-stat"><b>${accuracy(correct,wrong)}%</b><small>${T('Точность')}</small></div>`:''}
     </div>
-    ${weekChart(keys)}
+    ${weekChart(keys)}`:learnt?`<p class="week-empty">${LANG==='en'?'No games this week yet':'На этой неделе ты ещё не играл'}</p>`:''}
     ${gardenDoor(true)}
-    <div class="between"><small>${T('Тренировки ·')} ${total('sets')}</small><small>${T('Реванши ·')} ${total('retries')}</small><small>${T('Дуэли ·')} ${total('duels')}</small></div>
+    ${counts.length?`<div class="profile-counts">${counts.map(([t,f])=>`<small>${T(t)} ${total(f)}</small>`).join('')}</div>`:''}
     ${state.cups.recent.length?`<button class="past-cup" data-action="duel"><b>${T('Кубок')}</b>${side(0)}<b>${cupScores(state.cups.recent[0]).join(' : ')}</b>${side(1)}</button>`:''}
     <button class="card stamp-book" data-action="album"><b>${T('Открытки ·')} ${Object.values(collection()).filter(v=>v>=4).length}</b><span>${T('Печати ·')} ${state.stamps.size}</span></button>
     <details class="card personal-bests"><summary>${T('Мои рекорды')}</summary>
     <div class="modes">${Object.entries(modeNames).map(([v,n])=>`<button data-mode="${v}" aria-pressed="${v===recordMode}">${n}</button>`).join('')}</div>
     ${fixedPace?'':segHtml(diff)}
-    <section class="card recap">${GAMES.map(g=>{
+    ${(rows=>rows?`<section class="card recap">${rows}</section>`:`<p class="muted">${T('Рекорды появятся после первого раунда.')}</p>`)(GAMES.map(g=>{
       const r = recordOf(recordMode,g.id,diff);
-      return `<div class="row area-${g.area}"><span class="route-ic">${icon(g.id,20)}</span><div><b>${g.name}</b>${r?`<small>${T('Ступень')} ${r.solved||'—'} ${T('· лучшая')} ${r.peak||'—'}</small>`:''}</div><b>${r?fmt(r.best):'—'}</b></div>`;
-    }).join('')}</section>
+      return r?`<div class="row area-${g.area}"><span class="route-ic">${icon(g.id,20)}</span><div><b>${g.name}</b><small>${T('Ступень')} ${r.solved||'—'} ${T('· лучшая')} ${r.peak||'—'}</small></div><b>${fmt(r.best)}</b></div>`:'';
+    }).join(''))}
     </details>
     ${previousResults()}
     ${Object.keys(state.archive25).length?`<details class="card"><summary>${T('Архив · раунды по 25 секунд')}</summary>
@@ -10479,7 +10595,7 @@ function renderPractice() {
   // Practice has no playback timer: show the whole path until the first tap.
   if(item.id==='hops')q.step=-1;
   main.innerHTML=`<section class="screen run area-${game.area}">
-    ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
+    ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):p.back==='progress'?T('В профиль'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
     <b>${p.riddle?(LANG==='en'?'Riddle of the day':'Загадка дня')+' · №'+riddleNumber(p.riddle.day):p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')+(p.items.length>1?' · '+(p.index+1)+' '+T('из')+' '+p.items.length:'')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
     ${p.placement?`<progress class="probe-bar" max="10" value="${p.index}" aria-label="${LANG==='en'?'Warm-up':'Разминка'}"></progress>`:''}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
@@ -10557,7 +10673,7 @@ function practicePick(a) {
   }
   if(ok&&['vault','flash','order','seats','fold','typo'].includes(game.id))note.textContent=T('Верно');
   p.sibling=ok&&!p.related&&!p.due&&!p.mend?similarBoard(p.items[p.index]):null;
-  const back=p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату');
+  const back=p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):p.back==='progress'?T('В профиль'):T('К результату');
   const more=p.index+1<p.items.length;
   const mainAction=!ok?`<button class="btn btn-primary" data-action="practice-again">${T('Попробовать ещё')}</button>`:
     p.sibling?`<button class="btn btn-primary" data-action="related">${T('Похожая задача')}</button>`:'';
@@ -11287,6 +11403,14 @@ document.querySelector('.app').addEventListener('click', (event) => {
     return;
   }
   if (button.dataset.filter) { gameFilter=button.dataset.filter; renderGames(); haptic('tick'); return; }
+  if (button.dataset.ring && view==='games') {
+    const a=button.dataset.ring;
+    gameSkill=a==='all'||a===gameSkill||!AREAS[a]?null:a;
+    renderGames(); haptic('tick');
+    main.querySelector(gameSkill?`[data-ring="${gameSkill}"]`:'[data-ring="'+a+'"]')?.focus();
+    return;
+  }
+  if (button.dataset.practiceSkill && view==='progress') { startSkillPractice(button.dataset.practiceSkill); return; }
   if (button.dataset.coat!==undefined) {
     const i=Number(button.dataset.coat);
     if(coats[i] && coatProgress()[i]>=coats[i][4]){
