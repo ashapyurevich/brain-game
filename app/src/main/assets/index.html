@@ -1986,6 +1986,10 @@ details.card+details.card,.personal-bests+details{margin-top:8px}
     <div class="grabber" aria-hidden="true"></div>
     <div class="sheet-head"><h2 id="sheet-title">Настройки</h2><button class="close" id="sheet-close" type="button" aria-label="Закрыть" data-haptic="tap"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <div class="stack">
+      <div class="presets" role="group" aria-label="Быстрые наборы">
+        <button class="preset" type="button" data-preset="normal" aria-pressed="false"><b>Обычно</b><small>Звук, голос и вибрация</small></button>
+        <button class="preset" type="button" data-preset="quiet" aria-pressed="false"><b>Тихо</b><small>Без звука, с вибрацией</small></button>
+      </div>
       <section class="card upd" id="upd" hidden>
         <div class="upd-head">
           <span class="upd-ic" aria-hidden="true"><svg width="22" height="22"><use href="#i-refresh"/></svg></span>
@@ -3638,6 +3642,7 @@ const EN = {
 "Уровень": "Level",
 "Звание": "Rank",
 "Новое звание": "New rank",
+"Примерь краску": "Try on a color",
 "Модуль": "Module",
 "Золотой уровень": "Golden level",
 "Пройди без ошибок, и уровень станет золотым": "No mistakes and it turns gold",
@@ -3804,6 +3809,7 @@ const EN = {
 "Предпросмотр серии": "Streak preview",
 "Печать дня получена.": "Today's stamp earned.",
 "Тренировка засчитана.": "Training counted.",
+"Огонёк вырос до самого большого.": "The spark is as big as it gets.",
 "Обновления": "Updates",
 "Проверять каждый день": "Check every day",
 "Сохранить": "Save",
@@ -3817,6 +3823,10 @@ const EN = {
 "Голос Чипа": "Chip's voice",
 "Громкость Чипа": "Chip's volume",
 "Напоминания Чипа": "Reminders from Chip",
+"Быстрые наборы": "Quick presets",
+"Тихо": "Quiet",
+"Звук, голос и вибрация": "Sound, voice and vibration",
+"Без звука, с вибрацией": "No sound, vibration on",
 "О приложении": "About",
 "Разработчик": "Developer",
 "Отладка": "Debug",
@@ -4165,6 +4175,7 @@ function openSheet() {
   }catch{}
   if(app.debug)renderSamples();
   $('#learn-again').hidden=nav.hidden;
+  syncPresets();
   if (view === 'run' && run && (run.phase === 'play' || run.phase === 'count')) pauseRun();
   sheetOpen = true;
   scrim.hidden = false;
@@ -8628,18 +8639,47 @@ function pickFace(){
   openPanel('faces',T('Выбрать аватар'),`<div class="avatar-list">${avatars.map(([name],i)=>
     `<button type="button" aria-label="${name}" aria-pressed="${i===state.avatar}" data-face="${i}">${portrait(i)}</button>`).join('')}</div>`);
 }
+/* 0.9.1 · A new rank opens nothing by itself, so the window is about Chip:
+   the coats already earned can be tried on right here. */
 function announceLevel(){
   const level=playerLevel(state.xp);
   if(level<=state.seenLevel||!['dock','result','final','today'].includes(view))return;
+  uiCss('level-up',`
+.level-up .level-party{gap:4px;padding:0 0 18px;color:var(--ink)}
+.level-up .level-party .chameleon{width:min(230px,70%);height:auto}
+.level-up .rank-line{margin:0;font-size:1.32rem;font-weight:900}
+.level-up .rank-line strong{font-size:2.4rem;color:var(--green);font-variant-numeric:tabular-nums}
+.level-up .level-party small{color:var(--muted);font-size:.9rem;font-weight:800}
+.try-coats{display:grid;justify-items:center;gap:8px;margin:0 0 18px}
+.try-coats p{margin:0;font-size:.9rem;font-weight:850;color:var(--muted)}
+.try-coats div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.try-coats button{width:48px;height:48px;border-radius:50%;border:0;padding:0;background:var(--paint);box-shadow:inset 0 -4px 0 var(--edge)}
+.try-coats button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.try-coats button:active{transform:scale(.92);transition:transform .12s}}`);
+  const rest=XP_STEP-state.xp%XP_STEP,earned=coatProgress();
+  const open=coats.map((c,i)=>[c,i]).filter(([c,i])=>earned[i]>=c[4]);
+  const tryOn=open.length>1?`<div class="try-coats" role="group" aria-labelledby="try-coats-label"><p id="try-coats-label">${T('Примерь краску')}</p><div>${open.map(([[title,leaf,shade],i])=>
+    `<button type="button" data-try-coat="${i}" style="--paint:${leaf};--edge:${shade}" aria-label="${title}" aria-pressed="${i===state.coat}"></button>`).join('')}</div></div>`:'';
   const card=openPanel('level-up',T('Новое звание'),`<div class="level-party">
-    <div class="ribbon">${chameleon('','proud')}<strong>${level}</strong></div>
-    <p>${fmt(state.xp)} XP</p></div>
+    ${chameleon('','proud')}
+    <p class="rank-line">${T('Звание')} <strong>${level}</strong></p>
+    <small>${LANG==='en'?`${rest} XP to rank ${level+1}`:`До следующего звания ещё ${rest} XP`}</small></div>
+    ${tryOn}
     <button class="btn btn-primary" data-action="hide-panel">${T('Дальше')}</button>`);
   if(!card)return;
   state.seenLevel=level;
   persist();
   tone('promote');haptic('confirm');
   flecks(card.querySelector('.level-party'),10);
+}
+function tryCoat(button){
+  const i=Number(button.dataset.tryCoat);
+  if(!coats[i]||coatProgress()[i]<coats[i][4])return;
+  state.coat=i;persist();
+  document.body.style.setProperty('--coat',coats[i][1]);
+  document.body.style.setProperty('--coat-edge',coats[i][2]);
+  for(const b of button.parentElement.querySelectorAll('[data-try-coat]'))b.setAttribute('aria-pressed',String(b===button));
+  haptic('tick');tone('hit');
 }
 
 
@@ -9091,6 +9131,27 @@ bindMix('music-level','musicVolume','music');
 musicToggle.checked=state.music;
 musicToggle.addEventListener('change',()=>{state.music=musicToggle.checked;persist();syncMix();unlockSound();musicFollow();});
 syncMix();
+/* 0.9.1 · Quick presets on top of the settings. They only flip the switches below,
+   so every switch keeps its own handler, save and sound sample. */
+const presets={normal:[[sound,true],[musicToggle,true],[voice,true],[vibe,true]],quiet:[[sound,false],[vibe,true]]};
+uiCss('settings',`
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preset{display:grid;align-content:center;gap:2px;min-height:64px;padding:10px 14px;text-align:left;border-radius:20px;border:2px solid var(--line);background:var(--card);box-shadow:0 3px 0 var(--line-dark)}
+.preset b{font-size:1.05rem;font-weight:900}
+.preset small{font-size:.8rem;font-weight:750;color:var(--muted)}
+.preset[aria-pressed=true]{background:var(--green);border-color:var(--green);box-shadow:0 3px 0 var(--green-dark);color:#fff}
+.preset[aria-pressed=true] small{color:#fff}
+@media(prefers-reduced-motion:no-preference){.preset:active{transform:translateY(2px);transition:transform .1s}}`);
+function syncPresets(){
+  const now=Object.keys(presets).find(k=>presets[k].every(([el,on])=>el.checked===on))||'';
+  for(const b of $('.presets').querySelectorAll('[data-preset]'))b.setAttribute('aria-pressed',String(b.dataset.preset===now));
+}
+for(const b of $('.presets').querySelectorAll('[data-preset]'))b.addEventListener('click',()=>{
+  for(const [el,on] of presets[b.dataset.preset]||[])if(el.checked!==on){el.checked=on;el.dispatchEvent(new Event('change',{bubbles:true}));}
+  syncPresets();haptic('tick');
+});
+for(const el of [sound,musicToggle,voice,vibe])el.addEventListener('change',syncPresets);
+syncPresets();
 
 function readDraft(draft) {
   if (!draft || !validDay(draft.day) || !planIds(draft.ids) || !Array.isArray(draft.results) ||
@@ -11029,16 +11090,38 @@ function renderDuel() {
   </section>`;
 }
 
+/* 0.9.1 · The spark grows with the streak. Steps are only a picture: they give nothing extra. */
+const STREAK_STEPS = [1, 3, 7, 14, 30];
 function renderStreak() {
+  uiCss('streak', `
+.streak-grow{gap:12px}
+.streak-grow .grow-spark{display:block;color:var(--honey);margin:6px auto 0}
+.streak-grow .muted{margin-top:-6px}
+.spark-steps{display:flex;justify-content:center;align-items:flex-end;gap:18px;margin:4px 0 0;padding:0;list-style:none}
+.spark-steps li{display:grid;justify-items:center;gap:4px;font-size:.78rem;font-weight:850;color:var(--muted)}
+.spark-steps svg{color:var(--line-dark)}
+.spark-steps .lit{color:var(--honey-ink)}
+.spark-steps .lit svg{color:var(--honey)}
+.streak-next{font-size:.9rem;font-weight:800;color:var(--muted);margin-top:-4px}
+@media(prefers-reduced-motion:no-preference){
+ .streak-grow .grow-spark{animation:spark-grow .24s var(--ease-out) both}
+ @keyframes spark-grow{from{opacity:0;transform:scale(.8)}}
+}`);
   const sample = !lastFinal;
   const today = sample ? new Date() : lastFinal.day;
   const days = sample ? new Set(Array.from({ length: 7 }, (_, index) => dateKey(shiftDate(today, -index)))) : state.days;
   const streak = getStreak(today, days, sample ? new Set() : new Set(state.week.frozen));
-  main.innerHTML = `<section class="screen overlay">
-    <div class="medal" aria-hidden="true">${sparkIcon(54)}</div>
-    <p class="streak-count" aria-hidden="true">${streak}</p>
-    <h1 tabindex="-1" aria-label="${streak} ${pluralDays(streak)} ${T('подряд')}">${pluralDays(streak)} ${T('подряд')}</h1>
+  const lit = STREAK_STEPS.filter(n => streak >= n).length;
+  const next = STREAK_STEPS[lit], left = next ? next - streak : 0;
+  const nextLine = !next ? T('Огонёк вырос до самого большого.') :
+    LANG === 'en' ? `${left} more ${pluralDays(left)} and the spark grows` : `Ещё ${left} ${pluralDays(left)}, и огонёк подрастёт`;
+  main.innerHTML = `<section class="screen overlay streak-grow">
+    ${sparkIcon(56 + lit * 14).replace('<svg ', '<svg class="grow-spark" ')}
+    <h1 tabindex="-1">${streak} ${pluralDays(streak)} ${T('подряд')}</h1>
     <p class="muted">${sample ? T('Предпросмотр серии') : lastFinal.earned ? T('Печать дня получена.') : T('Тренировка засчитана.')}</p>
+    <ol class="spark-steps" aria-hidden="true">${STREAK_STEPS.map((n, i) =>
+      `<li${i < lit ? ' class="lit"' : ''}>${sparkIcon(16 + i * 5)}<span>${n}</span></li>`).join('')}</ol>
+    <p class="streak-next">${nextLine}</p>
     <div class="card full-week">${week(today, days)}</div>
     <div class="actions"><button class="btn btn-primary" data-action="continue">${T('Продолжить')}</button></div>
   </section>`;
@@ -11093,6 +11176,7 @@ document.querySelector('.app').addEventListener('click', (event) => {
   if(button.matches?.('.quick-links button,.today-tiles button,.open-map,.open-coast,#home-profile'))tone('page');
   const panel=button.closest('dialog.panel');
   if(panel){
+    if(button.dataset.tryCoat!==undefined){tryCoat(button);return;}
     panel.close();
     if(button.dataset.action==='hide-panel')return;
     if(button.dataset.face!==undefined){
