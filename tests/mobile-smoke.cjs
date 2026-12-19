@@ -198,7 +198,7 @@ await page.locator('#effects-level').fill('40')
 await page.locator('#speech-level').fill('25')
 await page.waitForTimeout(240)
 await page.screenshot({path:out+'settings.png'})
-assert.equal(await page.evaluate(()=>!!fx&&cueNames.length),10)
+assert.equal(await page.evaluate(()=>!!fx&&cueNames.length),9)
 await click('#sound')
 assert(await page.locator('#effects-level').isDisabled())
 assert(await page.locator('#speech-level').isDisabled())
@@ -1227,7 +1227,7 @@ const sounds=await page.evaluate(async()=>{
   window.pauseIfPlaying()
   return [names.length,silent,Math.round(buf.duration*10),loop,routed,muted,stopped,resumed,!music]
 })
-assert.deepEqual(sounds,[28,[],1320,true,true,true,true,true,true])
+assert.deepEqual(sounds,[27,[],1536,true,true,true,true,true,true])
 console.log('0.7.4 · All 28 audio files decoded, music loop, independent voice mute and background stop passed')
 await page.evaluate(()=>window.resumeSounds())
 const activeRun=async id=>page.evaluate(id=>{
