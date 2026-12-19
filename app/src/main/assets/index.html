@@ -461,8 +461,7 @@ body.briefing header{display:none}
 .talking .speech i{opacity:0}
 .brief .btn{min-height:clamp(52px,8dvh,74px);font-size:1.45rem;border-radius:23px;box-shadow:0 6px var(--green-dark)}
 .overlay .chameleon{height:auto;width:clamp(80px,15dvh,142px);margin:-8px auto}
-.chameleon.proud{--leaf:#64bc7a;--shade:#439c59}
-.chameleon.curious{--leaf:#ffb748;--shade:#e49138}
+/* 0.9.1 · Chip keeps the player's coat in every mood: the mood shows in the face and the pose, never in a new colour. */
 @media(max-height:700px){.brief{gap:9px}.brief h1{font-size:1.55rem}.speech{padding:26px 18px;font-size:18px}.brief .seg button{min-height:40px}}
 /* New boards */
 .fold{position:relative;width:min(100%,53dvh,370px);margin:auto}
@@ -1967,7 +1966,7 @@ details.card+details.card,.personal-bests+details{margin-top:8px}
 <div class="app">
   <header>
     <button id="home-profile" type="button" aria-label="Профиль" hidden></button>
-    <div class="brand"><svg class="brand-mark" width="40" height="40" viewBox="22 2 160 160" aria-hidden="true"><path fill="var(--coat,#90b627)" d="M52 119C70 87 27 9 75 13Q144 18 174 104Q115 162 65 144Q43 136 52 119Z"/><path fill="var(--coat-edge,#5f8f22)" opacity=".35" d="M52 119Q90 150 150 128Q115 162 65 144Q43 136 52 119Z"/><ellipse fill="#fffdf5" cx="123" cy="76" rx="32" ry="36"/><ellipse fill="#38221e" cx="141" cy="71" rx="10" ry="13"/><path stroke="#38221e" stroke-linecap="round" stroke-width="7" fill="none" d="M136 112Q150 118 164 104"/></svg>Brain Game</div>
+    <div class="brand"><svg class="brand-mark" width="40" height="40" viewBox="22 2 160 160" aria-hidden="true"><path fill="var(--coat,#a2c533)" d="M52 119C70 87 27 9 75 13Q144 18 174 104Q115 162 65 144Q43 136 52 119Z"/><path fill="var(--coat-edge,#83ab27)" opacity=".35" d="M52 119Q90 150 150 128Q115 162 65 144Q43 136 52 119Z"/><ellipse fill="#fffdf5" cx="123" cy="76" rx="32" ry="36"/><ellipse fill="#38221e" cx="141" cy="71" rx="10" ry="13"/><path stroke="#38221e" stroke-linecap="round" stroke-width="7" fill="none" d="M136 112Q150 118 164 104"/></svg>Brain Game</div>
     <div class="hud">
       <span class="chip streak off" id="streak-chip" aria-label="Серия"><svg width="18" height="18" aria-hidden="true"><use href="#i-spark"/></svg><span id="streak-chip-num">0</span></span>
       <button class="icon-btn" id="settings" type="button" aria-label="Настройки" data-haptic="tap"><svg width="20" height="20" aria-hidden="true"><use href="#i-gear"/></svg><span class="badge-dot"></span></button>
@@ -6356,6 +6355,8 @@ function levelStatus(L){
 // 0.8.4 · Map like Duolingo: every lesson is its own circle on the path. A level shows as many
 // circles as it has lessons (PER_LEVEL), under a level plate that sticks to the top while it scrolls.
 const PER_LEVEL=5,ROW=96,CHEST_ROW=92;
+// 0.9.1 · A lesson card starts below the node with its ring and halo, so the node stays in sight.
+const POP_GAP=60;
 function lessonDx(i){return Math.round(24*Math.sin(i*Math.PI/4))}
 function lessonState(k){
   const r=state.road,n=markAt(r,k);
@@ -6373,7 +6374,7 @@ function lessonCard(k){
   const r=state.road,st=lessonState(k),glow=k===glowingLesson();
   const label=r.draft?.k===k?T('Продолжить'):st==='open'?T('Начать'):T('Повторить');
   return `<div class="level-card lesson-card ${st}" role="dialog" aria-label="${levelText(k)}">
-    <b>${roadTitle(k)}</b><small>${shortLevel(k)}${st==='perfect'?' · ★':''}</small>
+    <b>${roadTitle(k)}</b>
     ${glow?`<p class="surprise-note">${shellIcon(20)}<span>${T('Сюрприз дня')} · +${SURPRISE_SHELLS} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}
     <button class="btn btn-primary" data-stop="${k}">${label}</button></div>`;
 }
@@ -6403,7 +6404,7 @@ function mapCard(next){
   const btn=pane.querySelector(next==='mend'?'.mend-stone':`.lesson-node[data-lesson="${next}"]`);
   if(!btn||(next==='mend'&&!weakSkill())){renderRoad();return}
   btn.setAttribute('aria-expanded','true');
-  btn.insertAdjacentHTML('afterend',`<div class="level-pop" style="top:${parseFloat(btn.style.top)+(next==='mend'?32:50)}px">${next==='mend'?mendCard():lessonCard(next)}</div>`);
+  btn.insertAdjacentHTML('afterend',`<div class="level-pop" style="top:${parseFloat(btn.style.top)+(next==='mend'?32:POP_GAP)}px">${next==='mend'?mendCard():lessonCard(next)}</div>`);
 }
 function levelTrail(L,g){
   const r=state.road,cur=roadCurrent(),gift=glowingLesson(),first=L*PER_LEVEL;
@@ -6425,12 +6426,11 @@ function levelTrail(L,g){
     const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:r.packs[k]?.seeds.length??stageCount(k);
     return `<button class="lesson-node ${st} ${here?'here':''} ${check?'check':''} ${glow?'surprise':''}" data-lesson="${k}" style="left:${50+dx}%;top:${it.y}px" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===k}" aria-label="${levelText(k)}. ${roadTitle(k)}. ${st==='locked'?T('Закрыт'):st==='perfect'?'★':st==='passed'?'✓':T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">
       ${here?levelRing(done*5/total,86,'#58b46d'):''}<b>${lessonGlyph(k,st)}</b>${glow?`<i class="surprise-badge">${shellIcon(18)}</i>`:''}${here?`<span class="level-chip ${dx>0?'':'west'}">${chameleon()}</span>`:''}</button>
-      ${mapOpen===k?`<div class="level-pop" style="top:${it.y+50}px">${lessonCard(k)}</div>`:''}
+      ${mapOpen===k?`<div class="level-pop" style="top:${it.y+POP_GAP}px">${lessonCard(k)}</div>`:''}
       ${here?mendStone(dx,it.y):''}`;
   }).join('');
-  // Small marks of the chapter sit on the side away from the path.
-  const marks=skyMarks(Math.floor(L/4)).split('</g>').filter(Boolean);
-  const decor=items.filter(it=>it.k!==undefined&&Math.abs(it.dx)>=17).map((it,j)=>`<svg class="map-mark" style="left:${it.dx>0?13:87}%;top:${it.y}px" viewBox="-16 -16 32 32" aria-hidden="true">${(marks[j%marks.length]||'').replace(/^<g[^>]*>/,'')}</svg>`).join('');
+  // 0.9.1 · One tree per level and nothing else beside the path.
+  const decor='';
   const tree=`<svg class="map-tree ${L%2?'at-right':'at-left'}" style="top:${Math.round(height*.3)}px" viewBox="0 40 110 125" aria-hidden="true">${landscape(Math.floor(L/4))}</svg>`;
   return `<div class="level-trail" style="height:${height}px">${tree}${decor}
     <svg class="road-path" viewBox="0 0 100 ${height}" preserveAspectRatio="none" aria-hidden="true">
@@ -6445,6 +6445,16 @@ function levelPlate(L){
     <span aria-label="${st==='gold'?T('Золотой уровень'):count+' '+T('из')+' '+PER_LEVEL}">${st==='gold'?levelGlyph('gold'):st==='done'?levelGlyph('done'):st==='locked'?levelGlyph('locked'):`<progress value="${count}" max="${PER_LEVEL}"></progress>`}</span></div>`;
 }
 function renderRoad(){
+  // 0.9.1 · The same path, cleaned: flat plates and signs, no marks beside the path, a card that opens under its node.
+  uiCss('road',`
+.road-scroll{box-shadow:none}
+.road-scene h2.map-sign{box-shadow:none}
+.level-plate{box-shadow:none}
+.level-plate.locked{box-shadow:none}
+.level-card{box-shadow:none;border:2px solid #0000001a}
+.lesson-node[aria-expanded="true"]{z-index:5}
+.level-chip.waving .chip-arm{animation:wave-arm 1s ease-in-out}
+`);
   const r=state.road;
   const pane0=main.querySelector('.road-scroll'),keep=view==='road'&&pane0?pane0.scrollTop:null;
   const scene=([name,bg],chapter)=>{
@@ -6466,9 +6476,21 @@ function renderRoad(){
   if(keep!==null)main.querySelector('.road-scroll').scrollTop=keep;
   else{mapOpen=null;locateStage();}
 }
-function locateStage(){
+function locateStage(glide=false){
   const pane=main.querySelector('.road-scroll'),pin=pane?.querySelector('[aria-current="step"]');
-  if(pin)pane.scrollTop+=pin.getBoundingClientRect().top-pane.getBoundingClientRect().top-pane.clientHeight*.38;
+  if(!pin)return;
+  const top=pane.scrollTop+pin.getBoundingClientRect().top-pane.getBoundingClientRect().top-pane.clientHeight*.38;
+  const still=!glide||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if(still||!pane.scrollTo){pane.scrollTop=top;return}
+  // 0.9.1 · The aim button glides back to Chip, and Chip waves once it is there.
+  const far=Math.abs(pane.scrollTop-top);
+  pane.scrollTo({top,behavior:'smooth'});
+  clearTimeout(locateStage.wave);
+  locateStage.wave=setTimeout(()=>{
+    const chip=view==='road'&&pin.isConnected&&pin.querySelector('.level-chip');
+    if(!chip)return;
+    chip.classList.remove('waving');void chip.offsetWidth;chip.classList.add('waving');
+  },Math.min(700,120+far/3));
 }
 function checkTitle(k){
   if(k===99)return T('Финал');
@@ -6714,7 +6736,7 @@ function roadClick(d){
   if(view==='today'&&d.trail!==undefined){unlockSound();roadVisit(Number(d.trail));return true}
   if(view==='road'||view==='dock'&&trip?.road){
     if(d.stop!==undefined){unlockSound();roadVisit(Number(d.stop));return true}
-    if(view==='road'&&d.action==='locate-stage'){mapOpen=null;renderRoad();locateStage();return true}
+    if(view==='road'&&d.action==='locate-stage'){mapCard(null);locateStage(true);return true}
     if(view==='road'&&d.module!==undefined){
       const m=Number(d.module),r=state.road;
       if(moduleChest(m)!=='ready')return true;
@@ -6743,14 +6765,24 @@ function visit(id) {
 function renderLanding() {
   if(trip.mail)return mailLanding();
   if(trip.road&&(mixedTrip(trip)||!trip.pack&&isCheck(trip.k)))return checkLanding(trip);
+  // 0.9.1 · «Заставка сама игра»: quiet tiles of the game behind the title, the rule in one line, one button.
+  uiCss('landing',`
+.landing-game{position:relative;isolation:isolate}
+.landing-tiles{position:absolute;left:-18px;top:-14px;width:calc(100% + 36px);height:312px;z-index:-1;pointer-events:none}
+.landing-tiles .t{fill:var(--as)}
+.landing-game h1{font-size:clamp(2.1rem,10vw,2.8rem)}
+.landing-rule{width:100%;min-height:48px;border:0;background:none;padding:4px 8px;color:var(--ink);font-weight:800;font-size:clamp(1.05rem,4.8vw,1.25rem);line-height:1.3;text-wrap:balance}
+@media(max-width:355px){.landing-tiles{left:-12px;width:calc(100% + 24px)}}
+`);
   const hint=prompts[trip.id]||GAME[trip.id].how;
   const g=GAME[trip.id], i=trip.road?roads[Math.floor(trip.k/20)]:islands[trip.index];
   const replace=trip.road?state.road.draft&&state.road.draft.k!==trip.k:state.voyage.draft&&state.voyage.draft.id!==trip.id;
-  main.innerHTML=`<section class="screen landing">
+  main.innerHTML=`<section class="screen landing landing-game area-${g.area}">
+    <svg class="landing-tiles" aria-hidden="true"><defs><pattern id="landing-tile" width="52" height="52" patternUnits="userSpaceOnUse"><rect class="t" x="4" y="4" width="44" height="44" rx="11"/></pattern></defs><rect width="100%" height="100%" fill="url(#landing-tile)"/></svg>
     <div class="between"><button class="close" data-action="chart" aria-label="${T('К карте')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button><b>${trip.road?levelText(trip.k):i.name}</b></div>
     <h1 tabindex="-1">${g.name}</h1>
     ${chameleon(`<g transform="translate(-22 -22)">${icon(g.id,44)}</g>`)}
-    <button class="speech" data-action="speech" aria-label="${T('Чип.')} ${hint}"><b>${T('Чип')}</b><span id="chip-line" data-full="${hint}">${hint}</span><i></i></button>
+    <button class="landing-rule" data-action="speech" aria-label="${T('Чип.')} ${hint}"><span id="chip-line" data-full="${hint}">${hint}</span></button>
     <p class="muted">${trip.road&&state.road.draft&&state.road.draft.k!==trip.k?((LANG==='en'?'You’ll restart':'Придётся заново пройти')+" ")+levelText(state.road.draft.k).toLowerCase():replace?T('Новый этап заменит незавершённую попытку «')+GAME[state.voyage.draft.id].name+(Q[1]+'.'):trip.road?pathGoal(trip.pack?taskCount(trip):stageCount(trip.k)):trip.answers.length?(T('Осталось задач ·')+" ")+(5-trip.answers.length):T('5 задач без спешки. Для прохода нужны 3 верных ответа.')}</p>
     <button class="btn btn-primary" data-action="sail">${replace?T('Начать заново'):trip.answers.length?T('Продолжить'):T('Начать')}</button>
   </section>`;
@@ -8473,7 +8505,7 @@ function nextPracticeBoard(){
 // 0.7.3 · Keep the total from older installs, without inventing a history.
 const XP_STEP=500;
 const avatars=[
-  [T('Чип'),'#e5f1c5',`<svg class="brand-mark" width="40" height="40" viewBox="22 2 160 160" aria-hidden="true"><path fill="var(--coat,#90b627)" d="M52 119C70 87 27 9 75 13Q144 18 174 104Q115 162 65 144Q43 136 52 119Z"/><path fill="var(--coat-edge,#5f8f22)" opacity=".35" d="M52 119Q90 150 150 128Q115 162 65 144Q43 136 52 119Z"/><ellipse fill="#fffdf5" cx="123" cy="76" rx="32" ry="36"/><ellipse fill="#38221e" cx="141" cy="71" rx="10" ry="13"/><path stroke="#38221e" stroke-linecap="round" stroke-width="7" fill="none" d="M136 112Q150 118 164 104"/></svg>`],
+  [T('Чип'),'#e5f1c5',`<svg class="brand-mark" width="40" height="40" viewBox="22 2 160 160" aria-hidden="true"><path fill="var(--coat,#a2c533)" d="M52 119C70 87 27 9 75 13Q144 18 174 104Q115 162 65 144Q43 136 52 119Z"/><path fill="var(--coat-edge,#83ab27)" opacity=".35" d="M52 119Q90 150 150 128Q115 162 65 144Q43 136 52 119Z"/><ellipse fill="#fffdf5" cx="123" cy="76" rx="32" ry="36"/><ellipse fill="#38221e" cx="141" cy="71" rx="10" ry="13"/><path stroke="#38221e" stroke-linecap="round" stroke-width="7" fill="none" d="M136 112Q150 118 164 104"/></svg>`],
   [T('Парусник'),'#c8ecef','<path fill="#268f9e" d="M7 39h50L46 50H18Z"/><path fill="#fffdf3" d="M30 9v27H10z"/><path fill="#f07753" d="M34 14v22h19z"/><path stroke="#5cb8c0" stroke-linecap="round" stroke-width="4" d="M14 54h35"/>'],
   [T('Лисёнок'),'#ffe8c9','<path fill="#e97339" d="M11 30 9 10Q12 7 24 18Q32 15 40 18Q52 7 55 10L53 30Q57 37 54 42L32 54 10 42Q7 36 11 30"/><path d="M9 35Q25 32 32 46Q39 32 55 35Q52 48 32 55Q12 48 9 35" fill="#fffae8"/><g fill="#4a2d21"><circle cx="23" cy="31" r="3"/><circle cx="41" cy="31" r="3"/><path d="M27 44Q32 42 37 44Q32 53 27 44"/></g>'],
   [T('Кит'),'#d8eaff','<path fill="#4484be" d="M14 25Q29 15 40 31Q43 37 50 36L50 31Q43 31 43 23Q48 22 52 26Q55 21 60 23Q60 30 55 31C56 55 8 56 7 40Q6 30 14 25"/><path d="M8 41Q22 45 38 41Q36 51 24 50Q11 49 8 41Z" fill="#fffaf0"/><circle cx="19" cy="34" r="3" fill="#283847"/><path fill="none" stroke="#52b4d7" stroke-width="4.5" stroke-linecap="round" d="M26 16q-1-5-6-5m10 5q2-6 7-5"/>'],
@@ -9485,35 +9517,49 @@ function coastPath(){
 }
 
 function renderToday(){
-  const today=new Date(),key=dateKey(today),r=state.road,k=roadCurrent(),w=state.week;
+  // 0.9.1 · «Берег во весь экран»: the shore is one picture from edge to edge, Chip waits at the next lesson,
+  // one button to go on. Riddle, training, tasks and the rest sit under it as quiet text lines.
+  uiCss('today',`
+.home-shore .coast-head .open-map{background:none;padding:0 4px 0 12px;color:var(--green-ink)}
+.home-shore .coast-head .open-map svg{width:18px;height:18px}
+.home-shore .coast{margin:0 -18px;border-radius:0;box-shadow:none;background:transparent;padding:0;gap:14px;max-height:560px}
+.home-shore .bay{border-radius:0}
+.home-shore .coast .launch,.home-shore .coast .week-play{width:calc(100% - 36px)}
+.home-shore .pier,.home-shore .pier.passed,.home-shore .pier.perfect,.home-shore .pier.locked{box-shadow:none;border-width:3px}
+.home-shore .pier.locked{background:#efe9dc;color:#a49c8b}
+.home-shore .pier.here{box-shadow:0 0 0 5px #fffbee99}
+.home-shore .revisit-card{background:none;box-shadow:none;border-radius:14px;padding:0 2px;min-height:48px;gap:10px;color:var(--ink)}
+.home-shore .revisit-card>span{display:grid;place-items:center;width:28px;color:var(--ai)}
+.home-shore .revisit-card>span svg{width:22px;height:22px}
+.home-shore .revisit-card>div{display:flex!important;align-items:baseline;gap:8px;min-width:0}
+.home-shore .revisit-card b{flex:none;font-size:1rem;font-weight:850}
+.home-shore .revisit-card small{flex:1;min-width:0;color:var(--muted);font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.home-shore .revisit-card>svg{color:var(--muted)}
+.home-shore .risk-line b{color:var(--honey-ink)}
+.home-shore .quick-links{display:flex;justify-content:space-between;gap:4px;margin:0 -6px}
+.home-shore .quick-links button{flex:0 1 auto;display:flex;align-items:center;min-height:48px;padding:0 6px;border-radius:14px;background:none;box-shadow:none;font-size:1rem;font-weight:800;color:var(--green-ink)}
+.home-shore .quick-links .bay-gift.ready{background:none;box-shadow:none;color:var(--honey-ink)}
+.home-shore .quick-links .bay-gift.ready:after,.home-shore .quick-links .has-inbox:after{top:9px;right:-2px;width:9px;height:9px;border:0;background:var(--coral-dark)}
+@media(max-width:355px){.home-shore .coast{margin:0 -12px}.home-shore .coast .launch,.home-shore .coast .week-play{width:calc(100% - 24px)}}
+`);
+  const today=new Date(),key=dateKey(today),w=state.week,k=roadCurrent(),r=state.road;
   const wp=weekProgress(today),gold=wp.n>=WEEK_GOAL&&!w.gold.includes(wp.monday);
   const chest=dayMissions(key).find(m=>m.done&&!w.opened[key]?.[m.slot]);
-  const ready=!!(gold||chest),completed=Object.hasOwn(state.daily,key);
+  const ready=!!(gold||chest);
   const resume=state.draft?.day===key;
   const final=r.best.length===100&&!r.draft;
-  main.innerHTML=`<section class="screen home">
+  main.innerHTML=`<section class="screen home home-shore">
     <div class="between coast-head">
       <div><small>${final?T('Маршрут недели'):shortLevel(k)}</small><h1 tabindex="-1">${roads[Math.floor(k/20)][0]}</h1></div>
       <button class="open-map" data-action="road">${T('Карта')}<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
     ${coastPath()}
-    <div class="quick-links">
-      <button data-action="${resume?'resume-training':'coach'}" aria-label="${resume?(LANG==='en'?'Resume daily training':'Продолжить тренировку'):T('Тренировка дня')}">
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-          <rect x="14" y="2" width="12" height="5" rx="2.5" fill="#8061b7"/>
-          <circle cx="20" cy="22" r="16" fill="#9573da"/><circle cx="20" cy="21" r="12" fill="#eadeff"/>
-          <path d="${completed?'m13 21 5 5 9-10':'M20 13v9l6 3'}" fill="none" stroke="#6747a5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg><span>${resume?T('Доиграть'):T('Тренировка')}</span>
-      </button>
-      <button data-action="missions" class="bay-gift ${ready?'ready':''}" aria-label="${ready?T('Забрать награду'):T('Задания дня')}">
-        ${chestArt(closedDay(key)&&!ready?'open':'ready',gold?3:chestTier(chest?.reward||8))}<span>${ready?T('Забрать'):T('Задания')}</span>
-      </button>
-      <button data-action="more" class="${hasInbox()?'has-inbox':''}">
-        <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="4" width="14" height="14" rx="5" fill="#ed9364"/><rect x="22" y="4" width="14" height="14" rx="7" fill="#eabc46"/><rect x="4" y="22" width="14" height="14" rx="7" fill="#63af81"/><rect x="22" y="22" width="14" height="14" rx="5" fill="#62acc8"/></svg>
-        <span>${T('Ещё')}</span>
-      </button>
-    </div>
     ${todayLine()}
+    <div class="quick-links">
+      <button data-action="${resume?'resume-training':'coach'}" aria-label="${resume?(LANG==='en'?'Resume daily training':'Продолжить тренировку'):T('Тренировка дня')}">${resume?T('Доиграть'):T('Тренировка')}</button>
+      <button data-action="missions" class="bay-gift ${ready?'ready':''}" aria-label="${ready?T('Забрать награду'):T('Задания дня')}">${ready?T('Забрать'):T('Задания')}</button>
+      <button data-action="more" class="${hasInbox()?'has-inbox':''}">${T('Ещё')}</button>
+    </div>
   </section>`;
 }
 function renderMissions(){
