@@ -3676,6 +3676,9 @@ const EN = {
 "Ст.": "Step",
 "Украсить берег": "Decorate the shore",
 "Сюрприз дня": "Surprise of the day",
+"Ошибка в задаче": "Mistake in task",
+"Ошибки в задачах": "Mistakes in tasks",
+"Перерешать": "Solve again",
 "Музыка и звуки": "Music and sounds",
 "Шрифт": "Font",
 "Следующее": "Next up",
@@ -6604,31 +6607,66 @@ function greetArrival(){
   flecks(main.querySelector('.dock'),10);
 }
 
+// 0.9.1 · Misses of this lesson that are still in the review list. A board solved in «Разбор» drops out.
+function dockMisses(t){
+  if(!t?.road||!t.pack||t.weekKey)return [];
+  const out=[];
+  t.answers.forEach((ok,i)=>{
+    if(ok)return;
+    const b={id:packGame(t,i),stage:pathLevel({...t,answers:t.answers.slice(0,i)}),seed:t.pack.seeds[i]};
+    if(state.review.some(r=>sameBoard(r,b)))out.push({i,b});
+  });
+  return out;
+}
+// One quiet line under the result: which task went wrong and a way back to it.
+function dockMissLine(t){
+  const list=dockMisses(t);
+  if(!list.length)return '';
+  const nums=list.map(m=>m.i+1).join(', ');
+  return `<div class="dock-miss"><span>${list.length===1?T('Ошибка в задаче'):T('Ошибки в задачах')} ${nums}</span><button class="btn btn-secondary" data-action="dock-retry">${T('Перерешать')}</button></div>`;
+}
+function dockRetry(){
+  const items=dockMisses(trip).map(m=>m.b);
+  if(!items.length)return;
+  practice={items,index:0,back:'dock'};
+  show('practice');
+}
 function roadDock(){
   const t=trip;
   if(t.weekKey)return weekDock(t);
+  uiCss('dock',`
+.road-end .dock-gifts{gap:0 18px}
+.road-end .dock-gifts .room-prize,.road-end .dock-gifts .surprise-note{background:none;box-shadow:none;padding:0 2px;min-height:48px;animation:none;width:auto}
+.road-end .dock-miss{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-weight:800;color:var(--coral-ink)}
+.road-end .dock-miss span{flex:1;min-width:0}
+.road-end .dock-miss .btn{flex:none;width:auto;padding-inline:18px}
+`);
   const n=t.answers.filter(Boolean).length,count=taskCount(t),win=n>=clearGoal(count);
   const final=win&&state.road.best.length===100&&(t.k===99||t.advanced);
   const next=win&&!final?nextStop(state.road,t.k):t.k;
   const chapter=win&&!final&&state.road.best.length>t.k&&next===t.k+1&&(t.k+1)%20===0?Math.floor(next/20):0;
   // 0.9.0 · The one ask for notifications, after a won lesson, once the result has been seen. Android asks only once.
-  if(win)setTimeout(()=>android?.askReminder?.(),1600);
+  if(win&&!t.cheered)setTimeout(()=>android?.askReminder?.(),1600);
   const title=!win?T('Ещё попытка?'):final?T('Путешествие пройдено'):chapter?T('Глава пройдена'):T('Занятие пройдено');
   const label=mixedTrip(t)?checkTitle(t.k):GAME[t.id].name;
   const step=roadTitle(next),arrival=win&&(chapter||final&&t.k===99)?arrivalNumber(t):0;
+  const missLine=win&&!arrival?dockMissLine(t):'';
   main.innerHTML=`<section class="screen dock overlay road-end${arrival?' arrived':''}">
     <h1 tabindex="-1">${title}</h1>
     ${arrival?arrivalCard(arrival):chameleon('',win?'proud':'curious')}
     <h2>${arrival?'':label}${t.xp?(arrival?'+':' · +')+t.xp+' XP':''}</h2>
-    ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):`<div class="summary-track"><progress value="${n}" max="${count}" aria-label="${T('Верно')}"></progress></div>`}
-    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):rightOf(n,count)}</p>`}
+    ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):''}
+    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect':'Без ошибок'):rightOf(n,count)}</p>`}
+    ${missLine}
     ${roomReward(t)||t.surprise?`<div class="dock-gifts">${roomReward(t)}${t.surprise?`<p class="surprise-note">${shellIcon(20)}<span>+${t.surprise} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}</div>`:''}
-    ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше')}</button>`}
+    ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше ·')+' '+step}</button>`}
     ${Number.isInteger(t.suggest)?`<button class="btn btn-quiet" data-pace="1">${t.suggest<t.k?(LANG==="en"?"Try something easier":"Хочешь полегче?"):(LANG==="en"?"Try something harder":"Попробуем сложнее?")}</button>`:""}
-    <div class="road-options">${win&&n<count?`<button class="btn btn-quiet" data-stop="${t.k}">${T('Ещё раз')}</button>`:''}
+    <div class="road-options">${win&&n<count&&!missLine?`<button class="btn btn-quiet" data-stop="${t.k}">${T('Ещё раз')}</button>`:''}
       <button class="btn btn-quiet" data-action="chart">${T('К карте')}</button></div>
   </section>`;
-  if(win&&!arrival){tone('stamp');flecks(main.querySelector('.dock'),10)}
+  // Coming back from «Перерешать» draws the result again: no second stamp.
+  if(win&&!arrival&&!t.cheered){tone('stamp');flecks(main.querySelector('.dock'),10)}
+  if(win)t.cheered=true;
   if(t.surprise&&!t.surpriseShown){t.surpriseShown=true;setTimeout(()=>tone('promote'),win&&!arrival?450:0);}
 }
 const fittings=[T('По времени суток'),T('Северное сияние'),T('Персиковый закат')];
@@ -6707,6 +6745,7 @@ function confirmStop(k,direct=false,recommended=false){
 }
 function probeResult(){confirmStop((probeLevel(state.road.probe.answers)-1)*5,false,true)}
 function roadClick(d){
+  if(view==='dock'&&trip?.road&&d.action==='dock-retry'){dockRetry();return true}
   if(view==='dock'&&trip?.road&&d.pace!==undefined){
     const k=trip.suggest;
     if(Number.isInteger(k)){leaveTrip();confirmStop(k)}
@@ -6741,7 +6780,7 @@ function roadClick(d){
       const m=Number(d.module),r=state.road;
       if(moduleChest(m)!=='ready')return true;
       r.chests=[...r.chests,m].sort((a,b)=>a-b);state.week.shells+=moduleReward(m);
-      persist();haptic('confirm');renderRoad();showTreasure(moduleReward(m),m%2?2:1);return true}
+      persist();haptic('confirm');renderRoad();showTreasure(moduleReward(m),m%2?2:1,false,T('Модуль')+' '+(m+1));return true}
     if(view==='road'&&d.mendGo!==undefined){startMend();return true}
     if(view==='road'&&d.mend!==undefined){mapCard(mapOpen==='mend'?null:'mend');haptic('tick');tone('step');
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
@@ -6826,6 +6865,7 @@ function pathErrors(t){
 }
 function renderTask() {
   const t=trip;
+  missCss();
   clearTimeout(t.timer);
   const q=t.q=tripBoard(t),g=GAME[t.id];
   main.innerHTML=`<section class="screen run voyage area-${g.area}">
@@ -7022,13 +7062,13 @@ function tripPick(a) {
   persist();
   haptic(ok?'confirm':'reject');
   tone(ok?'hit':'miss',t.answers.length-1-t.answers.lastIndexOf(false));
-  if(t.road&&!ok){
+  if(!ok){
     const why=freshHint(explainPick(g.id,q),$('#trip-board'));
-    $('#trip-foot').innerHTML=`<aside class="oops"><div>${chameleon('','curious')}<b id="chip-line" role="status" data-action="speech"></b></div><div>${shareButton(g.id)}<button class="btn btn-primary" data-action="onward">${last?T('Разбор'):T('Дальше')}</button></div></aside>`;
+    $('#trip-foot').innerHTML=`<aside class="oops"><div>${chameleon('','curious')}<b id="chip-line" role="status" data-action="speech"></b></div><div>${shareButton(g.id)}<button class="btn btn-primary" data-action="onward">${last?(t.road?T('Разбор'):T('Итоги')):T('Дальше')}</button></div></aside>`;
     const speech=$('#chip-line');
     speech.dataset.full=speech.textContent=why.replace(/\.$/,'');
     speakChip();
-    $('#trip-foot').scrollIntoView({block:'nearest'});
+    $('#trip-foot').scrollIntoView?.({block:'nearest'});
     return;
   }
   $('#trip-foot').innerHTML=`<p class="run-feedback" data-tone="${ok?'good':'bad'}">${ok?T('Верно'):explainPick(g.id,q)}</p><button class="btn btn-primary" data-action="onward">${last?t.road&&t.answers.includes(false)?T('Разбор'):T('Итоги'):T('Дальше')}</button>`;
@@ -8790,35 +8830,35 @@ function chestArt(st,tier=0){
     </g>
   </svg>`;
 }
-function rewardStars(tier){
-  const dots=[[18,28,5],[125,48,7],[24,9,4],[119,14,4],[10,70,3],[132,80,4]];
-  return `<svg class="reward-stars" aria-hidden="true" viewBox="0 0 140 104">
-    ${dots.slice(0,2+tier+(tier===3)).map(([x,y,r],i)=>`<path style="--delay:${i*44}ms" d="M${x} ${y-r*1.35}q1 ${r} ${r} ${r*1.35}q-${r-1} 1 -${r} ${r*1.35}q-1 -${r} -${r} -${r*1.35}q${r-1} -1 ${r} -${r*1.35}"/>`).join('')}
-  </svg>`;
-}
 function chestTier(n){return n>=14?2:n>=11?1:0}
 function chestName(tier){
   return (LANG==='en'?['Common chest','Rare chest','Epic chest','Legendary chest']:
     ['Обычный сундук','Редкий сундук','Эпический сундук','Легендарный сундук'])[tier];
 }
-function showTreasure(count,tier,shield=false){
+// 0.9.1 · One window, one main thing: where the chest came from, the chest, the shells. No sparkles around it.
+function showTreasure(count,tier,shield=false,from=''){
   const pop=document.createElement('dialog');
   if(typeof pop.showModal!=='function')return;
+  uiCss('treasure',`
+.prize-head{display:grid;gap:6px;justify-items:center}
+.prize-head p{margin:0;font-weight:780;font-size:.95rem;color:var(--ink)}
+.prize .earned strong{background:none;padding:0;margin-top:14px;color:var(--ink)}
+`);
   const title=chestName(tier);
   pop.className='treasure';
   pop.style.setProperty('--case-ink',treasurePaint[tier][2]);
   pop.setAttribute('aria-labelledby','prize-name');
   pop.innerHTML=`<div class="prize">
     <div class="prize-content">
-      <h1 id="prize-name" tabindex="-1" autofocus>${title}</h1>
-      <div class="reveal tier-${tier}">${chestArt('reward',tier)}${rewardStars(tier)}</div>
+      <div class="prize-head">${from?`<p>${from}</p>`:''}<h1 id="prize-name" tabindex="-1" autofocus>${title}</h1></div>
+      <div class="reveal tier-${tier}">${chestArt('reward',tier)}</div>
       <div class="earned">
         <b>${shellIcon(42)} +${count}</b>
         <span>${LANG==='en'?'shells':plural(count,'ракушка','ракушки','ракушек')}</span>
         ${shield?`<strong>${shieldIcon(21)} +1 ${LANG==='en'?'streak shield':'защита серии'}</strong>`:''}
       </div>
     </div>
-    <button class="btn btn-primary">${T('Готово')}</button>
+    <button class="btn btn-primary">${T('Забрать')}</button>
   </div>`;
   document.body.append(pop);
   pop.querySelector('button').onclick=()=>pop.close();
@@ -8881,7 +8921,7 @@ function weekClick(d){
       const shield=w.shields<SHIELD_MAX;
       w.shells+=shield?40:60;if(shield)w.shields++;
       persist();renderMissions();haptic('confirm');
-      showTreasure(shield?40:60,3,shield);
+      showTreasure(shield?40:60,3,shield,T('Испытание недели'));
       return true;
     }
     const m=dayMissions(key)[Number(d.chest)];
@@ -8889,7 +8929,7 @@ function weekClick(d){
     if(!m?.done||opened[m.slot])return true;
     opened[m.slot]=1;w.opened[key]=opened;w.shells+=m.reward;
     persist();renderMissions();haptic('confirm');
-    showTreasure(m.reward,chestTier(m.reward));
+    showTreasure(m.reward,chestTier(m.reward),false,T('Задания дня'));
     return true;
   }
   if(d.action==='shield-buy'){
@@ -9937,8 +9977,28 @@ function beginRun() {
   show('run');
   countdown();
 }
+/* 0.9.1 · A miss keeps the board. The wrong pick gets a shape, not only a colour:
+   struck-through answers, a cross in an empty cell, a small cross in the corner of a filled one.
+   The right one already has a dashed outline (.hint). Used by the round, lessons and practice. */
+function missCss(){
+  uiCss('miss',`
+.ans.bad{text-decoration:line-through;text-decoration-thickness:3px}
+.cell.bad:empty::before,.cell.bad:empty::after{content:"";display:block;grid-area:1/1;width:38%;height:3px;border-radius:3px;background:currentColor;box-shadow:none;transform:rotate(45deg)}
+.cell.bad:empty::after{transform:rotate(-45deg)}
+.cell.bad:not(:empty){position:relative}
+.cell.bad:not(:empty)::before,.cell.bad:not(:empty)::after{content:"";position:absolute;top:9px;right:5px;width:13px;height:3px;border-radius:3px;background:currentColor;transform:rotate(45deg)}
+.cell.bad:not(:empty)::after{transform:rotate(-45deg)}
+.recall .cell.bad::before,.recall .cell.bad::after,.riddle-board .cell.bad::before,.riddle-board .cell.bad::after{content:none}
+.riddle-board .ans.bad{text-decoration:none}
+.chip-answer .chip-next{flex:none;font-weight:850;padding-left:4px}
+.chip-answer>.chip-arrow{display:none}
+.oops>div:last-child>.btn{flex:1}
+@media(max-width:365px){.chip-answer .chip-next{display:none}.chip-answer>.chip-arrow{display:block;flex:none}}
+`);
+}
 function renderRun() {
   if (!run) { main.innerHTML = ''; return; }
+  missCss();
   const g = run.def;
   main.innerHTML = `<section class="screen run area-${g.area}">
     <div class="run-head">
@@ -10054,7 +10114,7 @@ function runHint(){
   const line=explainPick(run.def.id,q).replace(/\.$/,'');
   feedback.innerHTML=`<button type="button" class="chip-answer" data-action="skip-answer">
     ${chameleon('','curious')}<span id="chip-line"></span>
-    <svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg>
+    <b class="chip-next" aria-hidden="true">${T('Дальше')}</b><svg class="chip-arrow" width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg>
     </button>`;
   const caption=$('#chip-line');
   caption.textContent=caption.dataset.full=line;
@@ -10351,6 +10411,7 @@ function exitPractice() {
   show(back);
 }
 function renderPractice() {
+  missCss();
   const p=practice, item=p.items[p.index], game=GAME[item.id];
   clearTimeout(p.timer);
   const q=p.q=makeBoard(game,item.stage,item.seed);
@@ -10376,7 +10437,8 @@ function renderPractice() {
   };
   p.paint=paint;
   paint();
-  if(p.riddle){riddleShow(p);return}
+  // The riddle keeps its own look: no miss marks from missCss().
+  if(p.riddle){main.firstElementChild.classList.add('riddle-board');riddleShow(p);return}
   if(item.id==='missing'||item.id==='switch'){
     $('#practice-actions').innerHTML=("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"free-hide"+"\""+">"+(LANG==='en'?'Hide':'Спрятать')+"<"+"/button"+">");
     $('#practice-note').textContent=T('Смотри столько, сколько нужно.');
