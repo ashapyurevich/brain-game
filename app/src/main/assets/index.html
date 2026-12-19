@@ -205,11 +205,12 @@ nav button.is-pressed{transform:scale(.88)}
 .prompt{font-size:clamp(1.3rem,6vw,1.6rem);text-align:center;margin-top:4px;min-height:2.1rem;outline:none}
 .stage{display:grid;gap:14px;align-content:start;min-height:300px}
 .grid{width:min(100%,46dvh,350px);margin:0 auto;display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
-.cell{border:2px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 4px 0 var(--line-dark);aspect-ratio:1;display:grid;place-items:center;min-width:0;font-size:clamp(1rem,5.5vw,1.45rem);font-weight:900;padding:0;transition:transform .1s,box-shadow .1s,background .15s;color:var(--ink)}
+.cell{border:2px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 4px 0 var(--line-dark);aspect-ratio:1;display:grid;place-items:center;min-width:0;font-size:clamp(1.17rem,5.5vw,1.45rem);font-weight:900;padding:0;transition:transform .1s,box-shadow .1s,background .15s;color:var(--ink)}
 .cell.is-pressed:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--line-dark)}
 .cell:disabled{cursor:default}
 .cell.lit{background:var(--a);border-color:var(--a);box-shadow:0 4px 0 var(--ad);color:#fff;animation:pop .35s var(--ease-out) both}
-.cell.good{background:var(--green);border-color:var(--green);box-shadow:0 4px 0 var(--green-dark);color:#fff;animation:pop .3s var(--ease-out)}
+.cell.good{background:var(--green-dark);border-color:var(--green-dark);box-shadow:0 4px 0 var(--green-ink);color:#fff;animation:pop .3s var(--ease-out)}
+.cell.lit:not(:empty){background:var(--ad);border-color:var(--ad);box-shadow:0 4px 0 var(--ai)}
 .cell.bad,.ans.bad{background:var(--coral-soft);border-color:#f0b4a5;box-shadow:0 4px 0 #f0b4a5;color:var(--coral-ink);animation:shake .35s}
 .cell.hint{border:3px dashed var(--green);color:var(--green-ink)}
 .cell.start{background:var(--as);border-color:var(--a)}
@@ -235,6 +236,7 @@ nav button.is-pressed{transform:scale(.88)}
 .qcard{display:grid;place-items:center;gap:10px;min-height:130px;padding:20px;border-radius:28px;background:var(--as);text-align:center}
 .qcard .expr{font-size:clamp(2rem,10vw,2.7rem);font-weight:900;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
 .stroop{font-size:clamp(2.2rem,11vw,3rem);font-weight:900;letter-spacing:.02em;text-transform:uppercase}
+.qcard.stroop-card{background:#fffdf8;box-shadow:inset 0 0 0 2px var(--line)}
 .seq{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .seq span{display:grid;place-items:center;min-width:52px;height:52px;padding:0 8px;border-radius:16px;background:var(--card);font-weight:900;font-size:1.3rem;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 var(--line-dark)}
 .seq span.q{background:var(--a);color:#fff;box-shadow:0 3px 0 var(--ad)}
@@ -368,7 +370,6 @@ header .mark{background:#38684c;box-shadow:none}
 .qcard.balance{display:grid;gap:8px;padding:11px;min-height:0}
 .balance-row{font-size:1.1rem;gap:6px}
 .stamp-book{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.reminder-field{padding-bottom:8px}.reminder-field input[type=time]{max-width:48%;min-height:38px;border:1px solid var(--line-dark);border-radius:8px;background:var(--card);padding:4px 8px}
 .reminder-note{font-size:.79rem;margin:0 0 8px;color:var(--muted)}
 .overlay{position:relative}
 .effect-fleck{position:absolute;top:34%;left:50%;width:7px;height:13px;border-radius:2px;background:var(--fleck);pointer-events:none;animation:fleck .68s ease-out both}
@@ -526,6 +527,7 @@ body.briefing header{display:none}
 .paints button[aria-pressed=true] span{outline:2px solid #3c4937;outline-offset:5px}
 .paints button:disabled span{background:color-mix(in srgb,var(--paint) 34%,white);font-size:.82rem}
 .paints small{font-size:.7rem;line-height:1.16}
+.paints button:disabled{color:#5b6058;opacity:1}
 .gcard{position:relative}
 .gcard .new{position:absolute;right:12px;top:15px;font-size:.7rem;background:#fff0c1;border-radius:18px;padding:4px 7px;color:#865619}
 .games-filter{display:flex;gap:7px;flex-wrap:wrap}
@@ -736,7 +738,7 @@ body.briefing header{display:none}
 .hat-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
 .hat-list button{display:grid;justify-items:center;gap:4px;border:0;border-radius:16px;background:#f4ead7;padding:8px 2px;font-size:.8rem;font-weight:800}
 .hat-list button[aria-pressed=true]{background:#e2efc9;outline:2px solid #428045}
-.hat-list button:disabled{filter:grayscale(.85);opacity:.69}
+.hat-list button:disabled svg{filter:grayscale(.85);opacity:.6}
 .hat-list svg{width:56px}
 .hat-list small{font-size:.64rem}
 .chameleon{overflow:visible}
@@ -1232,6 +1234,7 @@ button.purse{border:0;font:inherit;font-weight:880;min-height:32px}
 .bay{position:relative;width:100%;height:clamp(200px,43dvh,390px);background:var(--sea)}
 .waves{width:100%;height:100%;display:block}
 .coast-sign{position:absolute;width:13%;right:5%;bottom:4%}
+.shore-lantern{position:absolute;width:9%;left:5%;bottom:5%;pointer-events:none}
 .pier,.bay-gift{position:absolute;border:0;margin:0;padding:0;display:grid;place-items:center}
 .pier{transform:translate(-50%,-50%);width:clamp(44px,7.6dvh,62px);aspect-ratio:1;border:4px solid #fffaf0;border-radius:50%;font-weight:950;font-size:19px;background:#48ac66;color:white;box-shadow:0 5px #237445,0 8px #62481a20}
 .pier.locked{opacity:1;color:#78694f;background:#f1dfb8;box-shadow:0 4px #c5aa78}
@@ -1301,6 +1304,12 @@ dialog.treasure{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;m
 .practice-help span{flex:1}
 .practice-help .send-grid{height:44px;width:44px}
 #practice-note:has(.practice-help){margin-top:3px}
+.day-pair{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+.day-pair>span{display:inline-flex;align-items:center;gap:6px;padding:5px 12px 5px 9px;border-radius:999px;border:2px solid var(--line);font-weight:850;color:var(--ink)}
+.day-pair svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.day-pair .was{color:#a33d2f;background:#fff2ee;border-color:#f0c4b8}
+.day-pair .now{color:#fff;background:var(--green);border-color:var(--green)}
+.day-pair .day-step{color:var(--muted);stroke:none}
 @media(max-height:650px){
  .run:has(.practice-help),.run:has(.related-actions){gap:6px}
  .practice-help{font-size:.87rem;gap:6px;padding:7px 8px}
@@ -1362,7 +1371,7 @@ dialog.treasure{position:fixed;inset:0;width:100%;max-width:none;height:100dvh;m
 .crossing .speech b{font-size:.98rem}
 .crossing .speech:before{top:-8px;width:20px;height:20px}
 .guide.at-3{bottom:59%;left:115%}
-.guide.at-2{bottom:-38%;left:112%}
+.guide.at-2{bottom:-51%;right:136%}
 .guide.at-4{bottom:4%}
 .guide.at-1{bottom:10%}
 .place-4 .guide{filter:drop-shadow(0 1px 5px #fff9)}
@@ -1419,7 +1428,7 @@ main:has(>.home){display:flex;flex-direction:column}
 .quick-links .chest-art{width:42px}
 .quick-links .bay-gift.ready:after{top:9px;right:calc(50% - 25px)}
 .quick-links .bay-gift.ready{background:#ffedc5;box-shadow:0 4px #edd298}
-#home-profile{display:flex;align-items:center;gap:10px;border:none;padding:0;background:none;color:var(--ink);min-height:44px;text-align:left}
+#home-profile{display:flex;align-items:center;gap:10px;border:none;padding:0;background:none;color:var(--ink);min-height:48px;text-align:left}
 #home-profile b{font-size:1rem}
 #home-profile>span:last-child{display:grid;gap:5px;min-width:94px}
 .portrait{display:grid;place-items:center;aspect-ratio:1;width:46px;border-radius:50%;overflow:hidden}
@@ -1782,11 +1791,11 @@ h1[tabindex="-1"]:focus:not(:focus-visible),h1[tabindex="-1"]:focus{outline:none
 .level-band{position:relative}
 .level-plate{position:sticky;top:0;z-index:6;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 10px 0;padding:9px 10px 9px 16px;border-radius:18px;background:var(--plate);color:#fff;box-shadow:0 4px #0000002a}
 .level-plate b{display:block;font-size:1.06rem;line-height:1.15}
-.road-scene .level-plate small{display:block;font-size:.8rem;font-weight:760;color:inherit;opacity:.9}
+.road-scene .level-plate small{display:block;font-size:.8rem;font-weight:760;color:inherit}
 .level-plate span{display:grid;place-items:center;min-width:44px;height:40px;padding:0 6px;border-radius:14px;background:#ffffff38;font-weight:900;font-size:.95rem}
 .level-plate span svg{width:26px;height:26px}
 .level-plate.gold{background:#f2a81d;color:#4a2d00}
-.level-plate.locked{background:#e2dccd;color:#6f6858;box-shadow:0 4px #cdc4b0}
+.level-plate.locked{background:#e2dccd;color:#5f5949;box-shadow:0 4px #cdc4b0}
 .level-plate.locked span{background:#00000010;color:#9b937f}
 .level-trail{position:relative}
 .lesson-node{position:absolute;transform:translate(-50%,-50%);width:74px;height:70px;border:0;padding:0;background:none;display:grid;place-items:center;z-index:2;color:#fff}
@@ -1815,29 +1824,7 @@ main:has(>.road-end){display:flex;flex-direction:column}
 .dock-gifts .room-prize svg{width:36px;height:36px}
 .dock-gifts .room-prize small{font-size:.72rem}
 .dock-gifts .surprise-note{margin:0;display:flex;align-items:center;gap:6px;min-height:48px;box-sizing:border-box}
-/* 0.8.4 · Shore stops share the colours and marks of the map circles. */
-.pier{background:#7cc58a;box-shadow:0 5px #4f9a60}
-.pier.perfect{background:#ffbf3e;box-shadow:0 5px #d8901d}
-.pier.locked,.pier.flag-stop.locked{background:#e7e1d3;color:#a49c8b;box-shadow:0 4px #cdc4b0}
-.pier.here{background:#58b46d;color:#fff;box-shadow:0 5px #3a8a50,0 0 0 7px #ffffffa0}
-.pier.flag-stop{border-radius:50%}
-.pier svg{max-width:62%;height:auto}
-.parked-card{display:grid;gap:6px}
-.parked-card h2{margin:0 0 2px;font-size:1rem}
-.parked-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:var(--bg);color:var(--ink);text-align:left}
-.parked-row b,.parked-row small{display:block}
-.parked-row small{color:#6a7469;font-weight:700}
-.riddle-line{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;margin-top:0;padding:6px 16px;border:0;border-radius:18px;background:var(--card);color:var(--ink);text-align:left;box-shadow:0 3px #e6decb}
-.riddle-line>span{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
-.riddle-line b{font-size:.98rem}
-.riddle-line small{color:#6a7469;font-weight:700;font-size:.82rem}
-@media(max-height:650px){.home .bay{min-height:150px}}
-@media(max-height:600px){.home .bay{min-height:124px}.home .riddle-line{min-height:48px;padding-block:4px}}
 .val.credit{font-size:.82rem;text-align:right}
-.riddle-marks{display:inline-flex;gap:3px;vertical-align:-2px;margin-left:4px}
-.riddle-marks i{width:13px;height:13px;border-radius:4px;background:#d9534a}
-.riddle-marks i.ok{background:#3f9a54}
-.riddle-line.over svg{color:var(--green-ink)}
 .upd-errors{white-space:pre-wrap;font-size:.78rem;margin:8px 0 0;max-height:160px;overflow:auto}
 .dock .surprise-note{padding:8px 14px;border-radius:18px;background:#fff3c9;box-shadow:0 3px #f0d48a;animation:pop .3s var(--ease-out)}
 .mend-stone{position:absolute;transform:translate(-50%,-50%);width:46px;height:38px;border:0;padding:0;border-radius:50% 50% 46% 46%/58% 58% 42% 42%;display:grid;place-items:center;background:#8eb4cc;color:#fff;box-shadow:0 4px #5f8aa6,0 0 0 4px #ffffffb0;z-index:3}
@@ -1866,6 +1853,57 @@ main:has(>.road-end){display:flex;flex-direction:column}
 .fresh-list .gcard>svg{color:var(--ai)}
 #path-progress strong{position:relative}
 @media(max-height:700px){.welcome:has([data-action=welcome-probe]) .grid{width:min(78vw,30dvh)}.welcome-foot:has([data-action=welcome-probe]){gap:2px}}
+/* 0.8.5 · the home path uses the marks of the big map */
+.pier{background:#58b46d;box-shadow:0 5px #3a8a50,0 8px #62481a20}
+.pier.passed{background:#7cc58a;box-shadow:0 5px #4f9a60}
+.pier.perfect{background:#ffbf3e;box-shadow:0 5px #d8901d}
+.pier.locked{color:#a49c8b;background:#e7e1d3;box-shadow:0 4px #cdc4b0}
+.pier.here{background:#58b46d;color:#fff;box-shadow:0 5px #3a8a50,0 0 0 6px #ffffffa0}
+.pier>svg{width:60%;height:60%}
+.pier.flag-stop>svg{width:70%;height:70%}
+.quick-links .bay-gift .chest-art{width:42px;height:37px}
+@media(max-height:650px){.quick-links .bay-gift .chest-art{width:34px;height:30px}}
+/* 0.8.5 · a shadow means "press me": static cards get the card border instead */
+.coach-list article,.coach-group,.missions{box-shadow:none;border:2px solid var(--line)}
+.coach-list article .coach-icon{box-shadow:none}
+/* 0.8.5 · one interface language: shared fixes for the core path */
+.parked-list{display:grid;gap:10px}
+.parked-list .btn{min-height:52px;font-size:.95rem}
+.road-end>p{font-weight:800;color:var(--muted);font-variant-numeric:tabular-nums}
+.road-options button{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:clamp(.88rem,4.2vw,1.02rem)}
+.quick-links button{padding:8px 4px;font-size:clamp(.74rem,3.5vw,1rem);min-width:0}
+.quick-links button span{max-width:100%;overflow-wrap:anywhere}
+.jump-trigger{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.related-actions{display:grid;grid-template-columns:minmax(0,1fr) auto}
+.related-actions>.btn:only-child{grid-column:1/-1}
+.related-actions .btn-quiet{white-space:nowrap;padding-inline:12px}
+.riddle-line>div,.harder-line>div{display:block!important;min-width:0}
+.riddle-line b,.riddle-line small,.harder-line b,.harder-line small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skill-card ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.skill-card li{display:grid;gap:2px}
+.skill-card small{color:var(--muted);font-weight:720;font-variant-numeric:tabular-nums}
+.skill-card p{margin:0;font-size:.85rem}
+.road>.between h1{min-width:0;text-align:center;font-size:clamp(1.3rem,6.4vw,1.85rem)}
+/* 0.8.7 · response. A miss steps back once instead of shaking; colour also gets a shape (a cross in the corner).
+   Press goes down in 60 ms and comes back in 110 ms. Reduced motion keeps the shapes, drops the movement. */
+.btn,.ans,.cell{transition:transform .11s ease-out,box-shadow .11s ease-out,background .2s,border-color .2s}
+.btn.is-pressed,.ans.is-pressed,.cell.is-pressed{transition-duration:.06s}
+.cell.bad,.ans.bad{animation:step-back .24s ease-out;border-width:3px}
+@keyframes step-back{40%{transform:translateY(3px) scale(.97)}}
+.ans.bad{position:relative}
+.ans.bad::after{content:"";position:absolute;top:7px;right:9px;width:12px;height:12px;background:
+  linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%)}
+
+/* 0.8.8 · Сборка: the shape on top, pairs of pieces as answers */
+.lone-grid{width:min(100%,calc(46dvh * var(--n) / var(--r)),360px)}
+.cell.twin{outline:3px dashed var(--coral-ink);outline-offset:-3px}
+.hops .cell.hop-was{background:#ece5fb;border-color:#ece5fb;color:#6244ad}
+@media (prefers-reduced-motion:no-preference){.hops .cell.lit{animation:pop .3s var(--ease-out) both}}
+.parts-target{display:grid;place-items:center;padding:12px;border-radius:24px;background:var(--as)}
+.parts-target svg{width:min(52vw,190px,25dvh);height:auto}
+.parts-ans{min-height:76px;padding:10px}
+.parts-ans .parts-pair{width:100%;max-width:128px;max-height:72px}
+@media (max-height:640px){.parts-target{padding:8px}.parts-target svg{width:min(40vw,150px,21dvh)}.parts-ans{min-height:60px;padding:6px}.parts-ans .parts-pair{max-height:52px}}
 
 /* 0.8.4 · Hallmark audit: icons stand on their own, without tinted plates; labels in normal case. */
 .gcard .ic,.promo .ic,.brow .ic,.coach-icon,.garden-games button span,.recap .route-ic,.upd-ic,.upd.available .upd-ic,.port span,.passport>span{background:none;box-shadow:none;border:0}
@@ -1877,6 +1915,7 @@ main:has(>.road-end){display:flex;flex-direction:column}
 .coach-list button,.coach-reset,.room-tabs button,.cabin .btn,button.purse,.related-actions .btn,.free-board .btn,.chip-answer,.map-links button,#home-profile,
 .source summary,.coach-help summary,.grade-info summary,.xp-log summary,.personal-bests summary,#score-samples summary,.garden-win{min-height:48px}
 .island-tabs button{height:48px}
+.welcome-out{min-width:48px;min-height:48px}
 .xp-log summary,.personal-bests summary{line-height:1.2;display:flex;align-items:center}
 .games-filter,.hat-list,.paints{gap:8px}
 .personal-bests[open]>summary,details.card[open]>summary{margin-bottom:8px}
@@ -1988,8 +2027,7 @@ details.card+details.card,.personal-bests+details{margin-top:8px}
       </section>
 
       <section class="card list" id="reminder" hidden>
-        <label class="list-row">Напоминание о тренировке<input class="switch" id="remind-enabled" type="checkbox" role="switch"></label>
-        <label class="list-row reminder-field">Время<input id="remind-time" type="time" value="19:00"></label>
+        <label class="list-row">Напоминания Чипа<input class="switch" id="remind-enabled" type="checkbox" role="switch"></label>
         <p class="reminder-note" id="remind-note" aria-live="polite"></p>
       </section>
 
@@ -4779,6 +4817,39 @@ const LANG = (() => {
 const LOCALE = LANG === 'en' ? 'en-US' : 'ru-RU';
 const Q = LANG === 'en' ? ['\u201c', '\u201d'] : ['\u00ab', '\u00bb'];
 const EN = {
+"Сборка": "Pieces",
+"Путь Чипа": "Chip's Path",
+"Без пары": "No Pair",
+"У каждого знака здесь есть пара, кроме одного. Найди его": "Every sign here has a pair except one. Find it",
+"Верно, у него нет пары": "Right, it has no pair",
+"Вот знак без пары": "Here is the sign with no pair",
+"Найди знак без пары": "Find the sign with no pair",
+"пара": "pair",
+"Остальные знаки стоят парами": "All the other signs come in pairs",
+"У этого знака есть пара, она обведена": "This sign has a pair, it is circled",
+"Найди знак без пары.": "Find the sign with no pair.",
+"Я вычёркиваю в уме пары, начиная с верхнего ряда.": "I cross out pairs in my head, starting from the top row.",
+"Чип прыгает по клеткам. Запомни путь и повтори его": "Chip hops across the squares. Remember the path and repeat it",
+"Вот путь Чипа": "Here is Chip's path",
+"Запомни путь и начни с конца": "Remember the path and start from the end",
+"Запомни путь и начни с 1": "Remember the path and start with 1",
+"Смотри, куда прыгает Чип": "Watch where Chip hops",
+"Повтори путь с конца": "Repeat the path from the end",
+"Повтори путь Чипа": "Repeat Chip's path",
+"Прыжков в пути": "Hops in the path",
+"Повтори прыжки Чипа.": "Repeat Chip's hops.",
+"Я проговариваю путь шёпотом: вверх, вправо, вниз.": "I whisper the path to myself: up, right, down.",
+"Найди две части, из которых складывается фигура": "Find the two pieces that make the shape",
+"Какие части сложатся? Их можно повернуть": "Which pieces fit? You may turn them",
+"Какие две части сложатся в фигуру?": "Which two pieces make the shape?",
+"Фигура из частей": "Shape to build",
+"Вариант": "Option",
+"Поверни части, и они закроют всю фигуру": "Turn the pieces and they cover the whole shape",
+"Две части вместе закрывают всю фигуру": "Together the two pieces cover the whole shape",
+"Правая часть другой формы": "The right piece has a different shape",
+"Левая часть другой формы": "The left piece has a different shape",
+"Сложи фигуру из двух частей.": "Build the shape from two pieces.",
+"Я ставлю большую часть в угол фигуры и смотрю, что осталось.": "I put the bigger piece in a corner of the shape and look at what is left.",
 "Профиль":"Profile",
 "Парусник":"Sailboat",
 "Лисёнок":"Fox",
@@ -4851,7 +4922,6 @@ const EN = {
 "К текущему уровню":"Find my level",
 "Нажми на огонёк. Остальные спрячутся, а этот останется на месте":"Tap a light. The others will hide, but your pick stays lit",
 "Уведомления отключены в настройках Android.": "Notifications are turned off in Android settings.",
-"Напомним, если тренировка ещё не пройдена.": "We'll remind you if today's training isn't done yet.",
 "Настройки, есть обновление": "Settings, update available",
 "Настройки": "Settings",
 "Ещё не проверяли": "Not checked yet",
@@ -5317,6 +5387,7 @@ const EN = {
 "Для прохода нужны три верных ответа.": "You need three correct answers to pass.",
 "Открыт этап": "Stage unlocked",
 "Лучший результат сохранён.": "Best result saved.",
+"Верный ответ отмечен на поле": "The right answer is marked on the board",
 "По времени суток": "By time of day",
 "Северное сияние": "Northern Lights",
 "Персиковый закат": "Peach Sunset",
@@ -5962,7 +6033,7 @@ const EN = {
 "Громкость музыки": "Music volume",
 "Голос Чипа": "Chip's voice",
 "Громкость Чипа": "Chip's volume",
-"Напоминание о тренировке": "Training reminder",
+"Напоминания Чипа": "Reminders from Chip",
 "О приложении": "About",
 "Разработчик": "Developer",
 "Отладка": "Debug",
@@ -6015,7 +6086,6 @@ const sound = $('#sound'), voice = $('#voice'), musicToggle = $('#music');
 voice.addEventListener('change',()=>{ state.voice=voice.checked; persist(); syncMix(); if(voice.checked)sampleMix('speech');else stopClips('speech'); });
 const android = window.BrainGameAndroid;
 const remindEnabled = $('#remind-enabled');
-const remindTime = $('#remind-time');
 const reminderSupported = typeof android?.setReminderEnabled === 'function';
 let audio;
 
@@ -6148,18 +6218,17 @@ function syncMix() {
   voice.disabled=!sound.checked;
 }
 
+// 0.9.0 · Nothing to set: Chip learns when the player usually opens the game and reminds a little later,
+// only on days without play, less often when ignored. The time shown is today's pick.
 window.updateReminder = (enabled, allowed, time) => {
   remindEnabled.checked = enabled && allowed;
-  remindTime.value = time;
   $('#remind-note').textContent = enabled && !allowed ? T('Уведомления отключены в настройках Android.') :
-    remindEnabled.checked ? T('Напомним, если тренировка ещё не пройдена.') : '';
+    !remindEnabled.checked ? '' : LANG === 'en'
+      ? `Chip picks the time from when you usually play, and only on days you haven't. Today about ${time}.`
+      : `Чип сам выбирает время по тому, когда ты обычно играешь, и только в дни без игры. Сегодня около ${time}.`;
 };
 $('#reminder').hidden = !reminderSupported;
 remindEnabled.addEventListener('change', () => android?.setReminderEnabled(remindEnabled.checked, Object.hasOwn(state.daily, dateKey(new Date()))));
-remindTime.addEventListener('change', () => {
-  const match = /^(\d\d):(\d\d)$/.exec(remindTime.value);
-  if (match) android?.setReminderTime(Number(match[1]) * 60 + Number(match[2]));
-});
 
 let app = { version: '', debug: false, updates: false, available: false };
 let updates = null;
@@ -6346,7 +6415,7 @@ window.handleBack = () => {
   if(view==='welcome'){leaveWelcome();return true;}
   if(view==='room'){exitRoom();return true;}
   if(view==='studio'){show('road');return true;}
-  if(view==='road'){if(mapOpen!==null){mapOpen=null;renderRoad()}else show('today');return true;}
+  if(view==='road'){if(mapOpen!==null)mapCard(null);else show('today');return true;}
   if(view==='garden'){leaveGarden();return true;}
   if (view==='cup'){cupBack();return true;}
   if (view==='friends'){friendsBack();return true;}
@@ -6631,7 +6700,10 @@ const newPaths={
   shoal:'M7 8Q14 1 21 8Q14 15 7 8L3 11V5ZM16 8h.1M9 17q4-5 10 0-6 5-10 0l-3 2v-4z',
   vault:'M6 3h12q3 0 3 3v12q0 3-3 3H6q-3 0-3-3V6q0-3 3-3ZM8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0ZM12 12l2-2M3 8h1m-1 8h1',
   ferry:'M6 11V6h12v5M10 6V3h4v3M5 17l-3-5 10-3 10 3-3 5M12 10v6M2 20q2.5 2 5 0t5 0 5 0 5 0',
-  inlay:'M3 4h6v3a3 3 0 0 0 6 0V4h6v16H3ZM9 20v-3a3 3 0 0 1 6 0v3'
+  inlay:'M3 4h6v3a3 3 0 0 0 6 0V4h6v16H3ZM9 20v-3a3 3 0 0 1 6 0v3',
+  parts:'M3 3h8v8H3ZM3 11v6h4v4h4v-6H7M14 6h7v7h-4v4h-3Z',
+  lone:'M3 4h5v5H3ZM10 4h5v5h-5ZM3 15h5v5H3ZM10 15h5v5h-5ZM17 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+  hops:'M2 19a2 2 0 1 0 4 0a2 2 0 1 0-4 0M5 16Q6 11 9.5 11.5M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 10Q15 5 18.5 6M18 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0'
 };
 const seatNames=[T('круг'),T('треугольник'),T('квадрат'),T('ромб'),T('крест'),T('звезда'),T('сердце')];
 function seatShape(i){
@@ -6798,6 +6870,216 @@ function trainerGames(){
   ].map(g=>({...g,since:'0.6.2'}));
 }
 
+// 0.8.8 · New games from the plan (shapes, attention, memory). Draft art; Codex does the final pass.
+const PARTS_B='#5fb3a8',PARTS_BD='#3f8f85';
+function partsTurn(cells,turn){let c=norm(cells);for(let i=0;i<turn;i++)c=rot(c);return c}
+function partsLinked(cells){
+  if(!cells.length)return false;
+  const keys=new Set(cells.map(c=>c.join(','))),seen=new Set([cells[0].join(',')]),todo=[cells[0]];
+  while(todo.length){
+    const [x,y]=todo.pop();
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const k=(x+dx)+','+(y+dy);
+      if(keys.has(k)&&!seen.has(k)){seen.add(k);todo.push([x+dx,y+dy])}
+    }
+  }
+  return seen.size===cells.length;
+}
+// Where piece a sits inside the target so that piece b fills the rest, or null.
+function partsFit(target,a,b,turns){
+  if(a.length+b.length!==target.length)return null;
+  const want=new Set(target.map(c=>c.join(','))),rest=new Set();
+  for(let t=0;t<turns;t++)rest.add(keyOf(partsTurn(b,t)));
+  for(let t=0;t<turns;t++){
+    const p=partsTurn(a,t);
+    for(const [tx,ty] of target){
+      const placed=p.map(([x,y])=>(x+tx-p[0][0])+','+(y+ty-p[0][1]));
+      if(!placed.every(k=>want.has(k)))continue;
+      const left=target.filter(c=>!placed.includes(c.join(',')));
+      if(rest.has(keyOf(norm(left))))return placed;
+    }
+  }
+  return null;
+}
+function partsGrow(cells,size,inside){
+  const has=new Set(cells.map(c=>c.join(',')));
+  for(let guard=0;cells.length<size&&guard<400;guard++){
+    const [x,y]=pick(cells),[dx,dy]=pick([[1,0],[-1,0],[0,1],[0,-1]]),k=(x+dx)+','+(y+dy);
+    if(has.has(k)||!inside(x+dx,y+dy))continue;
+    has.add(k);cells.push([x+dx,y+dy]);
+  }
+  return cells;
+}
+// The wrong pair: one cell of one piece moved next to it. Same number of cells, so counting alone never tells.
+function partsNudge(piece){
+  for(let guard=0;guard<60;guard++){
+    const drop=ri(0,piece.length-1),kept=piece.filter((_,i)=>i!==drop);
+    if(kept.length&&!partsLinked(kept))continue;
+    const [x,y]=pick(kept.length?kept:piece),[dx,dy]=pick([[1,0],[-1,0],[0,1],[0,-1]]);
+    const cell=[x+dx,y+dy];
+    if(kept.some(c=>c[0]===cell[0]&&c[1]===cell[1])||(cell[0]===piece[drop][0]&&cell[1]===piece[drop][1]))continue;
+    const next=norm([...kept,cell]);
+    if(keyOf(next)!==keyOf(norm(piece)))return next;
+  }
+  return null;
+}
+function partsSvg(cells,fill,shadow,w,h,ox=0,oy=0){
+  return cells.map(([x,y])=>`<rect x="${(ox+x)*10+.6}" y="${(oy+y)*10+1.4}" width="8.8" height="8.8" rx="2.4" fill="${shadow}"/><rect x="${(ox+x)*10+.6}" y="${(oy+y)*10+.6}" width="8.8" height="8.8" rx="2.4" fill="${fill}"/>`).join('');
+}
+function partsSize(pair){
+  const size=c=>[Math.max(...c.map(v=>v[0]))+1,Math.max(...c.map(v=>v[1]))+1];
+  const [aw,ah]=size(pair[0]),[bw,bh]=size(pair[1]);
+  return {aw,ah,bw,bh,w:aw+1+bw,h:Math.max(ah,bh,2)};
+}
+// Every answer uses the same cell size, so a piece never looks bigger only because its pair is smaller.
+function partsPair(pair,box){
+  const {aw,ah,bh,w,h}=partsSize(pair),W=box.w,H=box.h,ox=(W-w)/2;
+  return `<svg class="parts-pair" viewBox="-2 -2 ${W*10+4} ${H*10+4}" aria-hidden="true">${partsSvg(pair[0],'var(--a)','var(--ad)',W,H,ox,(H-ah)/2)}${partsSvg(pair[1],PARTS_B,PARTS_BD,W,H,ox+aw+1,(H-bh)/2)}</svg>`;
+}
+function partsBoard(q){
+  const split=q.done?new Set(q.split):null,n=q.gs;
+  const grid=Array.from({length:n*n},(_,i)=>`<rect x="${i%n*10+.6}" y="${Math.floor(i/n)*10+.6}" width="8.8" height="8.8" rx="2.4" fill="#00000009"/>`).join('');
+  const cells=q.target.map(([x,y])=>{
+    const a=!split||split.has(x+','+y);
+    return partsSvg([[x,y]],split?(a?'var(--a)':PARTS_B):'var(--ai)',split?(a?'var(--ad)':PARTS_BD):'#00000040',n,n);
+  }).join('');
+  return `<svg viewBox="-2 -2 ${n*10+4} ${n*10+4}" role="img" aria-label="${T('Фигура из частей')}">${grid}${cells}</svg>`;
+}
+function newGames088(){
+  return [
+    {
+      id:'parts',area:'spatial',name:T('Сборка'),how:T('Найди две части, из которых складывается фигура'),
+      make(L,stage=L*2){
+        const gs=stage<4?3:stage<12?4:5,size=at([4,5,6,6,7,7,8,8,9,10],L),turns=stage>=10?4:1,count=stage<4?3:4;
+        for(let tries=0;tries<400;tries++){
+          const inside=(x,y)=>x>=0&&y>=0&&x<gs&&y<gs;
+          const target=partsGrow([[ri(0,gs-1),ri(0,gs-1)]],size,inside);
+          if(target.length<size)continue;
+          const keys=new Set(target.map(c=>c.join(',')));
+          const a=partsGrow([pick(target)],Math.floor(size/2)+(size%2&&R()<.5?1:0),(x,y)=>keys.has(x+','+y));
+          const b=target.filter(c=>!a.some(d=>d[0]===c[0]&&d[1]===c[1]));
+          if(!partsLinked(b)||!b.length)continue;
+          const show=piece=>turns>1?partsTurn(piece,ri(0,3)):norm(piece);
+          const right=[show(a),show(b)],choices=[right],seen=new Set([keyOf(right[0])+'|'+keyOf(right[1])]);
+          for(let guard=0;choices.length<count&&guard<120;guard++){
+            const m=ri(0,1),moved=partsNudge(right[m]);
+            if(!moved)continue;
+            const pair=m?[right[0],show(moved)]:[show(moved),right[1]];
+            const key=keyOf(pair[0])+'|'+keyOf(pair[1]);
+            if(seen.has(key)||partsFit(target,pair[0],pair[1],turns))continue;
+            seen.add(key);choices.push(pair);
+          }
+          if(choices.length<count)continue;
+          const order=shuffle(choices.map((_,i)=>i)),list=order.map(i=>choices[i]);
+          const shape=norm(target),w=Math.max(...shape.map(c=>c[0]))+1,h=Math.max(...shape.map(c=>c[1]))+1;
+          const ox=Math.floor((gs-w)/2),oy=Math.floor((gs-h)/2);
+          return {gs,target:shape.map(([x,y])=>[x+ox,y+oy]),
+            choices:list,answer:order.indexOf(0),opts:list.map((_,i)=>i),turns,split:[]};
+        }
+        return null;
+      },
+      prompt:q=>q.turns>1?T('Какие части сложатся? Их можно повернуть'):T('Какие две части сложатся в фигуру?'),
+      render:q=>{
+        if(q.done&&!q.split.length)q.split=partsFit(q.target,...q.choices[q.answer],q.turns)||[];
+        const sizes=q.choices.map(partsSize),box={w:Math.max(...sizes.map(v=>v.w)),h:Math.max(...sizes.map(v=>v.h))};
+        return `<div class="parts-target">${partsBoard(q)}</div>`+choiceHtml(q,q.opts,q.answer,i=>partsPair(q.choices[i],box)+`<span class="sr-only">${T('Вариант')} ${i+1}</span>`,()=>'parts-ans');
+      },
+      pick:mailPick,
+      explain(q){
+        if(!q.done||q.done.ok||Number(q.done.a)===q.answer)return q.turns>1?T('Поверни части, и они закроют всю фигуру'):T('Две части вместе закрывают всю фигуру');
+        const wrong=q.choices[Number(q.done.a)],right=q.choices[q.answer];
+        const side=keyOf(wrong[0])===keyOf(right[0])?1:0;
+        return side?T('Правая часть другой формы'):T('Левая часть другой формы');
+      }
+    },
+    {
+      id:'lone',area:'attention',name:T('Без пары'),how:T('У каждого знака здесь есть пара, кроме одного. Найди его'),
+      make(L,stage=L*2){
+        const cols=stage<5?3:5,rows=stage<5?3:stage<12?3:5,pairs=(cols*rows-1)/2;
+        // From stage 9 the lone sign always has a look-alike: same shape or same colour.
+        const kinds=sample(16,pairs+1).map(k=>({shape:k%4,color:Math.floor(k/4)}));
+        if(stage>=8){
+          const lone=kinds[0],near=kinds.slice(1).filter(k=>k.shape===lone.shape||k.color===lone.color);
+          const free=[0,1,2,3].filter(c=>!kinds.some(k=>k.shape===lone.shape&&k.color===c));
+          if(!near.length&&free.length)kinds[1]={shape:lone.shape,color:pick(free)};
+        }
+        const cells=shuffle([kinds[0],...kinds.slice(1).flatMap(k=>[k,k])]);
+        return {cols,rows,cells,answer:cells.indexOf(kinds[0])};
+      },
+      prompt:q=>q.done?(q.done.ok?T('Верно, у него нет пары'):T('Вот знак без пары')):T('Найди знак без пары'),
+      render(q){
+        const tapped=q.done&&!q.done.ok?Number(q.done.a):-1,twin=tapped>=0?q.cells.findIndex((c,i)=>i!==tapped&&c===q.cells[tapped]):-1;
+        return `<div class="grid lone-grid" role="group" aria-label="${T('Поле')} ${q.cols} ${T('на')} ${q.rows}" style="--n:${q.cols};--r:${q.rows}">${q.cells.map((cell,i)=>{
+          const c=mark(q,i,q.answer),cls=c==='ok'?'good':i===twin?'twin':c;
+          return `<button class="cell ${cls}" data-a="${i}" aria-label="${cap(FIG_COLORS[cell.color][FIG_SHAPES[cell.shape].g])} ${FIG_SHAPES[cell.shape].n}${T(', позиция')} ${i+1}${i===twin?', '+T('пара'):''}"${q.done?' disabled':''}>${figure(cell.shape,cell.color)}</button>`;
+        }).join('')}</div>`;
+      },
+      pick(q,a){
+        const i=Number(a);
+        if(q.done||!Number.isInteger(i)||i<0||i>=q.cells.length)return null;
+        return i===q.answer?'ok':'bad';
+      },
+      explain:q=>q.done?.ok?T('Остальные знаки стоят парами'):T('У этого знака есть пара, она обведена')
+    },
+    {
+      id:'hops',area:'memory',name:T('Путь Чипа'),how:T('Чип прыгает по клеткам. Запомни путь и повтори его'),
+      make(L,stage=L*2){
+        const n=stage<6?3:stage<14?4:5,k=Math.min(n*n-1,at([3,3,4,4,5,5,6,6,7,7],L)+(stage===19?1:0));
+        const near=stage<10,back=stage>=14;
+        let path=[];
+        for(let tries=0;tries<200&&path.length<k;tries++){
+          path=[ri(0,n*n-1)];
+          while(path.length<k){
+            const last=path.at(-1),x=last%n,y=Math.floor(last/n);
+            const free=[...Array(n*n).keys()].filter(i=>!path.includes(i)&&
+              (!near||Math.max(Math.abs(i%n-x),Math.abs(Math.floor(i/n)-y))===1));
+            if(!free.length)break;
+            path.push(pick(free));
+          }
+        }
+        const cells=back?path.slice().reverse():path.slice();
+        return {n,k,path,cells,back,trail:stage<8,got:[],show:true,step:0,
+          on:Math.max(420,900-stage*22)};
+      },
+      start(q,later,redraw){
+        const next=()=>{
+          if(!q.show||q.done)return;
+          if(q.step<q.path.length-1){q.step++;redraw();later(q.on,next);}
+          else{q.show=false;q.step=-1;redraw();}
+        };
+        later(q.on,next);
+      },
+      prompt:q=>q.done?(q.done.ok?T('Всё верно'):T('Вот путь Чипа')):q.show?(q.step<0?(q.back?T('Запомни путь и начни с конца'):T('Запомни путь и начни с 1')):T('Смотри, куда прыгает Чип')):q.back?T('Повтори путь с конца'):T('Повтори путь Чипа'),
+      render(q){
+        const playing=q.show&&q.step>=0;
+        return '<div class="recall hops">'+gridHtml(q.n,i=>{
+          const pos=q.path.indexOf(i),tap=q.got.indexOf(i),wrong=!!q.done&&!q.done.ok&&tap===q.got.length-1;
+          let c='',t='';
+          if(q.show){
+            if(pos>=0&&(q.step<0||pos===q.step)){c='lit';t=pos+1}
+            else if(pos>=0&&q.trail&&pos<q.step){c='hop-was';t=pos+1}
+          }else if(wrong){c='bad';t='×'}
+          else if(tap>=0){c='good';t=pos+1}
+          else if(q.done&&pos>=0){c=q.done.ok?'good':'hint';t=pos+1}
+          const label=T('Ряд')+' '+(1+Math.floor(i/q.n))+T(', столбец')+' '+(1+i%q.n)+(t&&t!=='×'?', '+T('шаг')+' '+t:'');
+          return {c,t,label,dis:!!q.done||playing||tap>=0};
+        })+'</div>';
+      },
+      pick(q,a){
+        const i=Number(a);
+        if(q.done||!Number.isInteger(i)||i<0||i>=q.n*q.n||q.got.includes(i))return null;
+        if(q.show){if(q.step>=0)return null;q.show=false}
+        q.got.push(i);
+        if(i!==q.cells[q.got.length-1])return 'bad';
+        return q.got.length===q.cells.length?'ok':'part';
+      },
+      explain(q){
+        const right=q.got.filter((v,j)=>v===q.cells[j]).length;
+        return q.done?.ok?T('Прыжков в пути')+': '+q.k:(T('Верно')+' ')+right+(' '+T('из')+' ')+q.k;
+      }
+    }
+  ].map(g=>({...g,since:'0.8.8'}));
+}
 const GAMES = [
   {
     id: 'flash', area: 'memory', name: T('Огоньки'),
@@ -6892,7 +7174,7 @@ const GAMES = [
     },
     prompt: (q) => q.ask === 'ink' ? T('Какого цвета буквы?') : T('Что написано?'),
     render(q) {
-      return `<div class="qcard"><span class="stroop" style="color:${INKS[q.ink].c}">${INKS[q.word].n}</span></div>` +
+      return `<div class="qcard stroop-card"><span class="stroop" style="color:${INKS[q.ink].c}">${INKS[q.word].n}</span></div>` +
         `<div class="answers">${q.opts.map((o, j) => `<button class="ans small ${mark(q, o, q.answer)}" data-a="${o}"${q.done ? ' disabled' : ''}${q.paint && !q.done ? ` style="color:${INKS[q.paint[j]].c}"` : ''}>${INKS[o].n}</button>`).join('')}</div>`;
     },
     pick: (q, a) => Number(a) === q.answer ? 'ok' : 'bad'
@@ -7282,7 +7564,7 @@ const GAMES = [
       return q.selected+v===q.target?'ok':'bad';
     },
     explain:q=>q.pair.join(' + ')+' = '+q.target
-  },...postalGames(),...trainerGames()
+  },...postalGames(),...trainerGames(),...newGames088()
 ];
 const GAME = Object.fromEntries(GAMES.map((g) => [g.id, g]));
 const icon = (id, size=24) => (Object.hasOwn(newPaths,id)||mailIds.includes(id))?`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${newPaths[id]??postagePaths[mailIds.indexOf(id)]}"/></svg>`:`<svg${size ? ` width="${size}" height="${size}"` : ''} aria-hidden="true"><use href="#g-${id}"/></svg>`;
@@ -7822,7 +8104,8 @@ const road70=['flash','shoal','vault','ferry','inlay',...originalRoad.slice(5)];
 const count70=k=>[5,4,6,4,7][k]??5;
 // Each row teaches four games. Its fifth game joins the other four at the checkpoint.
 // Columns in a row always cover five different areas, in the intended order of play.
-const courses=[
+// courses087 is the layout up to 0.8.7: packs saved with it stay valid.
+const courses087=[
   ['flash','shoal','vault','ferry','inlay'],
   ['seats','path','arith','shade','sequence'],
   ['match','balance','order','mirror','compare'],
@@ -7848,26 +8131,38 @@ const courses=[
   ['mirror','vault','switch','compare','stroop'],
   ['missing','blocks','queue','cargo','match']
 ];
+// 0.8.8 · The three new games take six lessons from chapters 3–5, each from a game
+// of the same area that had four lessons. Only taught columns change, never a checkpoint's own.
+const ROAD_088=[[10,2,'parts'],[18,0,'parts'],[12,0,'hops'],[19,0,'hops'],[13,0,'lone'],[14,3,'lone']];
+const courses=courses087.map(row=>row.slice());
+for(const [row,col,id] of ROAD_088)courses[row][col]=id;
 const roadGames=courses.flat();
 const isCheck=k=>k>=0&&k<100&&k%5===4;
 const lessonLengths=[[5,4,6,4],[4,6,5,7],[6,5,4,6],[5,7,6,4],[7,4,5,6]];
-function stageCount(k){return isCheck(k)?5:lessonLengths[Math.floor(k/5)%5][k%5]}
+function stageCount087(k){return isCheck(k)?5:lessonLengths[Math.floor(k/5)%5][k%5]}
+// 0.8.8 · Balance: a lesson of a slow game (code, vault) gets fewer boards, a quick one
+// (compare, shade) more, so lessons take a similar time. The rhythm of the rows stays.
+function stageCount(k){
+  if(isCheck(k))return 5;
+  return Math.max(4,Math.min(7,Math.round(stageCount087(k)*Math.sqrt(3/boardSeconds[roadGames[k]]))));
+}
 function taskCount(t){return t?.road&&t.pack?t.pack.seeds.length:5}
 function clearGoal(n){return Math.ceil(n*.6)}
 function pathGoal(n){
   const misses=n-clearGoal(n);
   return LANG==='en'?'You can miss '+misses:'Можно ошибиться '+misses+' '+plural(misses,'раз','раза','раз');
 }
-function courseGames(k){
-  if(!isCheck(k))return Array(stageCount(k)).fill(roadGames[k]);
-  const row=courses[Math.floor(k/5)];
+function courseGames(k,rows=courses,count=stageCount){
+  if(!isCheck(k))return Array(count(k)).fill(rows[Math.floor(k/5)][k%5]);
+  const row=rows[Math.floor(k/5)];
   return [1,3,0,2,4].map(i=>row[i]);
 }
 function roadPack(raw,k){
   if(!raw||!Array.isArray(raw.seeds)||!raw.seeds.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff))return null;
   const seeds=raw.seeds.slice();
   if(raw.v===71){
-    const ids=courseGames(k);
+    // A pack saved by 0.8.7 keeps its games and its length.
+    const now=courseGames(k),ids=Array.isArray(raw.ids)&&(raw.ids.length!==now.length||now.some((id,i)=>id!==raw.ids[i]))?courseGames(k,courses087,stageCount087):now;
     if(seeds.length!==ids.length||!Array.isArray(raw.ids)||raw.ids.length!==ids.length||
       !ids.every((id,i)=>id===raw.ids[i])||!Array.isArray(raw.levels)||raw.levels.length!==ids.length||
       !raw.levels.every(n=>Number.isInteger(n)&&n>=0&&n<=MAX_LEVEL))return null;
@@ -8154,6 +8449,7 @@ function finishMend(p,day=dateKey(new Date())){
 function roadLevel(k,j){return Math.min(19,Math.floor(k/5)+Math.floor(j/3))}
 function roadSeed(k,j){return (0x60021+Math.imul(k*5+j,2654435761))>>>0}
 function roadSave(t,last){
+  roadHop=null;
   if(t.weekKey)return saveFinals(t,last);
   const r=state.road;
   if(!last){r.draft={k:t.k,answers:t.answers.slice()};return;}
@@ -8172,6 +8468,25 @@ function roadSave(t,last){
   if(passed&&gift.k===t.k&&!gift.paid){gift.paid=true;state.week.shells+=SURPRISE_SHELLS;t.surprise=SURPRISE_SHELLS;}
   noteSkills(t,day);
   creditPath(t,n);
+  // Saved first; the walk on the map only shows what is already stored.
+  if(passed&&roadCurrent()!==t.k)roadHop={from:t.k,to:roadCurrent()};
+}
+// 0.8.7 · after a win Chip walks from the finished stop to the next one, the map follows.
+// Reduced motion: Chip is simply at the new stop.
+let roadHop=null;
+function chipHop(hop){
+  if(!hop||!window.matchMedia||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const pane=main.querySelector('.road-scroll');
+  const from=pane?.querySelector(`[data-lesson="${hop.from}"]`),to=pane?.querySelector(`[data-lesson="${hop.to}"]`);
+  const chip=to?.querySelector('.level-chip'),art=chip?.firstElementChild;
+  if(!from||!art?.animate)return;
+  const target=pane.scrollTop;
+  pane.scrollTop=target+from.getBoundingClientRect().top-to.getBoundingClientRect().top;
+  const a=from.getBoundingClientRect(),b=to.getBoundingClientRect();
+  const dx=(a.left-b.left)*(chip.classList.contains('west')?-1:1),dy=a.top-b.top;
+  art.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:`translate(${dx/2}px,${dy/2-16}px)`,offset:.5},{transform:'none'}],
+    {duration:620,delay:220,easing:'cubic-bezier(.3,.7,.3,1)',fill:'backwards'});
+  setTimeout(()=>pane.scrollTo({top:target,behavior:'smooth'}),220);
 }
 let fitting=0;
 function roadCurrent(){return state.road.draft?.k??state.road.cursor??Math.min(99,state.road.best.length);}
@@ -8276,9 +8591,27 @@ function mendStone(dx,y){
   if(!area)return '';
   const name=AREAS[area].name,side=dx>0?1:-1;
   return `<button class="mend-stone area-${area}" data-mend="1" style="left:calc(${50+dx}% + ${side*86}px);top:${y+26}px" aria-expanded="${mapOpen==='mend'}" aria-label="${T('Повтор')} · ${name}"><svg width="22" height="22" aria-hidden="true"><use href="#i-refresh"/></svg></button>
-    ${mapOpen==='mend'?`<div class="level-pop" style="top:${y+58}px"><div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
+    ${mapOpen==='mend'?`<div class="level-pop" style="top:${y+58}px">${mendCard()}</div>`:''}`;
+}
+function mendCard(){
+  const name=AREAS[weakSkill()].name;
+  return `<div class="level-card mend-card" role="dialog" aria-label="${T('Повтор')} · ${name}">
       <b>${T('Повтор')} · ${name}</b><small>${LANG==='en'?'3 puzzles, no timer':'3 задачи без таймера'}</small>
-      <button class="btn btn-primary" data-mend-go="1">${T('Начать')}</button></div></div>`:''}`;
+      <button class="btn btn-primary" data-mend-go="1">${T('Начать')}</button></div>`;
+}
+// 0.8.9 · A tap on the map opens or closes one card in place. Rebuilding the whole map
+// for it took about 70 ms on a slow phone; this takes a few.
+function mapCard(next){
+  const pane=main.querySelector('.road-scroll');
+  mapOpen=next;
+  if(!pane){renderRoad();return}
+  pane.querySelectorAll('.level-pop').forEach(pop=>pop.remove());
+  pane.querySelectorAll('.lesson-node[aria-expanded="true"],.mend-stone[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
+  if(next===null)return;
+  const btn=pane.querySelector(next==='mend'?'.mend-stone':`.lesson-node[data-lesson="${next}"]`);
+  if(!btn||(next==='mend'&&!weakSkill())){renderRoad();return}
+  btn.setAttribute('aria-expanded','true');
+  btn.insertAdjacentHTML('afterend',`<div class="level-pop" style="top:${parseFloat(btn.style.top)+(next==='mend'?32:50)}px">${next==='mend'?mendCard():lessonCard(next)}</div>`);
 }
 function levelTrail(L,g){
   const r=state.road,cur=roadCurrent(),gift=glowingLesson(),first=L*PER_LEVEL;
@@ -8297,7 +8630,7 @@ function levelTrail(L,g){
       return `<button class="map-chest ${cs}" data-module="${it.chest}" style="left:${50+it.dx}%;top:${it.y}px" ${cs==='ready'?'':'disabled'} aria-label="${T('Сундук модуля')} ${it.chest+1}. ${cs==='open'?T('Сундучок открыт'):cs==='ready'?T('Открыть сундучок'):T('Пройди модуль, чтобы открыть')}">${chestArt(cs==='open'?'open':'closed',tier)}</button>`;
     }
     const {k,dx}=it,st=lessonState(k),here=k===cur,glow=k===gift,check=isCheck(k);
-    const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:stageCount(k);
+    const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:r.packs[k]?.seeds.length??stageCount(k);
     return `<button class="lesson-node ${st} ${here?'here':''} ${check?'check':''} ${glow?'surprise':''}" data-lesson="${k}" style="left:${50+dx}%;top:${it.y}px" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===k}" aria-label="${levelText(k)}. ${roadTitle(k)}. ${st==='locked'?T('Закрыт'):st==='perfect'?'★':st==='passed'?'✓':T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">
       ${here?levelRing(done*5/total,86,'#58b46d'):''}<b>${lessonGlyph(k,st)}</b>${glow?`<i class="surprise-badge">${shellIcon(18)}</i>`:''}${here?`<span class="level-chip ${dx>0?'':'west'}">${chameleon()}</span>`:''}</button>
       ${mapOpen===k?`<div class="level-pop" style="top:${it.y+50}px">${lessonCard(k)}</div>`:''}
@@ -8323,7 +8656,7 @@ function renderRoad(){
   const r=state.road;
   const pane0=main.querySelector('.road-scroll'),keep=view==='road'&&pane0?pane0.scrollTop:null;
   const scene=([name,bg],chapter)=>{
-    const g=mapGround(chapter),plate=['#2f9c86','#4f9a3c','#c8603f','#4a7db5','#6656a6'][chapter%5];
+    const g=mapGround(chapter),plate=['#27816e','#438233','#bd5636','#4677ac','#6656a6'][chapter%5];
     const levels=[0,1,2,3].map(j=>{const L=chapter*4+j;return `<section class="level-band" aria-label="${T('Уровень')} ${L+1}">${levelPlate(L)}${levelTrail(L,g)}</section>`}).join('');
     return `${chapter?mapGate(chapter):''}<section class="road-scene place-${chapter}" style="--sky:${bg};--top:${g.top};--bottom:${g.bottom};--land:${g.land};--foam:${g.foam};--dots:${g.dots};--plate:${plate}">
       <h2 class="map-sign">${roadArt(chapter)}<span>${name}<small>${T('Глава')} ${chapter+1}</small></span></h2>
@@ -8332,7 +8665,7 @@ function renderRoad(){
   const studioIcon='<path d="M14 3.5C7.5 3.5 3.5 8 3.5 13.5S8 24.5 14 24.5c1.8 0 2.8-.9 2.8-2.3 0-1.7-1.5-2.2-1.5-3.8 0-1.4 1.1-2.2 2.8-2.2h2.6c2.4 0 3.8-1.7 3.8-4.1 0-4.6-4.6-8.6-10.5-8.6Z" fill="#ffd58a" stroke="#b8643a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="9" cy="12" r="2.2" fill="#ef7756"/><circle cx="13.5" cy="8.2" r="2.2" fill="#4fae73"/><circle cx="19" cy="9.4" r="2.2" fill="#5a9bd8"/>';
   const cabinIcon='<path d="M5 21V11l9-7 9 7v10z" fill="#ffd58a"/><path d="M3 12l11-9 11 9" fill="none" stroke="#b8643a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="14" width="6" height="7" rx="1.5" fill="#b8643a"/>';
   main.innerHTML=`<section class="screen road">
-    <div class="between"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1"><button class="jump-trigger" data-levels="1" aria-label="${LANG==='en'?'Choose a level':'Сменить уровень'}">${shortLevel(roadCurrent())}<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h1>
+    <div class="between"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1"><button class="jump-trigger" data-levels="1" aria-label="${roads[Math.floor(roadCurrent()/20)][0]}. ${LANG==='en'?'Choose a level':'Сменить уровень'}">${roads[Math.floor(roadCurrent()/20)][0]}<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 7l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></h1>
       <button class="close" data-action="locate-stage" aria-label="${T('К текущему уровню')}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></button>
     </div>
     <div class="road-scroll" tabindex="0" role="region" aria-label="${T('Уровни')}">${roads.map(scene).join('')}${r.best.length===100&&!r.draft?weekButton():''}</div>
@@ -8464,6 +8797,8 @@ function roadDock(){
   const final=win&&state.road.best.length===100&&(t.k===99||t.advanced);
   const next=win&&!final?nextStop(state.road,t.k):t.k;
   const chapter=win&&!final&&state.road.best.length>t.k&&next===t.k+1&&(t.k+1)%20===0?Math.floor(next/20):0;
+  // 0.9.0 · The one ask for notifications, after a won lesson, once the result has been seen. Android asks only once.
+  if(win)setTimeout(()=>android?.askReminder?.(),1600);
   const title=!win?T('Ещё попытка?'):final?T('Путешествие пройдено'):chapter?T('Глава пройдена'):T('Занятие пройдено');
   const label=mixedTrip(t)?checkTitle(t.k):GAME[t.id].name;
   const step=roadTitle(next),arrival=win&&(chapter||final&&t.k===99)?arrivalNumber(t):0;
@@ -8472,7 +8807,7 @@ function roadDock(){
     ${arrival?arrivalCard(arrival):chameleon('',win?'proud':'curious')}
     <h2>${arrival?'':label}${t.xp?(arrival?'+':' · +')+t.xp+' XP':''}</h2>
     ${mixedTrip(t)?skillsStrip(t.pack.ids,t.answers):`<div class="summary-track"><progress value="${n}" max="${count}" aria-label="${T('Верно')}"></progress></div>`}
-    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'No mistakes':'Без ошибок'):t.advanced?T('Следующее')+': '+step:T('Лучший результат сохранён.')}</p>`}
+    ${arrival&&!final?'':`<p>${!win?pathGoal(count):final?T('Все 100 пройдены'):chapter?T('Глава')+' '+(chapter+1)+' · '+roads[chapter][0]:n===count?(LANG==='en'?'Perfect ★':'Без ошибок ★'):rightOf(n,count)}</p>`}
     ${roomReward(t)||t.surprise?`<div class="dock-gifts">${roomReward(t)}${t.surprise?`<p class="surprise-note">${shellIcon(20)}<span>+${t.surprise} ${LANG==='en'?'shells':'ракушек'}</span></p>`:''}</div>`:''}
     ${final?weekButton():`<button class="btn btn-primary" data-stop="${next}">${!win?T('Ещё раз'):arrival?T('Уровень')+' '+(Math.floor(next/5)+1)+' · '+roads[chapter][0]:chapter?T('Начать')+' · '+(next+1):T('Дальше')}</button>`}
     ${Number.isInteger(t.suggest)?`<button class="btn btn-quiet" data-pace="1">${t.suggest<t.k?(LANG==="en"?"Try something easier":"Хочешь полегче?"):(LANG==="en"?"Try something harder":"Попробуем сложнее?")}</button>`:""}
@@ -8516,7 +8851,21 @@ function beginProbe(){
   practice={placement:true,back:'road',temporary:true,index,items:Array.from({length:10},(_,i)=>probeBoard(r.probe,i))};
   persist();show('practice');
 }
+// Chip should not read back what the board already shows after a miss.
+function freshHint(why,board){
+  const flat=x=>String(x??'').replace(/[\s.,]+/g,'').toLowerCase();
+  const w=flat(why);
+  return w.length>=5&&flat(board?.textContent).includes(w)?T('Верный ответ отмечен на поле'):why;
+}
+function rightOf(n,count){return LANG==='en'?n+' of '+count+' right':n+' из '+count+' верно'}
 function shortLevel(k){return T('Уровень')+' '+(1+Math.floor(k/5))}
+// 0.8.5 · Lessons put aside by a level change stay reachable from the profile.
+function parkedList(){
+  const ks=Object.keys(state.road.parked).map(Number).sort((a,b)=>a-b);
+  if(!ks.length)return '';
+  return `<section class="card parked-list"><h2>${LANG==='en'?'Lessons on hold':'Отложенные занятия'}</h2>
+    ${ks.map(k=>`<button class="btn btn-secondary" data-parked="${k}">${shortLevel(k)} · ${roadTitle(k)} · ${state.road.parked[k].answers.length} ${T('из')} ${taskCount({road:true,pack:state.road.packs[k]})}</button>`).join('')}</section>`;
+}
 function chooseLevel(){
   const r=state.road,a=r.probe?.answers;
   const resume=Object.keys(r.parked).map(Number);
@@ -8544,12 +8893,6 @@ function confirmStop(k,direct=false,recommended=false){
 }
 function probeResult(){confirmStop((probeLevel(state.road.probe.answers)-1)*5,false,true)}
 function roadClick(d){
-  // 0.8.4 · Lessons put aside on the map can be picked up again from the profile.
-  if(view==='progress'&&d.resumeStop!==undefined){
-    const k=Number(d.resumeStop);
-    if(!state.road.parked[k])return true;
-    unlockSound();selectStop(state.road,k);persist();roadVisit(k);return true;
-  }
   if(view==='dock'&&trip?.road&&d.pace!==undefined){
     const k=trip.suggest;
     if(Number.isInteger(k)){leaveTrip();confirmStop(k)}
@@ -8570,6 +8913,11 @@ function roadClick(d){
       selectStop(state.road,k);persist();roadVisit(k);return true;
     }
   }
+  if(view==='progress'&&d.parked!==undefined){
+    const k=Number(d.parked);
+    if(!state.road.parked[k])return true;
+    show('road');roadVisit(k);return true;
+  }
   if(d.finals&&['today','road','dock'].includes(view)){unlockSound();visitFinals();return true}
   if(view==='today'&&d.trail!==undefined){unlockSound();roadVisit(Number(d.trail));return true}
   if(view==='road'||view==='dock'&&trip?.road){
@@ -8581,9 +8929,9 @@ function roadClick(d){
       r.chests=[...r.chests,m].sort((a,b)=>a-b);state.week.shells+=moduleReward(m);
       persist();haptic('confirm');renderRoad();showTreasure(moduleReward(m),m%2?2:1);return true}
     if(view==='road'&&d.mendGo!==undefined){startMend();return true}
-    if(view==='road'&&d.mend!==undefined){mapOpen=mapOpen==='mend'?null:'mend';haptic('tick');tone('step');renderRoad();
+    if(view==='road'&&d.mend!==undefined){mapCard(mapOpen==='mend'?null:'mend');haptic('tick');tone('step');
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
-    if(view==='road'&&d.lesson!==undefined){const k=Number(d.lesson);mapOpen=mapOpen===k?null:k;haptic('tick');tone('step');renderRoad();
+    if(view==='road'&&d.lesson!==undefined){const k=Number(d.lesson);mapCard(mapOpen===k?null:k);haptic('tick');tone('step');
       main.querySelector('.level-pop')?.scrollIntoView?.({block:'nearest',behavior:'smooth'});return true}
   }
   if(view==='studio'&&d.fit!==undefined){fitting=Number(d.fit);tone('step');renderStudio();return true}
@@ -8618,7 +8966,7 @@ function renderLanding() {
 }
 function leaveTrip() {
   clearTimeout(trip?.timer);
-  if(trip?.road){const week=trip.weekKey;trip=null;show(week?'today':'road');return;}
+  if(trip?.road){const week=trip.weekKey,hop=roadHop;trip=null;roadHop=null;show(week?'today':'road');if(!week)chipHop(hop);return;}
   const mail=trip?.mail;trip=null;
   show(mail?'mail':'islands');
 }
@@ -8815,17 +9163,7 @@ async function sendGrid(button){
   const id=view==='task'?trip.id:practice.items[practice.index].id;
   const text=puzzleMessage(id,board.q);
   if(!text)return;
-  if(android?.shareGrid){android.shareGrid(text);return}
-  try{
-    if(navigator.share){await navigator.share({text});return}
-    await navigator.clipboard.writeText(text);
-    button.textContent='✓';
-  }catch(e){
-    if(e.name!=='AbortError'){
-      const pre=document.createElement('pre');
-      pre.textContent=text;button.closest('.oops,.practice-help').append(pre);button.disabled=true;
-    }
-  }
+  shareText(text,button,button.closest('.oops,.practice-help'));
 }
 function tripPick(a) {
   const t=trip,q=t.q,g=GAME[t.id];
@@ -8844,6 +9182,7 @@ function tripPick(a) {
   if(t.road&&(chain===3||chain===5))flecks($('#path-progress strong'),5);
   if(t.road){
     if(!ok)state.review=readReview([t.board,...state.review]);
+    logSkill(t.board,ok);
     roadSave(t,last);
   }
   else if(t.mail)saveMail(t,last);
@@ -8860,7 +9199,7 @@ function tripPick(a) {
   haptic(ok?'confirm':'reject');
   tone(ok?'hit':'miss',t.answers.length-1-t.answers.lastIndexOf(false));
   if(t.road&&!ok){
-    const why=explainPick(g.id,q);
+    const why=freshHint(explainPick(g.id,q),$('#trip-board'));
     $('#trip-foot').innerHTML=`<aside class="oops"><div>${chameleon('','curious')}<b id="chip-line" role="status" data-action="speech"></b></div><div>${shareButton(g.id)}<button class="btn btn-primary" data-action="onward">${last?T('Разбор'):T('Дальше')}</button></div></aside>`;
     const speech=$('#chip-line');
     speech.dataset.full=speech.textContent=why.replace(/\.$/,'');
@@ -9686,7 +10025,7 @@ function gardenChart(book,id){
 const gardenRanks=[3,7,12,20];
 const totalSigns=GAMES.length*gardenRanks.length;
 const signsIn=area=>GAMES.filter(g=>g.area===area).length*gardenRanks.length;
-const gardenColors=['#8659c3','#287bb1','#378457','#b3691b','#c14861'];
+const gardenColors=['#8659c3','#287bb1','#378457','#a96217','#c14861'];
 const scarfNames=[T('Сирень'),T('Море'),T('Хвоя'),T('Мёд'),T('Вишня')];
 let gardenArea=null,gardenBack='today',gardenPanel='trees';
 function readGarden(data){
@@ -9889,7 +10228,10 @@ function resultTip(r){
       fold:T('Посчитай клетки от точки до сгиба.'),
       queue:T('Начни с того, перед кем никого нет.'),
       typo:T('Я сравниваю знаки сверху вниз, по одному столбцу.'),
-      blocks:T('Считай по столбикам, вместе со скрытыми кубиками.')
+      blocks:T('Считай по столбикам, вместе со скрытыми кубиками.'),
+      parts:T('Я ставлю большую часть в угол фигуры и смотрю, что осталось.'),
+      hops:T('Я проговариваю путь шёпотом: вверх, вправо, вниз.'),
+      lone:T('Я вычёркиваю в уме пары, начиная с верхнего ряда.')
     };
     return hints[r.id]||T('Давай ещё раз посмотрим на сложные задачи.');
   }
@@ -10067,7 +10409,8 @@ const coachTips={
   change:T('Посчитай сдачу.'),pair:T('Подбери два слагаемых.'),code:T('Вспомни закрытую цифру.'),
   typo:T('Сравни две строки.'),beads:T('Найди пропавшую бусину.'),cargo:T('Уравновесь лодку.'),helm:T('Поверни штурвал.'),
   seats:T('Запомни соседей по ряду.'),shoal:T('Сосчитай рыбок в стайке.'),vault:T('Подбери код по подсказкам.'),
-  ferry:T('Узнай, сколько длился рейс.'),inlay:T('Закрой дырки в узоре.')
+  ferry:T('Узнай, сколько длился рейс.'),inlay:T('Закрой дырки в узоре.'),
+  parts:T('Сложи фигуру из двух частей.'),hops:T('Повтори прыжки Чипа.'),lone:T('Найди знак без пары.')
 };
 function renderCoach(){
   const day=dateKey(new Date()),ids=dailyCandidates(day),p=state.plan;
@@ -10160,7 +10503,7 @@ const boardSeconds=Object.freeze({
   shade:1.55,match:2,flock:2,typo:2.5,stroop:1.35,shoal:2.5,
   sequence:3,rule:3,beads:3,balance:3,queue:3,vault:5,
   pair:2.5,arith:2,compare:1.5,change:3,cargo:3,ferry:3.5,
-  path:4,fold:3,helm:3,blocks:3,mirror:2.5,inlay:3
+  path:4,fold:3,helm:3,blocks:3,mirror:2.5,inlay:3,parts:4,hops:3,lone:2.5
 });
 function roundPoints(work,correct,wrong){
   if(!correct)return 0;
@@ -10198,7 +10541,7 @@ function readMentor(data){
   if(Array.isArray(data?.due))for(const entry of data.due){
     const [item]=readReview([entry]);
     if(!item||!validNum(entry.after)||entry.after>count+2||due.some(e=>e.id===item.id))continue;
-    due.push({...item,after:entry.after});
+    due.push({...item,after:entry.after,...(validDay(entry.day)?{day:entry.day}:{})});
     if(due.length===12)break;
   }
   return {count,levels,due};
@@ -10226,8 +10569,8 @@ function updateMentor(results,misses,day){
   for(const item of readReview(misses)){
     const index=m.due.findIndex(v=>v.id===item.id);
     // Keep an earlier appointment, even if the same game goes wrong again.
-    if(index>=0)m.due[index]={...item,after:m.due[index].after};
-    else m.due.push({...item,after:m.count+2});
+    if(index>=0)m.due[index]={...item,after:m.due[index].after,day:m.due[index].day??day};
+    else m.due.push({...item,after:m.count+2,day});
   }
   m.due=m.due.slice(-12);
 }
@@ -10248,8 +10591,25 @@ function dueButton(){
   if(!item)return '';
   const g=GAME[item.id];
   return `<button class="revisit-card area-${g.area}" data-action="recall-due">
-    <span>${icon(g.id,26)}</span><div><b>${g.name}</b><small>${T('Решишь ещё одну?')}</small></div>
+    <span>${icon(g.id,26)}</span><div><b>${g.name}</b><small>${dueWhen(item.day)}</small></div>
     <svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
+// 0.8.6 · «Вчера я тут ошибся»: the line says when the miss was, the result compares it with today.
+function dayBefore(n=1){const d=new Date();d.setDate(d.getDate()-n);return dateKey(d)}
+function dueWhen(day){
+  const en=LANG==='en';
+  if(day===dayBefore())return en?'Missed yesterday. Try a similar one?':'Вчера была ошибка. Решишь похожую?';
+  if(day&&day<dateKey(new Date()))return en?'Missed earlier. Try a similar one?':'Тут была ошибка. Решишь похожую?';
+  return T('Решишь ещё одну?');
+}
+// The two moves side by side: a cross on the earlier day, a check today. Words stay for the screen reader.
+function dayPair(yesterday){
+  const en=LANG==='en',was=yesterday?(en?'Yesterday':'Вчера'):(en?'Before':'Раньше'),now=en?'Today':'Сегодня';
+  const say=yesterday?(en?'Yesterday a miss, today right':'Вчера ошибка, сегодня верно'):(en?'A miss before, right today':'Раньше ошибка, сегодня верно');
+  return `<span class="day-pair" role="img" aria-label="${say}">
+    <span class="was"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>${was}</span>
+    <svg class="day-step" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-next"/></svg>
+    <span class="now"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg>${now}</span></span>`;
 }
 function startDue(){
   const source=dueItem();
@@ -10264,7 +10624,7 @@ function settleDue(p,ok){
   p.settled=true;
   const m=state.mentor;
   m.due=m.due.filter(item=>!sameBoard(item,entry));
-  if(!ok)m.due.push({...p.items[p.index],after:m.count+2});
+  if(!ok)m.due.push({...p.items[p.index],after:m.count+2,day:dateKey(new Date())});
   persist();
 }
 // A changed shuffle alone is not a new problem.
@@ -10285,6 +10645,7 @@ function taskSignature(id,q){
     case 'fold':return q.axis+'/'+q.start;
     case 'missing':return q.shown.join(',');
     case 'switch':return q.cells.join(',');
+    case 'hops':return q.path.join(',')+(q.back?'<':'');
     default:{
       const g=GAME[id];
       return g.prompt(q)+g.render(q).split('<div class="answers')[0];
@@ -10523,46 +10884,6 @@ const MISSION_KINDS={
   room:{need:()=>1,text:()=>T('Сыграй «Что изменилось?»'),go:'cabin'}
 };
 function dayHash(key){let h=2166136261;for(const c of key)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0;}
-// 0.8.4 · Riddle of the day: one puzzle per local date, the same on every phone and in the browser.
-// Games without words, one step for everyone, three tries, no timer. The shared text never holds the answer.
-const RIDDLE_GAMES=['path','sequence','code','balance'],RIDDLE_STAGE=5,RIDDLE_TRIES=3,RIDDLE_START='2026-12-01',RIDDLE_RULES=1;
-function riddleOf(day){
-  const h=dayHash('riddle-84/'+day);
-  return {id:RIDDLE_GAMES[h%RIDDLE_GAMES.length],stage:RIDDLE_STAGE,seed:dayHash('riddle-seed-84/'+day),day,n:Math.max(1,dayGap(RIDDLE_START,day)+1)};
-}
-function readRiddle(raw){
-  if(!validDay(raw?.day)||!Array.isArray(raw.tries)||raw.tries.length>RIDDLE_TRIES||!raw.tries.every(v=>typeof v==='boolean'))return null;
-  const okAt=raw.tries.indexOf(true);
-  if(okAt>=0&&okAt!==raw.tries.length-1)return null;
-  return {day:raw.day,tries:raw.tries.slice(),v:RIDDLE_RULES};
-}
-function riddleToday(day=dateKey(new Date())){
-  const r=state.riddle?.day===day?state.riddle:null;
-  const tries=r?.tries||[],solved=tries.includes(true);
-  return {...riddleOf(day),tries,solved,over:solved||tries.length>=RIDDLE_TRIES};
-}
-function riddleShare(day=dateKey(new Date())){
-  const r=riddleToday(day),en=LANG==='en';
-  const how=r.solved?(en?['first try','second try','third try'][r.tries.length-1]:['с первой попытки','со второй попытки','с третьей попытки'][r.tries.length-1]):(en?'not solved':'не решена');
-  return `${en?'Riddle of the day #':'Загадка дня №'}${r.n} · ${how} ${r.tries.map(ok=>ok?'🟩':'🟥').join('')}\nBrain Game`;
-}
-function riddleMarks(tries){return `<span class="riddle-marks" aria-label="${tries.map(ok=>ok?T('Верно'):T('Ошибка')).join(', ')}">${tries.map(ok=>`<i class="${ok?'ok':'no'}"></i>`).join('')}</span>`}
-function riddleLine(){
-  const r=riddleToday(),en=LANG==='en';
-  const line=r.solved?(en?'Solved':'Решена')+' '+riddleMarks(r.tries):r.over?(en?'Try again tomorrow':'Завтра будет новая'):r.tries.length?(en?'Tries left':'Осталось попыток')+': '+(RIDDLE_TRIES-r.tries.length):(en?'One puzzle for everyone today':'Одна задача на всех на сегодня');
-  return `<button class="riddle-line ${r.over?'over':''}" data-action="${r.over?'riddle-share':'riddle'}"><span><b>${en?'Riddle of the day #':'Загадка дня №'}${r.n}</b><small>${line}</small></span>${r.over?`<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 12 18 5M6 12l12 7" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="3.5"/><circle cx="18" cy="5" r="3.5"/><circle cx="18" cy="19" r="3.5"/></svg>`:`<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg>`}</button>`;
-}
-function startRiddle(){
-  const r=riddleToday();
-  if(r.over)return;
-  practice={riddle:true,back:'today',temporary:true,index:0,items:[{id:r.id,stage:r.stage,seed:r.seed}]};
-  show('practice');
-}
-async function shareRiddle(){
-  const text=riddleShare();
-  if(android?.shareGrid){android.shareGrid(text);return}
-  try{if(navigator.share){await navigator.share({text});return}await navigator.clipboard.writeText(text)}catch{}
-}
 function dayMissions(key){
   const h=dayHash(key);
   return [['sets',0],[['correct','rounds'][h%2],1],[['road','trips','room'][(h>>>3)%3],2]].map(([kind,slot])=>{
@@ -10840,8 +11161,9 @@ function unpackProgress(saved){
     cups:readCups(saved?.cups),
     mail:readMail(saved?.mail),
     mentor:readMentor(saved?.mentor),
+    riddles:readRiddles(saved?.riddles),
+    skillLog:readSkillLog(saved?.skillLog),
     review:readReview(saved?.review),
-    riddle:readRiddle(saved?.riddle),
     favorites:Array.isArray(saved?.favorites)?[...new Set(saved.favorites.filter(id=>typeof id==='string' && Object.hasOwn(GAME,id)))]:[],
     v: 5, voyage:readVoyage(saved?.voyage), week:readWeek(saved?.week), friends:readFriends(saved?.friends), shop:readShop(saved?.shop,saved?.road),
     // v4 scores mixed durations. Preserve them in the archive only.
@@ -10889,6 +11211,7 @@ function persist(){
       localStorage.setItem(storageKey,next);
     }
     canSave=true;
+    remindSync();
     if(next!==lastSave){
       try{localStorage.setItem(backupKey,lastSave??next)}catch{ /* Only the main save fits. */ }
       lastSave=next;
@@ -10919,6 +11242,21 @@ function readDraft(draft) {
 function dateKey(date) { return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`; }
 function shiftDate(date, offset) { return new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, 12); }
 // Days covered by streak protection keep the chain but do not add to it.
+// 0.9.0 · Tell the phone what the reminder may say, and that today is played. Only on change.
+let remindPlayed='',remindSent='',remindRiddle=['',false];
+function remindSync(){
+  try{
+    if(typeof android?.nudge!=='function')return;
+    const today=dateKey(new Date());
+    if(state.days.has(today)&&remindPlayed!==today){remindPlayed=today;android.played?.()}
+    const left=state.draft?.day===today?Math.max(0,state.draft.ids.length-state.draft.results.length):0;
+    const rk=today+':'+(state.riddles?.[today]?.picks?.length||0);
+    if(remindRiddle[0]!==rk)remindRiddle=[rk,!riddleState(today).over];
+    const streak=getStreak(new Date(),state.days,new Set(state.week.frozen));
+    const key=`${left},${remindRiddle[1]},${streak}`;
+    if(key!==remindSent){remindSent=key;android.nudge(left,remindRiddle[1],streak)}
+  }catch{ /* A reminder must never break a save. */ }
+}
 function getStreak(today, days, frozen = new Set()) {
   let day = days.has(dateKey(today)) ? today : shiftDate(today, -1);
   let count = 0;
@@ -10960,7 +11298,7 @@ function dailyGames(date = new Date(),legacy=false) {
     R = seeded((day * 100019) ^ 0x51ac);
     const areas = shuffle(AREA_ORDER).slice(0,3);
     return areas.map(area => {
-      const games = GAMES.filter(g => g.area === area&&(!legacy||g.since!=='0.6.2'));
+      const games = GAMES.filter(g => g.area === area&&(!legacy||!['0.6.2','0.8.8'].includes(g.since)));
       // Shift one place after each complete cycle. A skill occupied every other
       // day by the coach must not permanently hide half of its six games.
       const offset=legacy?0:Math.floor(day/games.length);
@@ -11305,13 +11643,24 @@ function skyMarks(c){
 }
 
 
+// 0.8.7 · «Берег помнит»: the first finished module lights a lantern on the home coast and it stays.
+// Draft art; Codex does the final pass. Decor only: sits on the sand left of the path, never on it.
+function shoreLantern(){
+  return `<svg class="shore-lantern" viewBox="0 0 40 72" aria-hidden="true">
+   <circle cx="20" cy="22" r="18" fill="#ffd66b" opacity=".35"/>
+   <ellipse cx="20" cy="68" rx="11" ry="3.5" fill="#00000022"/>
+   <path d="M18 34h4v34h-4z" fill="#6f4a2b"/><path d="M13 66h14" stroke="#6f4a2b" stroke-width="4" stroke-linecap="round"/>
+   <path d="M12 14h16l-2 20H14Z" fill="#ffe08a" stroke="#4b3426" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M17 19h6v10h-6z" fill="#fff6c9"/>
+   <path d="M10 14h20M15 9h10l3 5H12Z" fill="#c2603d" stroke="#4b3426" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M20 4v5" stroke="#4b3426" stroke-width="2.6" stroke-linecap="round"/>
+  </svg>`;
+}
 function coastPath(){
   const k=roadCurrent(),r=state.road,first=k-k%5,chapter=Math.floor(k/20);
   const [,sea,line,deep]=roads[chapter];
   const [bank,foam,land,dots]=shores71[chapter];
-  const id=r.draft?(r.packs[k]?.id||originalRoad[k]):roadGames[k];
   const final=r.best.length===100&&!r.draft;
-  const mix=isCheck(k)&&(!r.draft||r.packs[k]?.ids);
   const marks=[[105,235],[207,194],[260,116],[164,87],[67,48]];
   const path='M105 235C147 236 163 204 207 194S294 113 260 116S201 89 164 87S84 102 67 48';
   return `<section class="coast place-${chapter}" style="--sea:${chapter===4?'#403e7c':sea};--deep:${deep}">
@@ -11327,11 +11676,13 @@ function coastPath(){
      ${skyMarks(chapter)}
     </svg>
     <div class="coast-sign">${roadArt(chapter)}</div>
+    ${moduleChest(0)==='closed'?'':shoreLantern()}
     ${marks.map(([x,y],i)=>{
       const j=first+i,locked=!accessible(r,j),done=markAt(r,j),active=j===k;
+      // Same marks as the big map: lock, white star to play, check when passed, gold star when flawless.
       return `<span aria-hidden="true" class="pier ${locked?'locked':''} ${isCheck(j)?'flag-stop':''} ${active?'here':''} ${done?'passed':''} ${done===5?'perfect':''}" style="left:${100*x/340}%;top:${100*y/280}%">
-        ${done||locked?lessonGlyph(j,done?(done===5?'perfect':'passed'):'locked'):mix?flagIcon():icon(id,27)}
-        ${active?`<span class="guide at-${i} ${i===1?'west':''}">${chameleon()}</span>`:''}</span>`
+        ${done?levelGlyph(done===5?'open':'done'):locked?levelGlyph('locked'):isCheck(j)?flagIcon():levelGlyph('open')}
+        ${active?`<span class="guide at-${i} ${i===2||i===1?'west':''}">${chameleon()}</span>`:''}</span>`
     }).join('')}
     <button class="open-coast" data-action="road" aria-label="${T('К карте')} · ${levelText(k)}"></button>
    </div>
@@ -11352,7 +11703,6 @@ function renderToday(){
       <button class="open-map" data-action="road">${T('Карта')}<svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>
     </div>
     ${coastPath()}
-    ${riddleLine()}
     <div class="quick-links">
       <button data-action="${resume?'resume-training':'coach'}" aria-label="${resume?(LANG==='en'?'Resume daily training':'Продолжить тренировку'):T('Тренировка дня')}">
         <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -11369,7 +11719,7 @@ function renderToday(){
         <span>${T('Ещё')}</span>
       </button>
     </div>
-    ${dueButton()}
+    ${todayLine()}
   </section>`;
 }
 function renderMissions(){
@@ -11413,6 +11763,7 @@ function toggleFavorite(button){
   if(on)tone('step');
 }
 let gameFilter='all';
+const FRESH_SINCE='0.8.8';
 function freshGames(games){
   return `<div class="fresh-list">${games.map(g=>{
     const best=recordOf('single',g.id,state.diff)?.best;
@@ -11422,7 +11773,7 @@ function freshGames(games){
   }).join('')}</div>`;
 }
 function renderGames() {
-  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since==='0.6.2':state.plays[g.id]>0));
+  const games=GAMES.filter(g=>gameFilter==='all'||(gameFilter==='star'?state.favorites.includes(g.id):gameFilter==='new'?g.since===FRESH_SINCE:state.plays[g.id]>0));
   main.innerHTML = `<section class="screen">
     <div class="between"><h1 tabindex="-1">${T('Игры')}</h1><small>${T('60 с на раунд')}</small></div>
     ${segHtml(state.diff)}
@@ -11433,7 +11784,7 @@ function renderGames() {
     ${gameFilter==='new'?freshGames(games):AREA_ORDER.filter(a=>games.some(g=>g.area===a)).map(area=>`<p class="area-head area-${area}">${AREAS[area].name}</p>
       <div class="gcards">${games.filter(g=>g.area===area).map(g=>{
         const best=recordOf('single',g.id,state.diff)?.best;
-        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since==='0.6.2'&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3><small class="${best?'best':'muted'}">${best?(T('Рекорд')+" ")+fmt(best):state.plays[g.id]?T('Без рекорда'):T('Ещё не играл')}</small></button>`;
+        return `<button class="gcard area-${area}" data-game="${g.id}"><span class="ic">${icon(g.id)}</span>${g.since===FRESH_SINCE&&!state.plays[g.id]?("<"+"span class="+"\""+"new"+"\""+">"+T('Новое')+"<"+"/span"+">"):''}${state.favorites.includes(g.id)?("<"+"span class="+"\""+"bookmark"+"\""+" aria-label="+"\""+T('В избранном')+"\""+">")+starIcon()+'</span>':''}<h3>${g.name}</h3>${best?`<small class="best">${T('Рекорд')} ${fmt(best)}</small>`:''}</button>`;
       }).join('')}</div>`).join('')}
   </section>`;
 }
@@ -11470,12 +11821,55 @@ function gradeRows(results){
     <span class="meter"><i style="--p:${Math.min(score/10,100)}"></i></span></span><span class="num">${fmt(score)}</span>
     </div>`).join('')}</div>`;
 }
+// 0.8.6 · «Как я играю»: lesson answers grouped by one game at one step, one row per day.
+// A comparison needs three earlier days of the same game and step (plan, section 5). No ages, no IQ.
+function readSkillLog(raw){
+  const out={};
+  if(!raw||typeof raw!=='object')return out;
+  for(const [key,days] of Object.entries(raw)){
+    const [id,stage]=key.split('/');
+    if(!GAME[id]||!/^\d+$/.test(stage??'')||Number(stage)>MAX_LEVEL||!days||typeof days!=='object')continue;
+    const rows=Object.entries(days).filter(([d,v])=>validDay(d)&&Array.isArray(v)&&v.length===2&&Number.isInteger(v[0])&&Number.isInteger(v[1])&&v[0]>=0&&v[1]>0&&v[0]<=v[1]&&v[1]<=500).sort().slice(-30);
+    if(rows.length)out[key]=Object.fromEntries(rows);
+  }
+  const keys=Object.keys(out).sort((a,b)=>Object.keys(out[b]).at(-1).localeCompare(Object.keys(out[a]).at(-1))).slice(0,90);
+  return Object.fromEntries(keys.map(k=>[k,out[k]]));
+}
+function logSkill(board,ok){
+  if(!board||!GAME[board.id]||!Number.isInteger(board.stage))return;
+  const key=board.id+'/'+board.stage,day=dateKey(new Date());
+  const row=(state.skillLog[key]??={})[day]??=[0,0];
+  row[0]+=ok?1:0;row[1]++;
+  state.skillLog=readSkillLog(state.skillLog);
+}
+function skillRows(){
+  const today=dateKey(new Date()),en=LANG==='en',out=[];
+  for(const [key,days] of Object.entries(state.skillLog)){
+    const list=Object.entries(days).sort(),[last,[r,n]]=list.at(-1),before=list.slice(0,-1).slice(-6);
+    const [id,stage]=key.split('/');
+    const when=last===today?(en?'Today':'Сегодня'):(en?'Last time':'В прошлый раз');
+    let line=`${when} ${r} ${T('из')} ${n}`;
+    if(before.length>=3){
+      const usual=Math.round(median(before.map(([,v])=>v[0]/v[1]))*n);
+      line+=`. ${en?'Usually':'Обычно'} ${usual} ${T('из')} ${n}`;
+    }else if(!before.length)line+=`. ${en?'First result saved':'Первый результат сохранён'}`;
+    out.push({last,html:`<li><b>${GAME[id].name} · ${T('Ступень')} ${Number(stage)+1}</b><small>${line}</small></li>`});
+  }
+  return out.sort((a,b)=>b.last.localeCompare(a.last)).slice(0,3).map(x=>x.html).join('');
+}
+function skillCard(){
+  const rows=skillRows();
+  if(!rows)return '';
+  return `<section class="card skill-card"><h2>${LANG==='en'?'How I play':'Как я играю'}</h2><ul>${rows}</ul>
+    <p class="muted">${LANG==='en'?'Same game, same step, answers in lessons':'Одна игра, одна ступень, ответы в занятиях'}</p></section>`;
+}
 function renderTest() {
   const best=bestTest(state.diff),last=state.tests.find(t=>t.diff===state.diff);
   const duration=roundDuration('test',app.debug&&shortRounds.checked)/1000;
   main.innerHTML=`<section class="screen check-in">
     <div class="lead"><h1 tabindex="-1">${T('Проверка навыков')}</h1>
       <p class="muted">${duration===60?T('Пять игр по минуте'):`5 × ${duration} ${T('с')} · debug`}</p></div>
+    ${skillCard()}
     ${last||best?gradeBox(last?.total??best,last?T('В прошлый раз'):T('Рекорд'),last&&best>last.total?T('Рекорд ·')+' '+fmt(best):''):chameleon('','proud')}
     <div class="stack"><b>${T('Темп игры')}</b>${segHtml(state.diff)}</div>
     <button class="btn btn-primary" data-action="test">${T('Начать')}</button>
@@ -11527,14 +11921,6 @@ function dayCaption(key) {
 function playerName(s){
   return typeof s==='string'?s.replace(/[^a-zA-Zа-яА-ЯёЁ0-9 _-]/g,'').trim().slice(0,18):'';
 }
-function parkedCard(){
-  const list=Object.keys(state.road.parked).map(Number).sort((a,b)=>a-b);
-  if(!list.length)return '';
-  return `<section class="card parked-card"><h2>${LANG==='en'?'Put aside':'Отложенные занятия'}</h2>
-    ${list.map(k=>{const p=state.road.parked[k],n=p.answers?.length||0;
-      return `<button class="parked-row" data-resume-stop="${k}"><span><b>${roadTitle(k)}</b><small>${shortLevel(k)} · ${n} ${T('из')} ${taskCount({road:true,pack:state.road.packs[k]})}</small></span><svg width="16" height="16" aria-hidden="true"><use href="#i-next"/></svg></button>`}).join('')}
-  </section>`;
-}
 function renderProgress() {
   const today = new Date();
   const keys = Array.from({length:7},(_,i)=>dateKey(shiftDate(today,-i)));
@@ -11548,7 +11934,7 @@ function renderProgress() {
     <div class="profile-heading"><h1 tabindex="-1">${T('Профиль')}</h1>
       <button class="btn btn-quiet" data-action="album">${T('Гардероб')}</button></div>
     ${profileCard()}
-    ${parkedCard()}
+    ${parkedList()}
     <h2>${T('За последние семь дней')}</h2>
     <div class="tiles">
       <div class="tile-stat"><b>${keys.filter(k=>state.days.has(k)).length}/7</b><small>${T('Дней с игрой')}</small></div>
@@ -11776,7 +12162,7 @@ function startClock() {
 }
 // Do not charge the player for a locked board or for seeing the answer.
 function studying(id,q) {
-  return !!q && !q.done && ((['flash','code','seats'].includes(id) && q.show) ||
+  return !!q && !q.done && ((['flash','code','seats','hops'].includes(id) && q.show) ||
     (id==='missing' && !q.hidden) || (id==='switch' && q.phase!=='find'));
 }
 function clockHeld(){
@@ -11903,7 +12289,7 @@ function freeBoard(stage) {
   show('practice');
 }
 function freeHeader(p,item){
-  return `<div class="between"><button class="close" data-action="practice-exit" aria-label="${T('К выбору режима')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
+  return `<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):T('К выбору режима')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
     <b>${T('Без таймера')}</b><label class="free-level">${T('Ст.')} <select aria-label="${T('Ступень')}" id="free-stage">${Array.from({length:MAX_LEVEL+1},(_,i)=>`<option value="${i+1}" ${i===item.stage?'selected':''}>${i+1}</option>`).join('')}</select></label></div>
     ${freeChain(p)}`;
 }
@@ -11969,6 +12355,140 @@ function openPractice() {
   practice={items,index:0,back:view,temporary:view==='final'?lastFinal.debug:lastSingle.debug};
   show('practice');
 }
+// 0.8.6 · Riddle of the day. One "Route" board per local date, the same on every phone with this version.
+// Three tries and no timer. The shared line has no answer. A solved riddle counts for the day, no rewards.
+const RIDDLE_V=1,RIDDLE_STAGE=12,RIDDLE_START=Date.UTC(2026,11,1);
+function riddleNumber(day){const [y,m,d]=day.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-RIDDLE_START)/864e5)+1}
+function riddleBase(day,salt){let h=(0x811c9dc5^RIDDLE_V^Math.imul(salt,0x9e3779b1))>>>0;for(const c of day)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function riddleDay(n){const d=new Date(RIDDLE_START+(n-1)*864e5);return `${d.getUTCFullYear()}-${two(d.getUTCMonth()+1)}-${two(d.getUTCDate())}`}
+// Built forward from riddle №1, so no board comes back within 60 days. Same chain on every phone.
+const riddleChain=[];
+function riddleSeed(day){
+  const n=riddleNumber(day);
+  if(n<1)return riddleBase(day,0);
+  while(riddleChain.length<n){
+    const d=riddleDay(riddleChain.length+1),recent=new Set(riddleChain.slice(-60).map(x=>x.key));
+    let salt=0,seed,key;
+    do{seed=riddleBase(d,salt++);const q=makeBoard(GAME.path,RIDDLE_STAGE,seed);key=q.start+':'+q.moves.join('')}while(recent.has(key)&&salt<50);
+    riddleChain.push({seed,key});
+  }
+  return riddleChain[n-1].seed;
+}
+function riddleItem(day){return {id:'path',stage:RIDDLE_STAGE,seed:riddleSeed(day)}}
+function readRiddles(raw){
+  const out={};
+  if(!raw||typeof raw!=='object')return out;
+  for(const [day,e] of Object.entries(raw).filter(([d])=>validDay(d)).sort().slice(-40)){
+    if(!Array.isArray(e?.picks)||e.picks.length>3||!e.picks.every(x=>Number.isInteger(x)&&x>=0&&x<64))continue;
+    out[day]={picks:e.picks.slice(),spent:validNum(e.spent)?Math.min(e.spent,864e5):0};
+  }
+  return out;
+}
+function riddleState(day){
+  const e=state.riddles[day],answer=makeBoard(GAME.path,RIDDLE_STAGE,riddleSeed(day)).answer;
+  const picks=e?.picks||[],solved=picks.includes(answer);
+  return {e,picks,answer,solved,over:solved||picks.length>=3};
+}
+function triesText(n){return (LANG==='en'?['on the first try','on the second try','on the third try']:['с первой попытки','со второй попытки','с третьей попытки'])[n-1]||''}
+function riddleLine(){
+  const day=dateKey(new Date()),s=riddleState(day),en=LANG==='en';
+  const sub=s.solved?(en?'Solved ':'Разгадана ')+triesText(s.picks.length):s.over?(en?'A new one tomorrow':'Новая будет завтра'):
+    s.picks.length?(en?'Tries left: ':'Осталось попыток: ')+(3-s.picks.length):(en?'One for everyone, three tries':'Одна на всех, три попытки');
+  return `<button class="revisit-card riddle-line area-spatial" data-action="riddle"><span>${icon('path',26)}</span><div><b>${en?'Riddle of the day':'Загадка дня'} · №${riddleNumber(day)}</b><small>${sub}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
+// 0.8.6 · No misses to revisit: once today's riddle is over, offer one step up in a favourite game.
+// Favourite = marked by the player, else the game played on most days. The step is one above the best clean result.
+function harderPick(){
+  const played=new Map();
+  for(const [key,days] of Object.entries(state.skillLog)){
+    const [id,stage]=key.split('/'),list=Object.values(days);
+    const row=played.get(id)??{days:0,clean:-1};
+    row.days+=list.length;
+    if(list.some(([r,n])=>r===n))row.clean=Math.max(row.clean,Number(stage));
+    played.set(id,row);
+  }
+  const order=[...state.favorites,...[...played].filter(([,v])=>v.days>=3).sort((a,b)=>b[1].days-a[1].days).map(([id])=>id)];
+  for(const id of order){
+    const clean=played.get(id)?.clean??-1;
+    if(clean<0||clean>=MAX_LEVEL)continue;
+    return {id,stage:clean+1};
+  }
+  return null;
+}
+function harderLine(){
+  const pick=harderPick();
+  if(!pick)return '';
+  const g=GAME[pick.id],en=LANG==='en';
+  return `<button class="revisit-card harder-line area-${g.area}" data-action="harder"><span>${icon(g.id,26)}</span><div><b>${g.name} · ${T('Ступень')} ${pick.stage+1}</b><small>${en?'One step harder, no timer':'На ступень выше, без таймера'}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`;
+}
+function startHarder(){
+  const pick=harderPick();
+  if(!pick||view!=='today')return;
+  practice={free:true,back:'today',temporary:true,index:0,chain:0,items:[{id:pick.id,stage:pick.stage,seed:0}]};
+  unlockSound();freeBoard(pick.stage);
+}
+// One extra line under the shore: a mistake to revisit comes first (plan, section 6), then the riddle,
+// then, when the riddle is over and nothing is due, one step up in a favourite game.
+function todayLine(){
+  const due=dueButton();
+  if(due)return due;
+  const s=riddleState(dateKey(new Date()));
+  return (s.solved||s.over)&&harderLine()||riddleLine();
+}
+function startRiddle(){
+  if(view!=='today')return;
+  const day=dateKey(new Date());
+  practice={items:[riddleItem(day)],index:0,back:'today',riddle:{day,opened:Date.now()},temporary:true};
+  unlockSound();show('practice');
+}
+function riddleShow(p){
+  const {day}=p.riddle,s=riddleState(day),q=p.q,en=LANG==='en';
+  if(s.over&&!q.done){q.done={ok:s.solved,a:String(s.solved?s.answer:s.picks.at(-1))};p.paint();}
+  for(const i of s.picks)if(i!==s.answer){const c=$(`#practice-board [data-a="${i}"]`);if(c){c.classList.add('bad');c.disabled=true}}
+  const note=$('#practice-note');
+  note.dataset.tone=s.solved?'good':s.over||s.picks.length?'bad':'';
+  note.textContent=s.solved?(en?'Solved ':'Разгадана ')+triesText(s.picks.length):
+    s.over?(en?'Here is the route. A new riddle tomorrow':'Вот путь фишки. Новая загадка завтра'):
+    s.picks.length?(en?'Not there. Tries left: ':'Не здесь. Осталось попыток: ')+(3-s.picks.length):(en?'Three tries, no timer':'Три попытки, без таймера');
+  $('#practice-actions').innerHTML=s.over?`<div class="related-actions"><button class="btn btn-primary" data-action="riddle-share">${en?'Share':'Поделиться'}</button><button class="btn btn-quiet" data-action="practice-exit">${T('На главную')}</button></div>`:'';
+}
+function riddlePick(p,a,ok){
+  const {day}=p.riddle;
+  if(riddleState(day).over)return;
+  const e=state.riddles[day]||{picks:[],spent:0};
+  e.picks.push(Number(a));
+  e.spent=Math.min(864e5,e.spent+Math.max(0,Date.now()-p.riddle.opened));
+  p.riddle.opened=Date.now();
+  state.riddles=readRiddles({...state.riddles,[day]:e});
+  // Only today's own riddle counts for today's streak, even if the board stayed open past midnight.
+  if(ok&&dateKey(new Date())===day)state.days.add(day);
+  persist();
+  haptic(ok?'confirm':'reject');
+  tone(ok?'hit':'miss');
+  riddleShow(p);
+}
+function riddleMessage(day){
+  const s=riddleState(day),en=LANG==='en',t=Math.round((s.e?.spent||0)/1000);
+  const marks=s.picks.map(i=>i===s.answer?'🟩':'🟥').join('');
+  return `Brain Game · ${en?'Riddle':'Загадка'} №${riddleNumber(day)} · ${s.solved?triesText(s.picks.length):(en?'not solved':'не разгадана')} · ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}\n${marks}`;
+}
+function shareRiddle(button){
+  const day=practice?.riddle?.day;
+  if(day&&riddleState(day).over)shareText(riddleMessage(day),button,$('#practice-actions'));
+}
+async function shareText(text,button,host){
+  if(android?.shareGrid){android.shareGrid(text);return}
+  try{
+    if(navigator.share){await navigator.share({text});return}
+    await navigator.clipboard.writeText(text);
+    button.textContent='✓';
+  }catch(e){
+    if(e.name!=='AbortError'){
+      const pre=document.createElement('pre');
+      pre.textContent=text;host?.append(pre);button.disabled=true;
+    }
+  }
+}
 function exitPractice() {
   const back=practice.back;
   clearTimeout(practice.timer);
@@ -11979,9 +12499,11 @@ function renderPractice() {
   const p=practice, item=p.items[p.index], game=GAME[item.id];
   clearTimeout(p.timer);
   const q=p.q=makeBoard(game,item.stage,item.seed);
+  // Practice has no playback timer: show the whole path until the first tap.
+  if(item.id==='hops')q.step=-1;
   main.innerHTML=`<section class="screen run area-${game.area}">
     ${p.free?freeHeader(p,item):`<div class="between"><button class="close" data-action="practice-exit" aria-label="${p.back==='today'?T('На главную'):p.back==='coach'?T('К тренеру'):p.back==='games'?T('К играм'):p.back==='road'?T('К карте'):T('К результату')}"><svg width="18" height="18" aria-hidden="true"><use href="#i-close"/></svg></button>
-    <b>${p.riddle?(LANG==='en'?'Riddle of the day #':'Загадка дня №')+riddleToday().n:p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
+    <b>${p.riddle?(LANG==='en'?'Riddle of the day':'Загадка дня')+' · №'+riddleNumber(p.riddle.day):p.placement?(LANG==='en'?'Warm-up':'Разминка'):p.trial?(LANG==='en'?'Try it':'Проба'):p.mend?T('Повтор')+' · '+(p.index+1)+' '+T('из')+' '+p.items.length:p.due?T('Закрепление'):p.related?T('Похожая'):p.back==='games'?T('Повтор'):T('Разбор')+(p.items.length>1?' · '+(p.index+1)+' '+T('из')+' '+p.items.length:'')}</b><span aria-hidden="true" class="practice-spacer"></span></div>`}
     ${p.placement?`<progress class="probe-bar" max="10" value="${p.index}" aria-label="${LANG==='en'?'Warm-up':'Разминка'}"></progress>`:''}
     <h1 class="prompt" tabindex="-1" id="practice-title"></h1>
     <div class="stage" id="practice-board"></div>
@@ -11999,6 +12521,7 @@ function renderPractice() {
   };
   p.paint=paint;
   paint();
+  if(p.riddle){riddleShow(p);return}
   if(item.id==='missing'||item.id==='switch'){
     $('#practice-actions').innerHTML=("<"+"button class="+"\""+"btn btn-primary"+"\""+" data-action="+"\""+"free-hide"+"\""+">"+(LANG==='en'?'Hide':'Спрятать')+"<"+"/button"+">");
     $('#practice-note').textContent=T('Смотри столько, сколько нужно.');
@@ -12006,36 +12529,15 @@ function renderPractice() {
   // Other study screens already have a ready button or allow a first move.
   // Leave their clues visible and avoid scheduling any automatic hide.
 }
-function riddlePick(p,ok,a){
-  const day=dateKey(new Date()),r=riddleToday(day);
-  if(r.over){exitPractice();return}
-  state.riddle={day,tries:[...r.tries,ok],v:RIDDLE_RULES};
-  if(ok){state.days.add(day)}
-  persist();
-  haptic(ok?'confirm':'reject');tone(ok?'hit':'miss');
-  const now=riddleToday(day),en=LANG==='en';
-  if(!ok&&!now.over){
-    // A miss does not show the answer: the same board comes back clean.
-    renderPractice();
-    const note=$('#practice-note');note.dataset.tone='bad';
-    note.textContent=(en?'Not this one. Tries left: ':'Не то. Осталось попыток: ')+(RIDDLE_TRIES-now.tries.length);
-    return;
-  }
-  p.q.done={ok,a};p.paint();
-  const note=$('#practice-note');note.dataset.tone=ok?'good':'bad';
-  note.innerHTML=ok?(en?'Solved':'Решено')+' '+riddleMarks(now.tries):(en?'Three tries are over. A new riddle tomorrow':'Три попытки закончились. Завтра будет новая загадка');
-  $('#practice-actions').innerHTML=`<div class="related-actions"><button class="btn btn-primary" data-action="riddle-share">${en?'Share result':'Поделиться результатом'}</button>
-    <button class="btn btn-quiet" data-action="practice-next">${T('На главную')}</button></div>`;
-}
 function practicePick(a) {
   const p=practice, game=GAME[p.items[p.index].id], q=p.q;
   if(q.done)return;
   const res=game.pick(q,a);
   if(!res)return;
   if(res==='part'){p.paint();tone('step');return;}
+  if(p.riddle)return riddlePick(p,a,res==='ok');
   clearTimeout(p.timer);
   const ok=res==='ok';
-  if(p.riddle){riddlePick(p,ok,a);return}
   q.done={ok,a};
   p.paint();
   haptic(ok?'confirm':'reject');
@@ -12048,7 +12550,9 @@ function practicePick(a) {
   }
   const note=$('#practice-note');
   note.dataset.tone=ok?'good':'bad';
-  const why=ok?lesson(game.id,q):explainPick(game.id,q);
+  const raw=ok?lesson(game.id,q):explainPick(game.id,q);
+  // Same rule as in a lesson: do not read back a line the board already shows.
+  const why=raw&&freshHint(raw,$('#practice-board'))!==raw?(ok?T('Верно'):T('Верный ответ отмечен на поле')):raw;
   note.textContent=(why || (ok?T('Верно.'):T('Ответ выделен зелёным.'))).replace(/\.$/,'');
   if(p.placement||p.trial){
     if(p.placement){
@@ -12068,6 +12572,7 @@ function practicePick(a) {
     return;
   }
   if(ok&&p.back==='games'&&!state.review.length&&!p.related)note.textContent=T('Все ошибки исправлены');
+  if(ok&&p.due?.day&&p.due.day<dateKey(new Date()))note.innerHTML=dayPair(p.due.day===dayBefore());
   if(!ok){
     note.innerHTML=`<span class="practice-help">${chameleon('','curious')}<span></span>${shareButton(game.id)}</span>`;
     note.querySelector('.practice-help>span').textContent=why;
@@ -12079,7 +12584,7 @@ function practicePick(a) {
   const mainAction=!ok?`<button class="btn btn-primary" data-action="practice-again">${T('Попробовать ещё')}</button>`:
     p.sibling?`<button class="btn btn-primary" data-action="related">${T('Похожая задача')}</button>`:'';
   $('#practice-actions').innerHTML=`<div class="related-actions">${mainAction}
-    <button class="btn ${mainAction?'btn-quiet':'btn-primary'}" data-action="practice-next">${more?T('Следующая задача'):back}</button></div>`;
+    <button class="btn ${mainAction?'btn-quiet':'btn-primary'}" data-action="practice-next">${more?(mainAction?T('Дальше'):T('Следующая задача')):back}</button></div>`;
   $('#practice-actions').scrollIntoView?.({block:'nearest'});
 }
 
@@ -12373,7 +12878,7 @@ function finishFlow() {
       if(state.stamps.size===coats[3][4]) colors.push(coats[3][0]);
     }
     if (state.draft?.day === day) state.draft = null;
-    if (day === dateKey(today)) android?.finishDaily?.();
+    if (day === dateKey(today)) { android?.finishDaily?.(); setTimeout(()=>android?.askReminder?.(),1600); }
   }
   if (!flow.debug) persist();
   const [year, month, date] = day.split('-').map(Number);
@@ -12869,12 +13374,13 @@ document.querySelector('.app').addEventListener('click', (event) => {
     case 'free-next': freeBoard(practice.items[0].stage);break;
     case 'free-up': tone('promote');freeBoard(practice.items[0].stage+1);break;
     case 'recall-due': startDue();break;
+    case 'riddle': startRiddle();break;
+    case 'harder': startHarder();break;
+    case 'riddle-share': shareRiddle(button);break;
     case 'related': nextPracticeBoard();break;
     case 'practice': openPractice(); break;
     case 'practice-exit': exitPractice(); break;
     case 'practice-again': practice.repeat=true;renderPractice(); window.scrollTo(0,0); break;
-    case 'riddle': unlockSound();startRiddle(); break;
-    case 'riddle-share': shareRiddle(); break;
     case 'practice-next':
       if(practice.placement&&practice.index===9){exitPractice();probeResult();break}
       if(practice.index+1>=practice.items.length) exitPractice();

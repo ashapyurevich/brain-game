@@ -54,6 +54,17 @@ android {
         debug {
             if (debugStore && debugPassword) signingConfig signingConfigs.ota
         }
+        // 0.9.0 · A test copy that installs beside the main game: its own app id and name,
+        // the standard Android debug key (never the update key) and no GitHub updater.
+        // Build: ./gradlew assemblePlayPreview
+        preview {
+            initWith debug
+            signingConfig signingConfigs.debug
+            applicationIdSuffix '.preview'
+            versionNameSuffix '-preview'
+            resValue 'string', 'app_name', 'Brain Game Preview'
+            matchingFallbacks = ['debug']
+        }
     }
 
     compileOptions {
@@ -64,7 +75,7 @@ android {
 
 androidComponents {
     beforeVariants(selector().all()) { variant ->
-        variant.enable = variant.name in ['labDebug', 'playRelease']
+        variant.enable = variant.name in ['labDebug', 'playRelease', 'playPreview']
     }
 }
 

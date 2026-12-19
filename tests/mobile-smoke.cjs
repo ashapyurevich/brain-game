@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const out=mkdtempSync(join(tmpdir(),'brain-mobile-'))+'/';
 console.log('Screenshots',out);
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:true,timeout:20000,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
+const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
 try{
 const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
 page.on('pageerror',err=>{console.error(err);process.exitCode=1})
@@ -111,7 +111,7 @@ await page.waitForTimeout(380);await page.screenshot({path:out+'album.png'})
 await click('[data-action="back-tab"]')
 await click('[data-tab=games]')
 await click('[data-filter=new]')
-assert.equal(await page.locator('.gcard').count(),5)
+assert.equal(await page.locator('.gcard').count(),await page.evaluate(()=>GAMES.filter(g=>g.since===FRESH_SINCE).length))
 await page.waitForTimeout(380);await page.screenshot({path:out+'games.png'})
 await click('[data-filter=all]')
 await click('[data-game=change]')
@@ -270,7 +270,7 @@ await click('[data-action=practice-exit]')
 await click('[data-game=path]')
 await click('[data-action=favorite]')
 await click('[data-action=quit]')
-assert.equal(await page.locator('.gcard').count(),30)
+assert.equal(await page.locator('.gcard').count(),await page.evaluate(()=>GAMES.length))
 console.log('Real taps, favorites, route replay after reload and review removal passed')
 
 await page.setViewportSize({width:360,height:740})
@@ -673,7 +673,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
   await page.screenshot({path:out+'coach'+width+'.png',fullPage:true})
   const first=await page.evaluate(()=>state.plan.ids[0])
   await click('[data-swap="0"]')
-  assert.equal(await page.locator('[data-pickgame]').count(),17)
+  assert.equal(await page.locator('[data-pickgame]').count(),await page.evaluate(()=>choicesFor(state.plan.ids,0).length))
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.screenshot({path:out+'swap'+width+'.png'})
   const swapId=await page.locator('[data-pickgame]').first().getAttribute('data-pickgame')
@@ -962,10 +962,10 @@ for(const lang of ['ru','en']){
       const q=t.q
       if(t.id==='missing')q.hidden=true
       if(t.id==='switch')q.phase='find'
-      if(['seats','code'].includes(t.id))q.show=false
+      if(['seats','code','hops'].includes(t.id))q.show=false
       t.paint()
       check('task '+k+' '+t.id)
-      const taps=t.id==='flash'?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]
+      const taps=['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]
       for(const a of taps)tripPick(String(a))
       if(!q.done?.ok)throw Error('wrong '+t.id)
       check('answer '+k+' '+t.id)
@@ -1001,6 +1001,7 @@ for(const lang of ['ru','en']){
    const correct=q.answer??q.changed??q.odd
    const inputs=[...document.querySelectorAll('#practice-board [data-a]')].map(e=>e.dataset.a)
    const picks=id==='flash'?inputs.filter(a=>!q.cells.has(+a)).slice(0,1).concat([...q.cells].slice(1)):
+      id==='hops'?[q.cells[1]]:
       id==='order'?[q.pos[0],inputs.find(v=>!q.pos.includes(+v))]:id==='pair'?inputs.filter(a=>!q.pair.includes(+a)).slice(0,2):[inputs.find(a=>a!==String(correct))]
    for(const a of picks)practicePick(String(a))
    const el=document.documentElement
