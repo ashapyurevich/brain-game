@@ -1868,6 +1868,18 @@ main:has(>.road-end){display:flex;flex-direction:column}
 /* 0.8.4 · Hallmark audit: icons stand on their own, without tinted plates; labels in normal case. */
 .gcard .ic,.promo .ic,.brow .ic,.coach-icon,.garden-games button span,.recap .route-ic,.upd-ic,.upd.available .upd-ic,.port span,.passport>span{background:none;box-shadow:none;border:0}
 .gcard .ic{width:auto;height:auto;place-items:start}
+/* 0.8.4 · Hallmark audit: every control is at least 48 px. */
+.icon-btn,.close,.post-title button,.home .post-title button,.split-bar .close,body:has(.home) .hud button{width:48px;height:48px;min-width:48px}
+.btn-quiet,.arch .btn-quiet,.seg button,.brief .seg button,.source input,.source .btn,.reminder-field input[type=time],.duel-link,.modes button,
+.games-filter:has([data-filter=star]) button,.cup-length button,.review-teams button,.cup-table>button,.cup .btn,.garden-tabs button,.task-options button,
+.coach-list button,.coach-reset,.room-tabs button,.cabin .btn,button.purse,.related-actions .btn,.free-board .btn,.chip-answer,.map-links button,#home-profile,
+.source summary,.coach-help summary,.grade-info summary,.xp-log summary,.personal-bests summary,#score-samples summary,.garden-win{min-height:48px}
+.island-tabs button{height:48px}
+.xp-log summary,.personal-bests summary{line-height:1.2;display:flex;align-items:center}
+.games-filter,.hat-list,.paints{gap:8px}
+.personal-bests[open]>summary,details.card[open]>summary{margin-bottom:8px}
+.personal-bests .modes{margin-top:8px}
+details.card+details.card,.personal-bests+details{margin-top:8px}
 </style>
 </head>
 <body>
