@@ -3857,6 +3857,15 @@ const storageKey = 'brain-game-debug-0.1';
 const ROUND_MS = 60000;
 
 const $ = (selector, root = document) => root.querySelector(selector);
+/* 0.9.1 · Styles of the new screens live next to their render functions. uiCss(id, css) adds one <style> per screen once. */
+function uiCss(id, css) {
+  if (typeof document === 'undefined' || !document.head || !document.getElementById) return;
+  if (document.getElementById('ui-' + id)) return;
+  const el = document.createElement('style');
+  el.id = 'ui-' + id;
+  el.textContent = css;
+  document.head.appendChild(el);
+}
 const main = $('#main');
 const nav = $('#nav');
 const scrim = $('#scrim');
