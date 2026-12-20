@@ -2054,6 +2054,41 @@ body:has(.oops-sheet) .voyage{padding-bottom:220px}
 .three-numbers div{display:grid;justify-items:center;padding:14px 4px;border-radius:18px;background:var(--card);box-shadow:0 3px 0 var(--line)}
 .three-numbers b{font-family:var(--head);font-weight:800;font-size:1.5rem}
 .three-numbers small{font-weight:750;color:var(--muted)}
+/* «Задания» */
+.mission-page{gap:14px}
+.riddle-card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;width:100%;padding:16px;border:0;border-radius:20px;background:var(--teal);color:var(--ink);text-align:left;box-shadow:0 5px 0 var(--teal-dark)}
+.riddle-card .riddle-art{display:grid;place-items:center;width:72px;height:72px;border-radius:18px;background:var(--card)}
+.riddle-card small{display:block;font-weight:800;opacity:.85}
+.riddle-card b{display:block;font-family:var(--head);font-weight:800;font-size:1.25rem;margin:2px 0}
+.riddle-card span:last-child{font-weight:700}
+.riddle-card.over{background:var(--card);box-shadow:0 4px 0 var(--line)}
+.riddle-card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--teal-dark)}
+
+/* «Я» */
+.profile-heading .me-settings{width:48px;height:48px}
+.me-records{display:grid;gap:10px}
+.me-records h2{margin:0}
+.record-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.record-cards li{display:grid;justify-items:center;gap:4px;padding:12px 6px;border-radius:18px;background:var(--card);box-shadow:0 3px 0 var(--line);text-align:center}
+.record-cards b{font-size:.85rem;line-height:1.15}
+.record-cards small{color:var(--muted);font-weight:750}
+.me-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+
+/* Streak: week of circles */
+.streak-info{gap:14px}
+.streak-hero{display:grid;justify-items:center;text-align:center;gap:6px}
+.streak-hero h1{font-size:1.9rem}
+.day{width:38px;height:38px;background:#F2E8D3;color:var(--muted)}
+.day.done{background:#FF9600;color:#fff;box-shadow:0 3px 0 #D97800}
+.day.today{box-shadow:inset 0 0 0 3px var(--coral)}
+.shield-note-row{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:800;color:var(--muted)}
+.shore-head #settings{display:none}
+/* Evening shore after 21:00 */
+body.evening{--bg:#F3E6CC}
+body.evening .road-scene{filter:saturate(.85) brightness(.88) hue-rotate(-8deg)}
+body.evening .chapter-band{position:relative}
+body.evening .chapter-band::after{content:'';position:absolute;right:84px;top:14px;width:34px;height:34px;border-radius:50%;box-shadow:-9px 4px 0 0 #FFE7A8;pointer-events:none}
+body.evening .road-wrap .road-scroll{box-shadow:inset 0 0 0 999px #2a3b6b1f}
 </style>
 </head>
 <body>
@@ -2789,6 +2824,7 @@ const EN = {
 "Тренировка дня":"Daily training",
 "Задания":"Tasks",
 "Путь":"Path",
+"Берег":"Shore",
 "Я":"Me",
 "Цель дня":"Daily goal",
 "Ракушки":"Shells",
@@ -5994,7 +6030,7 @@ function renderRoom(){
   </section>`;
 }
 function roomClick(d){
-  if(d.action==='cabin'&&['today','road'].includes(view)){enterRoom();return true}
+  if(d.action==='cabin'&&['today','progress'].includes(view)){enterRoom();return true}
   if(d.prize&&view==='dock'&&trip?.road&&trip.advanced){
     const p=cabinPrizes().find(p=>p.at===trip.k+1&&p.at===Number(d.prize));
     if(p)enterRoom(p);
@@ -6588,7 +6624,7 @@ function levelTrail(L,g){
     const {k,dx}=it,st=lessonState(k),here=k===cur,glow=k===gift,check=isCheck(k);
     const done=r.draft?.k===k?r.draft.answers.length:0,total=check?5:r.packs[k]?.seeds.length??stageCount(k);
     return `<button class="lesson-node ${st} ${here?'here':''} ${check?'check':''} ${glow?'surprise':''}" data-lesson="${k}" style="left:${50+dx}%;top:${it.y}px" ${st==='locked'?'disabled':''} ${here?'aria-current="step"':''} aria-expanded="${mapOpen===k}" aria-label="${levelText(k)}. ${roadTitle(k)}. ${st==='locked'?T('Закрыт'):st==='perfect'?'★':st==='passed'?'✓':T('Открыт')}${glow?'. '+T('Сюрприз дня'):''}">
-      ${here?levelRing(done*5/total,86,'#58b46d'):''}<b>${lessonGlyph(k,st)}</b>${glow?`<i class="surprise-badge">${shellIcon(18)}</i>`:''}${here?`<span class="level-chip ${dx>0?'':'west'}">${chameleon()}</span>`:''}</button>
+      ${here?levelRing(done*5/total,86,'#58b46d'):''}<b>${lessonGlyph(k,st)}</b>${glow?`<i class="surprise-badge">${shellIcon(18)}</i>`:''}${here?`<span class="level-chip ${dx>0?'':'west'}" role="button" aria-label="${LANG==='en'?'Chip, tap to hear him':'Чип, нажми, он что-то скажет'}">${chameleon()}</span>`:''}</button>
       ${mapOpen===k?`<div class="level-pop" style="top:${it.y+POP_GAP}px">${lessonCard(k)}</div>`:''}
       ${here?mendStone(dx,it.y):''}`;
   }).join('');
@@ -8003,7 +8039,7 @@ function renderShop(){
   const price=$('#shop-price');if(price)price.textContent=store.price;
 }
 function shopClick(d){
-  if(['today','missions'].includes(view)&&d.action==='shop'){openShop();return true}
+  if(['today','missions','progress','games'].includes(view)&&d.action==='shop'){openShop();return true}
   if(view==='studio'&&d.action==='shop'){openShop();return true}
   if(view!=='shop')return false;
   const w=state.week;
@@ -9573,7 +9609,7 @@ function render() {
   document.body.style.setProperty('--coat',coats[coat][1]);
   document.body.style.setProperty('--coat-edge',coats[coat][2]);
   homeProfile();
-  const screens = { missions:renderMissions,shop:renderShop,friends:renderFriends,room:renderRoom,coach:renderCoach,welcome:renderWelcome,road:renderRoad,studio:renderStudio,garden:renderGarden,cup:renderCup,mail:()=>{main.innerHTML=mailMap();},islands:()=>{main.innerHTML=islandHub();},landing:renderLanding,task:renderTask,timeup:renderTimeUp,dock:renderDock, practice:renderPractice, today: renderToday, games: renderGames, test: renderTest, progress: renderProgress, intro: renderIntro, run: renderRun, result: renderResult, final: renderFinal, streak: renderStreak, duel: renderDuel, album: renderAlbum };
+  const screens = { missions:renderMissions,shop:renderShop,friends:renderFriends,room:renderRoom,coach:renderCoach,welcome:renderWelcome,road:renderRoad,studio:renderStudio,garden:renderGarden,cup:renderCup,mail:()=>{main.innerHTML=mailMap();},islands:()=>{main.innerHTML=islandHub();},landing:renderLanding,task:renderTask,timeup:renderTimeUp,streakinfo:renderStreakInfo,dock:renderDock, practice:renderPractice, today: renderToday, games: renderGames, test: renderTest, progress: renderProgress, intro: renderIntro, run: renderRun, result: renderResult, final: renderFinal, streak: renderStreak, duel: renderDuel, album: renderAlbum };
   screens[view]();
   musicFollow();
   if(recoveredSave&&canSave&&view==='today'){
@@ -9908,18 +9944,22 @@ function coastPath(){
 // 0.9.1 · «Путь» is the home screen: the map with stones in a zigzag and Chip at the current one.
 // The old shore home (coastPath, quick links) is not shown any more; its doors moved to «Задания» and «Я».
 function renderToday(){renderRoad()}
+// 0.9.1 · «Задания»: three tasks of the day, the riddle card, then the day's training and a miss to revisit.
 function renderMissions(){
-  const today=new Date(),streak=getStreak(today,state.days,new Set(state.week.frozen));
+  const today=new Date(),en=LANG==='en',day=dateKey(today),rs=riddleState(day);
+  const riddleSub=rs.solved?(en?'Solved ':'Разгадана ')+triesText(rs.picks.length):rs.over?(en?'A new one tomorrow':'Новая будет завтра'):
+    rs.picks.length?(en?'Tries left: ':'Осталось попыток: ')+(3-rs.picks.length):(en?'One for everyone, three tries':'Одна на всех, три попытки');
   main.innerHTML=`<section class="screen mission-page">
-    <div class="between"><div class="row"><button class="close" data-action="home" aria-label="${T('На главную')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button><h1 tabindex="-1">${T('Задания')}</h1></div>
-    <button class="purse" data-action="shop" aria-label="${T('Лавка')}">${shellIcon()}<b>${state.week.shells}</b></button></div>
+    <h1 tabindex="-1">${T('Задания')}</h1>
     ${shieldNote()}
     ${missionsCard(today)}
-    <div class="calendar"><h2>${streak?T('Серия')+' · '+streak+' '+pluralDays(streak):T('Текущая неделя')}</h2>${week(today,state.days)}</div>
+    <button class="riddle-card${rs.solved||rs.over?' over':''}" data-action="riddle"><span class="riddle-art">${icon('path',40)}</span>
+      <div><small>${en?'Riddle of the day':'Загадка дня'} · №${riddleNumber(day)}</small><b>${rs.solved?(en?'Solved':'Разгадана'):rs.over?(en?'See the answer':'Посмотреть ответ'):(en?'Solve the riddle':'Разгадать загадку')}</b><span>${riddleSub}</span></div></button>
+    ${riskLine()||`<button class="revisit-card" data-action="${state.draft?.day===day?'resume-training':'coach'}"><span>${sparkIcon(26)}</span><div><b>${T('Тренировка дня')}</b><small>${en?'Chip picks three games for you':'Чип подберёт три игры'}</small></div><svg width="20" height="20" aria-hidden="true"><use href="#i-next"/></svg></button>`}
+    ${dueButton()}
+    ${(rs.solved||rs.over)?harderLine():''}
   </section>`;
 }
-
-
 function todayTiles(){
   const goal=gardenGoal();
   const tiles=[
@@ -10202,6 +10242,17 @@ function howIPlay(weekPlayed){
     <small>${en?'Right answers in lessons over 14 days':'Верные ответы в занятиях за 14 дней'}${rest.length?'. '+(en?'No lessons yet: ':'Пока без занятий: ')+rest.map(low).join(', '):''}</small>
     ${spread&&!spread.even?`<button class="btn btn-primary" data-practice-skill="${spread.weak}">${en?'Practice '+low(spread.weak):'Подтянуть '+low(spread.weak)}</button>`:''}`);
 }
+// 0.9.1 · «Я»: the best of each game in a row of cards, the full table stays below in «Мои рекорды».
+function recordsStrip(){
+  const best=GAMES.map(g=>({g,r:recordOf('single',g.id,state.diff)})).filter(x=>x.r).sort((a,b)=>(b.r.peak||0)-(a.r.peak||0)).slice(0,6);
+  const en=LANG==='en';
+  const rounds=Object.values(state.log).reduce((a,d)=>a+(d.rounds||0),0);
+  const top=[[getStreak(new Date(),state.days,new Set(state.week.frozen)),en?'days in a row':'дней подряд'],[state.road.best.length,en?'lessons':'занятий'],[rounds,en?'rounds':'раундов']];
+  return `<section class="me-records"><h2>${T('Мои рекорды')}</h2>
+    <div class="three-numbers">${top.map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>
+    ${best.length?`<ul class="record-cards">${best.map(({g,r})=>`<li class="area-${g.area}"><span>${icon(g.id,26)}</span><b>${g.name}</b><small>${T('Ступень')} ${r.peak||r.solved||'—'}</small></li>`).join('')}</ul>`:''}
+  </section>`;
+}
 function renderProgress() {
   uiCss('progress',`
 .how-play{display:grid;gap:12px}
@@ -10229,9 +10280,11 @@ function renderProgress() {
   const learnt = AREA_ORDER.some(a=>skillStats()[a].n);
   const counts = [['Тренировки ·','sets'],['Реванши ·','retries'],['Дуэли ·','duels']].filter(([,f])=>total(f));
   main.innerHTML = `<section class="screen profile">
-    <div class="profile-heading"><h1 tabindex="-1">${T('Профиль')}</h1>
-      <button class="btn btn-quiet" data-action="album">${T('Гардероб')}</button></div>
+    <div class="profile-heading"><h1 tabindex="-1">${T('Я')}</h1>
+      <button class="icon-btn me-settings" data-action="open-settings" aria-label="${T('Настройки')}"><svg width="22" height="22" aria-hidden="true"><use href="#i-gear"/></svg></button></div>
     ${profileCard()}
+    ${recordsStrip()}
+    ${todayTiles().replace('<div class="today-tiles"','<div class="today-tiles me-tiles"').replace('</div>',`<button data-action="studio" class="tile-studio"><svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true"><path d="M14 3.5C7.5 3.5 3.5 8 3.5 13.5S8 24.5 14 24.5c1.8 0 2.8-.9 2.8-2.3 0-1.7-1.5-2.2-1.5-3.8 0-1.4 1.1-2.2 2.8-2.2h2.6c2.4 0 3.8-1.7 3.8-4.1 0-4.6-4.6-8.6-10.5-8.6Z" fill="#ffd58a" stroke="#b8643a" stroke-width="2.4" stroke-linejoin="round"/><circle cx="9" cy="12" r="2.2" fill="#ef7756"/><circle cx="13.5" cy="8.2" r="2.2" fill="#4fae73"/><circle cx="19" cy="9.4" r="2.2" fill="#5a9bd8"/></svg><span>${T('Берег')}</span></button><button data-action="goto-test" class="tile-test"><svg viewBox="0 0 28 28" width="30" height="30" aria-hidden="true"><rect x="5" y="3" width="18" height="22" rx="3" fill="#69B6B5"/><path d="M9 10h10M9 15h10M9 20h6" stroke="#FFFDF6" stroke-width="2.4" stroke-linecap="round"/></svg><span>${T('Оценка')}</span></button></div>`)}
     ${parkedList()}
     ${howIPlay(weekPlayed)}
     ${weekPlayed||learnt?`<h2>${T('За последние семь дней')}</h2>`:''}
@@ -10742,8 +10795,8 @@ function harderLine(){
 }
 function startHarder(){
   const pick=harderPick();
-  if(!pick||view!=='today')return;
-  practice={free:true,back:'today',temporary:true,index:0,chain:0,items:[{id:pick.id,stage:pick.stage,seed:0}]};
+  if(!pick||!['today','missions'].includes(view))return;
+  practice={free:true,back:view,temporary:true,index:0,chain:0,items:[{id:pick.id,stage:pick.stage,seed:0}]};
   unlockSound();freeBoard(pick.stage);
 }
 // One extra line under the shore: a mistake to revisit comes first (plan, section 6), then the riddle,
@@ -10770,9 +10823,9 @@ function todayLine(){
   return (s.solved||s.over)&&harderLine()||riddleLine();
 }
 function startRiddle(){
-  if(view!=='today')return;
+  if(!['today','missions'].includes(view))return;
   const day=dateKey(new Date());
-  practice={items:[riddleItem(day)],index:0,back:'today',riddle:{day,opened:Date.now()},temporary:true};
+  practice={items:[riddleItem(day)],index:0,back:view,riddle:{day,opened:Date.now()},temporary:true};
   unlockSound();show('practice');
 }
 function riddleShow(p){
@@ -11450,6 +11503,20 @@ function renderDuel() {
 
 /* 0.9.1 · The spark grows with the streak. Steps are only a picture: they give nothing extra. */
 const STREAK_STEPS = [1, 3, 7, 14, 30];
+// 0.9.1 · Tap on the flame in the header: the streak as a week of circles and how far the next spark is.
+function renderStreakInfo(){
+  const today=new Date(),streak=getStreak(today,state.days,new Set(state.week.frozen)),en=LANG==='en';
+  const lit=STREAK_STEPS.filter(n=>streak>=n).length,next=STREAK_STEPS[lit],left=next?next-streak:0;
+  const played=state.days.has(dateKey(today));
+  main.innerHTML=`<section class="screen streak-info">
+    <div class="between"><button class="close" data-action="back-tab" aria-label="${T('Назад')}"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg></button></div>
+    <div class="streak-hero"><svg width="92" height="92" aria-hidden="true"><use href="#i-flame"/></svg><h1 tabindex="-1">${streak} ${pluralDays(streak)} ${T('подряд')}</h1>
+    <p class="muted">${played?(en?'Today is done. See you tomorrow':'Сегодня засчитано. До завтра'):(en?'One task today keeps the streak':'Одна задача сегодня сохранит серию')}</p></div>
+    <div class="card full-week">${week(today,state.days)}</div>
+    <p class="streak-next">${!next?T('Огонёк вырос до самого большого.'):en?`${left} more ${pluralDays(left)} and the spark grows`:`Ещё ${left} ${pluralDays(left)}, и огонёк подрастёт`}</p>
+    <div class="shield-note-row">${shieldIcon()}<span>${T('Защита серии ·')} ${state.week.shields} ${T('из')} ${SHIELD_MAX}</span></div>
+  </section>`;
+}
 function renderStreak() {
   uiCss('streak', `
 .streak-grow{gap:12px}
@@ -11486,6 +11553,42 @@ function renderStreak() {
 }
 
 /* ---------- events ---------- */
+// 0.9.1 · Tap on Chip on the path: a line of the day in a bubble. The line is the same all day.
+const CHIP_DAY=[
+  ['Я сегодня бирюзовый. Ну, почти','I am teal today. Well, almost'],
+  ['Один камешек, и я дальше','One stone, and I move on'],
+  ['Я считаю ракушки. Пока сбиваюсь','I count shells. I keep losing count'],
+  ['Говорят, хамелеоны думают глазами. Проверим?','They say chameleons think with their eyes. Shall we check?'],
+  ['Если долго смотреть на море, оно смотрит в ответ','Look at the sea long enough and it looks back'],
+  ['Я спрятал сундук. Кажется, сам не помню где','I hid a chest. I think I forgot where'],
+  ['Сегодня хороший день для трудной задачи','A good day for a hard task'],
+  ['Мой хвост тоже умеет считать до трёх','My tail can count to three too'],
+  ['Пять минут, и голова как новая','Five minutes, and your head feels new'],
+  ['Я покраснею, если ты ошибёшься. Шучу','I will blush if you miss. Just kidding']];
+function chipSay(chip){
+  const n=Number(dateKey(new Date()).replace(/\D/g,''))%CHIP_DAY.length,text=CHIP_DAY[n][LANG==='en'?1:0];
+  main.querySelector('.chip-say-bubble')?.remove();
+  const wrap=main.querySelector('.road-wrap');if(!wrap)return;
+  const a=chip.getBoundingClientRect(),w=wrap.getBoundingClientRect();
+  const b=document.createElement('p');
+  b.className='chip-say-bubble';b.setAttribute('role','status');b.textContent=text;
+  wrap.append(b);
+  const left=Math.min(Math.max(8,a.left-w.left+a.width/2-b.offsetWidth/2),w.width-b.offsetWidth-8);
+  b.style.left=left+'px';b.style.top=Math.max(8,a.top-w.top-b.offsetHeight-8)+'px';
+  haptic('tick');tone('step');
+  chip.classList.remove('waving');void chip.offsetWidth;chip.classList.add('waving');
+  clearTimeout(chipSay.t);chipSay.t=setTimeout(()=>b.remove(),3600);
+}
+main.addEventListener('click',e=>{
+  const chip=view==='today'&&e.target.closest?.('.level-chip');
+  if(!chip)return;
+  e.stopPropagation();e.preventDefault();chipSay(chip);
+},true);
+main.addEventListener('scroll',()=>main.querySelector('.chip-say-bubble')?.remove(),true);
+// 0.9.1 · After 21:00 the shore turns to evening: deeper sky and sand, a moon over the path.
+const EVENING_HOUR=21;
+function eveningShore(now=new Date()){document.body.classList.toggle('evening',now.getHours()>=EVENING_HOUR||now.getHours()<5)}
+eveningShore();setInterval(eveningShore,60000);
 $('#home-profile').addEventListener('click',()=>{if(view!=='progress'){tone('page');show('progress')}});
 nav.addEventListener('click', (event) => {
   const button = event.target.closest('[data-tab]');
@@ -11762,6 +11865,8 @@ document.querySelector('.app').addEventListener('click', (event) => {
     }
     case 'test': startFlow('test', testGames(), state.diff); break;
     case 'goto-test': show('test'); break;
+    case 'open-settings': settingsButton.click(); break;
+    case 'streak-info': if(!document.body.classList.contains('playing')){tone('page');show('streakinfo')} break;
     case 'skip-count': startNow();break;
     case 'skip-answer': skipAnswer();break;
     case 'begin': if (flow && view==='intro') beginRun(); break;
