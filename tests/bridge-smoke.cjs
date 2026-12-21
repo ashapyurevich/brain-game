@@ -76,7 +76,7 @@ for(const lang of ['ru','en']){
   },invitation.input),['run','pause',true,true])
   await click('[data-action=quit]')
   await page.reload()
-  await click('.has-inbox')
+  await click('[data-tab=progress]')
   await click('.tile-friends')
   assert.equal(await page.locator('[data-chal].unread').count(),1)
   await page.screenshot({path:out+'inbox-'+lang+'.png'})

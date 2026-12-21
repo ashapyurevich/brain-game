@@ -33,7 +33,7 @@ assert.equal(typeof dates,'number',dates)
 assert(dates>650,'too many repeats: '+dates)
 // Two riddles: miss, miss, solve on the third try; then miss three times.
 const day=await page.evaluate(()=>dateKey(new Date()))
-const open=async()=>{await page.evaluate(()=>show('today'));await page.locator('[data-action="riddle"]').tap();await page.waitForTimeout(100)}
+const open=async()=>{await page.evaluate(()=>show('missions'));await page.locator('[data-action="riddle"]').tap();await page.waitForTimeout(100)}
 await open()
 assert.match(await page.locator('.run .between b').textContent(),/Загадка дня · №\d+/)
 const {answer,wrong}=await page.evaluate(()=>{const q=practice.q;return {answer:q.answer,wrong:[...Array(q.n*q.n).keys()].filter(i=>i!==q.answer)}})
@@ -43,7 +43,7 @@ assert.equal(await page.locator(`#practice-board [data-a="${wrong[0]}"]`).isDisa
 assert.equal(await page.locator('#practice-board .hint').count(),0,'answer shown after first miss')
 // Leave and come back: the miss is kept, the board is the same.
 await page.locator('[data-action="practice-exit"]').tap()
-assert.match(await page.locator('.riddle-line small').textContent(),/Осталось попыток: 2/)
+assert.match(await page.locator('.riddle-card .riddle-sub').textContent(),/Осталось попыток: 2/)
 assert.equal(await page.evaluate(d=>state.days.has(d),day),false)
 await open()
 assert.equal(await page.evaluate(()=>practice.q.answer),answer)
@@ -61,12 +61,12 @@ assert(!/Ряд|столбец|\d+, \d+/.test(msg.split('\n')[1]),'answer in sha
 await page.evaluate(()=>riddlePick(practice,'0',false))
 assert.equal(await page.evaluate(d=>state.riddles[d].picks.length,day),3)
 await page.reload()
-await page.evaluate(()=>{state.sound=false;show('today')})
-assert.match(await page.locator('.home').textContent(),/Разгадана с третьей попытки|Решишь ещё одну/)
+await page.evaluate(()=>{state.sound=false;show('missions')})
+assert.match(await page.locator('.mission-page').textContent(),/Разгадана с третьей попытки|Решишь ещё одну/)
 // A failed riddle shows the route and gives no streak.
 const lost=await page.evaluate(()=>{
   const day='2027-03-03';state.days.delete(day)
-  practice={items:[riddleItem(day)],index:0,back:'today',riddle:{day,opened:Date.now()},temporary:true};show('practice')
+  practice={items:[riddleItem(day)],index:0,back:'missions',riddle:{day,opened:Date.now()},temporary:true};show('practice')
   const q=practice.q,w=[...Array(q.n*q.n).keys()].filter(i=>i!==q.answer)
   for(const i of w.slice(0,3))practicePick(String(i))
   return [state.riddles[day].picks.length,document.querySelector('#practice-note').textContent,!!document.querySelector('#practice-board .hint, .route-trace, #practice-board svg'),state.days.has(day),riddleMessage(day).split('\n')[1]]
@@ -81,9 +81,8 @@ const y=await page.evaluate(()=>{
   state.mentor=readMentor({count:2,due:[{id:'arith',seed:543,stage:6,after:2,day:dayBefore()}]});persist()
   return readMentor(JSON.parse(JSON.stringify(state.mentor))).due[0].day===dayBefore()})
 assert(y,'day lost on reload')
-await page.evaluate(()=>show('today'))
+await page.evaluate(()=>show('missions'))
 assert.equal(await page.locator('[data-action="recall-due"] small').textContent(),'Вчера была ошибка. Решишь похожую?')
-assert.equal(await page.locator('.riddle-line').count(),0,'two extra lines on today')
 await page.locator('[data-action="recall-due"]').tap()
 await page.evaluate(()=>practicePick(String(practice.q.answer)))
 assert.equal(await page.locator('#practice-note .day-pair').getAttribute('aria-label'),'Вчера ошибка, сегодня верно')
@@ -124,21 +123,21 @@ const harder=await page.evaluate(()=>{
   const t=dateKey(new Date()),out=[]
   state.mentor.due=[];state.favorites=[]
   state.skillLog={'arith/6':{[dayBefore(3)]:[5,5],[dayBefore(2)]:[2,5],[t]:[4,5]},'flash/4':{[t]:[3,3]}}
-  state.riddles={};show('today');out.push(!!document.querySelector('.harder-line'))
-  state.riddles={[t]:{picks:[riddleState(t).answer],spent:5}};show('today');out.push(document.querySelector('.harder-line small')?.textContent)
+  state.riddles={};show('missions');out.push(!!document.querySelector('.harder-line'))
+  state.riddles={[t]:{picks:[riddleState(t).answer],spent:5}};show('missions');out.push(document.querySelector('.harder-line small')?.textContent)
   out.push(document.querySelector('.harder-line b').textContent)
-  state.favorites=['flash'];show('today');out.push(document.querySelector('.harder-line b').textContent)
+  state.favorites=['flash'];show('missions');out.push(document.querySelector('.harder-line b').textContent)
   document.querySelector('.harder-line').click();out.push(view+' '+practice.free+' '+practice.items[0].id+'/'+practice.items[0].stage+' '+practice.back)
   exitPractice();out.push(view)
-  state.skillLog={'arith/6':{[t]:[4,5]}};state.favorites=[];show('today');out.push(!!document.querySelector('.harder-line'),!!document.querySelector('.riddle-line'))
+  state.skillLog={'arith/6':{[t]:[4,5]}};state.favorites=[];show('missions');out.push(!!document.querySelector('.harder-line'),!!document.querySelector('.riddle-card'))
   state.skillLog={};state.riddles={};persist()
   return [out,GAME.arith.name,GAME.flash.name]
 })
-assert.deepEqual(harder[0],[false,'На ступень выше, без таймера',harder[1]+' · Ступень 8',harder[2]+' · Ступень 6','practice true flash/5 today','today',false,true])
+assert.deepEqual(harder[0],[false,'На ступень выше, без таймера',harder[1]+' · Ступень 8',harder[2]+' · Ступень 6','practice true flash/5 missions','missions',false,true])
 // English and the narrow screen.
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'en'));await page.reload()
-await page.evaluate(()=>{state.riddles={};show('today')})
-assert.match(await page.locator('.riddle-line').textContent(),/Riddle of the day · №\d+One for everyone, three tries/)
+await page.evaluate(()=>{state.riddles={};show('missions')})
+assert.match(await page.locator('.riddle-card').textContent(),/Riddle of the day · №\d+Solve the riddleOne for everyone, three tries/)
 assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'today too wide')
 console.log('0.8.6 · Riddle of the day (730 dates, three tries, streak on solve, no answer shared) and yesterday’s miss passed')
 }finally{await browser.close()}

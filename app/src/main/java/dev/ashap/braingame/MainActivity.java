@@ -260,6 +260,12 @@ public final class MainActivity extends Activity {
             onPage(() -> DailyReminder.nudge(MainActivity.this, lessonLeft, riddle, streak, shields));
         }
 
+        /** 0.9.1 · Numbers for the home screen widget. */
+        @JavascriptInterface
+        public void widget(int streak, int goal, int need, String lesson, boolean played) {
+            ChipWidget.save(getApplicationContext(), streak, goal, need, lesson, played);
+        }
+
         /** Asked once, after the first finished lesson. Never asks again. */
         @JavascriptInterface
         public void askReminder() {

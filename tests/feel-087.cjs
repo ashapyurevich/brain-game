@@ -45,21 +45,13 @@ for(const motion of ['no-preference','reduce']){
   })
   assert.equal(hop[0],'{"from":3,"to":4}')
   assert.equal(hop[1],4,'stored before the walk')
-  assert.equal(hop[2],'road')
+  assert.equal(hop[2],'today')
   assert.equal(hop[3],motion==='reduce'?0:1,'walk animation')
   assert.equal(hop[4],null,'hop used once')
   assert.equal(hop[5],'null','no walk after a failed lesson')
   assert.equal(hop[8],0)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'map too wide')
-  // «Берег помнит»: no lantern until the first module (10 lessons) is finished, then it stays, off the path.
-  const lamp=await page.evaluate(()=>{
-    const at=n=>{state.road=readRoad({best:Array(n).fill(3),chests:[]});show('today');
-      const l=document.querySelector('.coast .shore-lantern');if(!l)return 'none'
-      const b=l.getBoundingClientRect(),hit=[...document.querySelectorAll('.coast .pier')].some(p=>{const r=p.getBoundingClientRect();return r.left<b.right&&b.left<r.right&&r.top<b.bottom&&b.top<r.bottom})
-      return [getComputedStyle(l).pointerEvents,l.getAttribute('aria-hidden'),hit].join(' ')}
-    return [at(9),at(10),at(47),at(99)]
-  })
-  assert.deepEqual(lamp,['none','none true false','none true false','none true false'])
+  // 0.9.1 · The old shore home with its lantern gave way to the path; nothing to check there.
   await page.close()
 }
 console.log('0.8.7 · Miss steps back with a cross, Chip walks to the next stop after a win (reduced motion: no walk), lantern after the first module passed')

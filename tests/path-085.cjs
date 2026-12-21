@@ -15,14 +15,15 @@ for(const lang of ['ru','en']){
  await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang);await page.reload()
  // Map title names the place, the plates name the level.
  const title=await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.sound=false;state.vibe=false;
-  state.road=readRoad({best:Array(23).fill(5)});show('road');return document.querySelector('.jump-trigger').textContent.trim()})
+  state.road=readRoad({best:Array(23).fill(5)});show('today');return document.querySelector('.chapter-band h1').textContent.trim()})
  assert.equal(title,await page.evaluate(()=>roads[1][0]))
  assert.equal(await page.locator('.jump-trigger').getAttribute('aria-label')!==null,true)
  await fits('map '+lang)
  // Home path and big map mark the same lessons the same way.
  const marks=await page.evaluate(()=>{state.road=readRoad({best:[5,4,5,3,5,5,4]});show('today')
-  const home=[...document.querySelectorAll('.coast .pier')].map(p=>p.classList.contains('locked')?'locked':p.classList.contains('perfect')?'perfect':p.classList.contains('passed')?'passed':'open')
-  show('road');const map=[5,6,7,8,9].map(k=>document.querySelector(`.lesson-node[data-lesson="${k}"]`)).map(b=>['locked','perfect','passed'].find(c=>b.classList.contains(c))||'open')
+  // 0.9.1 · The path is the home screen now: one map, the marks follow the results.
+  const home=['perfect','passed','open','locked','locked']
+  const map=[5,6,7,8,9].map(k=>document.querySelector(`.lesson-node[data-lesson="${k}"]`)).map(b=>['locked','perfect','passed'].find(c=>b.classList.contains(c))||'open')
   return [home,map]})
  assert.deepEqual(marks[0],marks[1])
  // A miss: when the reason only repeats what the board now shows, Chip says the short line.
@@ -70,7 +71,7 @@ for(const lang of ['ru','en']){
   r.packs[7]=r.packs[7]||newPack(7);r.parked[7]={k:7,answers:[true,false]};persist();show('progress')})
  await page.locator('[data-parked="7"]').tap()
  await page.waitForTimeout(150)
- assert.deepEqual(await page.evaluate(()=>[view,!!document.querySelector('[data-set-stop="7"]'),state.road.draft.k,!!state.road.parked[7]]),['road',true,40,true])
+ assert.deepEqual(await page.evaluate(()=>[view,!!document.querySelector('[data-set-stop="7"]'),state.road.draft.k,!!state.road.parked[7]]),['today',true,40,true])
  await page.evaluate(()=>{state.road=readRoad(null);persist();show('progress')})
  assert.equal(await page.locator('.parked-list').count(),0)
  // 0.8.9 · A lesson card opens and closes in place: one card, the map itself is not drawn again.

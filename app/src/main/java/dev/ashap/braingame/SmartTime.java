@@ -189,24 +189,28 @@ final class SmartTime {
             "Я покраснел от нетерпения. Буквально, я же хамелеон.",
             "Одна задача. Обещаю, не больно.",
             "Мимо пролетела муха, а ты всё не идёшь.",
-            "Пишу второй раз. Третий будет драматичнее."};
+            "Пишу второй раз. Третий будет драматичнее.",
+            "Огоньки сами себя не найдут. Две минуты?"};
     static final String[] EN_SECOND = {
             "Still waiting. Chameleons are patient, but not endlessly.",
             "Reminding you, as we agreed. Well, as I agreed.",
             "I've gone red with impatience. Literally, I'm a chameleon.",
             "One task. It won't hurt, promise.",
             "A fly just went past, and you're still not here.",
-            "Second message. The third one will be more dramatic."};
+            "Second message. The third one will be more dramatic.",
+            "The lights won't find themselves. Two minutes?"};
     static final String[] RU_STREAK = {
             "Серия {n} сгорит в полночь. Спасай!",
             "{n} подряд, и всё насмарку? Одна задача до полуночи.",
             "Я караулю твою серию ({n}), но до полуночи один не справлюсь.",
-            "До полуночи пара часов. Серия {n} держится на тебе."};
+            "До полуночи пара часов. Серия {n} держится на тебе.",
+            "Грожусь сменить цвет на серый. Серия {n}, одна задача спасёт."};
     static final String[] EN_STREAK = {
             "Your {n}-day streak burns out at midnight. Save it!",
             "Your streak of {n} could end tonight. One task before midnight?",
             "I'm guarding your {n}-day streak, but I can't hold it alone till midnight.",
-            "A couple of hours to midnight. Your {n}-day streak is on you."};
+            "A couple of hours to midnight. Your {n}-day streak is on you.",
+            "I'm threatening to turn grey. Streak of {n}, one task saves it."};
     static final String[] RU_SHIELD = {
             "Защита спасёт серию {n}, но лучше её не тратить. Сыграем?",
             "Серия {n} под угрозой. Защита есть, но давай без неё."};
