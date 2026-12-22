@@ -1,7 +1,7 @@
+<!-- 0.10 · «Большой глаз», вариант 4 из design/icons/icons.cjs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.36" android:scaleY="0.36" android:translateX="17.8" android:translateY="23.2">
-        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M52,119C70,87 27,9 75,13Q144,18 174,104Q115,162 65,144Q43,136 52,119Z M91,76a32,36 0,1 0,64 0a32,36 0,1 0,-64 0Z"/>
-        <path android:fillColor="#FFFFFF" android:pathData="M131,71a10,13 0,1 0,20 0a10,13 0,1 0,-20 0Z"/>
-    </group>
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M30.4,43Q55,34 79.6,43A25.5,28 0,1 1,30.4 43Z M49.4,47A13,16 0,1 0,74.6 47Q71,39.4 62,39Q52,39.2 49.4,47Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M52.9,46a4.6,4.6 0,1 0,9.2 0a4.6,4.6 0,1 0,-9.2 0Z"/>
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.55" android:pathData="M30.8,41A26.3,28.8 0,0 1,79.2 41Q55,32 30.8,41Z"/>
 </vector>

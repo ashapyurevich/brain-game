@@ -16,7 +16,7 @@ for(let run=0;run<2;run++){
 const time=async(name,fn)=>{const ms=await page.evaluate(fn);console.log(name,ms)}
 await time('today',()=>{const t=performance.now();show('today');return Math.round(performance.now()-t)})
 await time('road',()=>{const t=performance.now();show('road');return Math.round(performance.now()-t)})
-await time('road-card',()=>{const t=performance.now();mapCard(roadCurrent());main.querySelector('.level-pop').getBoundingClientRect();return Math.round(performance.now()-t)})
+await time('places',()=>{const t=performance.now();placesPanel();document.querySelector('.place-list').getBoundingClientRect();const ms=Math.round(performance.now()-t);document.querySelector('dialog.panel[open]').close();return ms})
 await time('games',()=>{const t=performance.now();show('games');return Math.round(performance.now()-t)})
 await time('progress',()=>{const t=performance.now();show('progress');return Math.round(performance.now()-t)})
 await time('task',()=>{const t=performance.now();const k=roadCurrent(),pack=newPack(k);trip={k,id:pack.id,pack,answers:[],road:true};show('task');return Math.round(performance.now()-t)})

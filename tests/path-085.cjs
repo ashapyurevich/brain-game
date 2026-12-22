@@ -13,19 +13,16 @@ await page.goto(pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.ht
 const fits=async label=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),label+' too wide')
 for(const lang of ['ru','en']){
  await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang);await page.reload()
- // Map title names the place, the plates name the level.
+ // The title names the place.
  const title=await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.sound=false;state.vibe=false;
-  state.road=readRoad({best:Array(23).fill(5)});show('today');return document.querySelector('.chapter-band h1').textContent.trim()})
+  state.road=readRoad({best:Array(23).fill(5),chests:[0,1]});show('today');return document.querySelector('.where h1').textContent.trim()})
  assert.equal(title,await page.evaluate(()=>roads[1][0]))
- assert.equal(await page.locator('.jump-trigger').getAttribute('aria-label')!==null,true)
+ assert.equal(await page.locator('.to-places').getAttribute('aria-label')!==null,true)
  await fits('map '+lang)
- // Home path and big map mark the same lessons the same way.
- const marks=await page.evaluate(()=>{state.road=readRoad({best:[5,4,5,3,5,5,4]});show('today')
-  // 0.9.1 · The path is the home screen now: one map, the marks follow the results.
-  const home=['perfect','passed','open','locked','locked']
-  const map=[5,6,7,8,9].map(k=>document.querySelector(`.lesson-node[data-lesson="${k}"]`)).map(b=>['locked','perfect','passed'].find(c=>b.classList.contains(c))||'open')
-  return [home,map]})
- assert.deepEqual(marks[0],marks[1])
+ // The marks on the branch follow the results: star, tick, fruit, fruit ahead.
+ const marks=await page.evaluate(()=>{state.road=readRoad({best:[5,4,5,3,5,5,4],chests:[]});state.road.gifts=[0];show('today')
+  return [5,6,7,8,9].map(k=>[...document.querySelector(`.stop-hit[data-lesson="${k}"]`).classList].find(c=>['locked','perfect','passed','open'].includes(c)))})
+ assert.deepEqual(marks,['perfect','passed','open','locked','locked'])
  // A miss: when the reason only repeats what the board now shows, Chip says the short line.
  const hints=await page.evaluate(()=>{
   const out=[]
@@ -50,11 +47,11 @@ for(const lang of ['ru','en']){
   const why='Сложи два последних числа. 14 + 23 = 37';
   return freshHint(why,{textContent:'5 9 14 23 ?'})===why&&freshHint('10',{textContent:'9+1=10'})==='10'})
  assert(kept)
- // Result line counts right answers, one «Дальше» on the screen.
- const line=await page.evaluate(()=>{const c=taskCount(trip);trip.answers=Array.from({length:c},(_,i)=>i!==1);roadSave(trip,true);show('dock');
-  return [document.querySelector('.road-end>p').textContent,c,[...document.querySelectorAll('.road-end button')].filter(b=>/Дальше|Next/.test(b.textContent)).length]})
- assert.equal(line[0],lang==='en'?(line[1]-1)+' of '+line[1]+' right':(line[1]-1)+' из '+line[1]+' верно')
- assert.equal(line[2],1)
+ // The result: percent, time and the way to the next rank, one main button.
+ const line=await page.evaluate(()=>{const c=taskCount(trip);trip.answers=Array.from({length:c},(_,i)=>i!==1);trip.spent=42000;roadSave(trip,true);show('dock');
+  return [document.querySelector('.hung').getAttribute('aria-label'),Math.round(100*(c-1)/c),trip.xp,document.querySelectorAll('.road-end .btn-primary').length]})
+ assert.equal(line[0],lang==='en'?`Right ${line[1]}%, time 0:42, to rank plus ${line[2]}`:`Верно ${line[1]}%, время 0:42, к званию плюс ${line[2]}`)
+ assert.equal(line[3],1)
  await fits('result '+lang)
  // Lessons on hold: visible in the profile and one tap away, nothing paid.
  await page.evaluate(()=>{leaveTrip?.();state.road=readRoad({best:Array(7).fill(5)});
@@ -64,7 +61,7 @@ for(const lang of ['ru','en']){
  const before=await page.evaluate(()=>[state.week.shells,wonCount(state.road)])
  await page.locator('[data-parked="7"]').tap()
  await page.waitForTimeout(150)
- assert.deepEqual(await page.evaluate(()=>[view,trip?.k,trip?.answers.length]),['landing',7,2])
+ assert.deepEqual(await page.evaluate(()=>[view,trip?.k,trip?.answers.length]),['task',7,2])
  assert.deepEqual(await page.evaluate(()=>[state.week.shells,wonCount(state.road),state.road.parked[7]??null]),[...before,null])
  // With another lesson open, the profile asks first and keeps both.
  await page.evaluate(()=>{const r=state.road;r.packs[40]=r.packs[40]||newPack(40);selectStop(r,40);r.draft={k:40,answers:[true]};
@@ -74,18 +71,15 @@ for(const lang of ['ru','en']){
  assert.deepEqual(await page.evaluate(()=>[view,!!document.querySelector('[data-set-stop="7"]'),state.road.draft.k,!!state.road.parked[7]]),['today',true,40,true])
  await page.evaluate(()=>{state.road=readRoad(null);persist();show('progress')})
  assert.equal(await page.locator('.parked-list').count(),0)
- // 0.8.9 · A lesson card opens and closes in place: one card, the map itself is not drawn again.
- await page.evaluate(()=>{state.road=readRoad({best:Array(12).fill(5)});mapOpen=null;persist();show('road');window.__pane=main.querySelector('.road-scroll')})
- const node=page.locator('.lesson-node[data-lesson="12"]')
- await node.tap();await page.waitForTimeout(80)
- assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.level-pop').length,main.querySelector('.road-scroll')===window.__pane]),[1,true])
- assert.equal(await node.getAttribute('aria-expanded'),'true')
- await fits('map card '+lang)
- await page.locator('.lesson-node[data-lesson="10"]').tap();await page.waitForTimeout(80)
- assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.level-pop').length,document.querySelectorAll('[aria-expanded="true"]').length,main.querySelector('.road-scroll')===window.__pane]),[1,1,true])
- await page.locator('.lesson-node[data-lesson="10"]').tap();await page.waitForTimeout(80)
- assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.level-pop').length,mapOpen,main.querySelector('.road-scroll')===window.__pane]),[0,null,true])
+ // 0.10 · A tap on a finished lesson puts it on the card, a second tap on the current one returns it.
+ await page.evaluate(()=>{state.road=readRoad({best:Array(12).fill(5),chests:[0]});persist();show('road')})
+ assert.equal(await page.locator('.branch-card [data-stop="12"]').count(),1)
+ await page.locator('.stop-hit[data-lesson="10"]').tap();await page.waitForTimeout(60)
+ assert.equal(await page.locator('.branch-card [data-stop="10"]').count(),1)
+ await fits('branch card '+lang)
+ await page.locator('.stop-hit[data-lesson="12"]').tap();await page.waitForTimeout(60)
+ assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.branch-card').length,pickedStop]),[1,null])
 }
-console.log('0.8.5 · Map title, miss hint, result line and lessons on hold in the profile passed in two languages')
+console.log('0.8.5 · Place title, marks, miss hint, result and lessons on hold in the profile passed in two languages')
 }finally{await browser.close()}
 })()

@@ -1,0 +1,14 @@
+<!-- 0.10 · Голова Чипа для виджета: тот же рисунок, что в игре. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="46dp"
+    android:viewportWidth="162" android:viewportHeight="156">
+    <group android:translateX="-22" android:translateY="-6">
+        <path android:fillColor="#1D8AAD" android:pathData="M29,135Q12,120 33,91L57,62l48,64z"/>
+        <path android:fillColor="#42B3D4" android:pathData="M52,119C70,87 27,9 75,13Q144,18 174,104Q115,162 65,144Q43,136 52,119Z"/>
+        <path android:fillColor="#7BD0E8" android:pathData="M75,13Q57,24 62,50Q69,78 60,106Q72,60 54,28Q52,13 75,13Z"/>
+        <path android:fillColor="#F2917F" android:pathData="M90,129a13,8 0,1 0,26 0a13,8 0,1 0,-26 0Z"/>
+        <path android:fillColor="#FFFDF5" android:pathData="M91,76a32,36 0,1 0,64 0a32,36 0,1 0,-64 0Z"/>
+        <path android:fillColor="#38221E" android:pathData="M130,72a11,14 0,1 0,22 0a11,14 0,1 0,-22 0Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M133.3,66a4.2,4.2 0,1 0,8.4 0a4.2,4.2 0,1 0,-8.4 0Z"/>
+        <path android:strokeColor="#38221E" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M143,108Q153,116 164,102"/>
+    </group>
+</vector>

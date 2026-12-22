@@ -14,6 +14,8 @@ const ALLOW=[
  [/^contrast (span\.stroop|button\.ans\.small\[data-a\]) /,'stroop',/play stroop/],
  // The seven day columns in «Ответы» fill the whole card width with no gap, so they cannot be wider.
  [/^target button\[data-history\] /,null,/progress/],
+ // The rank number stands on a yellow SVG leaf, and the chosen pace stands on a white sliding pill (::before). The audit sees only the header behind them.
+ [/^contrast \.badge>b /,'badge',/./],[/^contrast \.seg>button\[data-diff\] /,'seg',/games/],
 ]
 
 const audit=min=>{
@@ -81,7 +83,7 @@ const audit=min=>{
   const [a,b]=[lum(fg),lum(bg)].sort((x,y)=>y-x),ratio=(a+.05)/(b+.05)
   const size=parseFloat(s.fontSize),bold=Number(s.fontWeight)>=700
   const need=size>=24||(bold&&size>=18.66)?3:4.5
-  if(ratio<need-.05)out.push({kind:'contrast',at:where(el),detail:`${ratio.toFixed(2)} < ${need} «${t.textContent.trim().slice(0,24)}» ${hex(fg)} on ${hex(bg)} ${el.parentElement.className}`})
+  if(ratio<need-.05)out.push({kind:'contrast',at:(el.classList.length||!el.parentElement.classList.length?'':'.'+el.parentElement.classList[0]+'>')+where(el),detail:`${ratio.toFixed(2)} < ${need} «${t.textContent.trim().slice(0,24)}» ${hex(fg)} on ${hex(bg)} ${el.parentElement.className}`})
  }
  return out
 }
@@ -104,7 +106,8 @@ try{
   await look('welcome','')
   await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.sound=false;state.vibe=false;state.road=readRoad({best:Array(23).fill(5)});persist()})
   for(const v of ['today','road','games','progress','coach','album','missions','garden','streak'])await look(v,`show('${v}')`)
-  await look('road-card',`show('road');mapCard(roadCurrent())`)
+  await look('places',`show('road');placesPanel()`)
+  await page.evaluate(()=>document.querySelector('dialog.panel[open]')?.close())
   await look('landing',`const k=roadCurrent(),pack=newPack(k);trip={k,id:pack.id,pack,answers:[],road:true};show('landing')`)
   for(const id of await page.evaluate(()=>GAMES.map(g=>g.id))){
    const setup=`const item={id:'${id}',stage:9,seed:77};practice={items:[item],index:0,back:'games'};show('practice');const q=practice.q;

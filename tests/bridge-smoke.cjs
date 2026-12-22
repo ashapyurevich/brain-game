@@ -6,14 +6,15 @@ const {pathToFileURL}=require('node:url');
 const out=mkdtempSync(join(tmpdir(),'brain-mobile-'))+'/';
 console.log('Screenshots',out);
 (async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
+const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000})
 try{
-const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
+// Each language has its own page: a zoom left from one size must not reach the next check.
+const assert=require('node:assert/strict')
+const check=async lang=>{
+const page=await (await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})).newPage()
 page.on('pageerror',err=>{console.error(err);process.exitCode=1})
 await page.goto(pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.html')).href)
 await page.waitForTimeout(500)
-console.log(await page.title())
-const assert=require('node:assert/strict')
 const click=selector=>page.locator(selector).first().tap({timeout:3000})
 
 // Simulated Android bridge. No Play accounts, network requests or real payments.
@@ -27,12 +28,12 @@ await page.addInitScript(()=>{
     nudge:(...args)=>bridgeCalls.push(['nudge',...args]),
     askReminder:()=>bridgeCalls.push(['ask']),
     shareChallenge:code=>bridgeCalls.push(['share',code]),
+    setBars:(...args)=>bridgeCalls.push(['bars',...args]),
     storeQuery:id=>bridgeCalls.push(['query',id]),
     storeBuy:id=>bridgeCalls.push(['buy',id]),
     storeRestore:()=>bridgeCalls.push(['restore'])
   }
 })
-for(const lang of ['ru','en']){
   await page.evaluate(lang=>{localStorage.clear();localStorage.setItem(LANG_KEY,lang)},lang)
   await page.setViewportSize({width:360,height:740})
   await page.emulateMedia({reducedMotion:'reduce'})
@@ -64,6 +65,13 @@ for(const lang of ['ru','en']){
     return bridgeCalls.map(c=>c[0]==='nudge'?[...c.slice(0,4),c[4]===(state.week.shields|0)?'S':c[4]].join(':'):c.join(':'))
   }),['nudge:2:true:0:S','played','nudge:2:true:1:S'])
   await page.evaluate(()=>{state.draft=null;state.days.clear();persist()})
+  // 0.10 · The status and navigation bars take the colour of the screen, dark icons only on a light one.
+  assert.deepEqual(await page.evaluate(()=>{
+    bridgeCalls.length=0
+    startFlow('single',['arith'],'medium');startFlow('single',['flash'],'medium');quitFlow();show('today')
+    const bars=bridgeCalls.filter(c=>c[0]==='bars')
+    return [bars.map(c=>c[2]),bars.every(c=>/^#[0-9a-f]{6}$/.test(c[1])),bars[0][1]!==bars[1][1]]
+  }),[[true,false,false],true,true])
   await page.evaluate(()=>{closeSheet();openSheet();closeSheet()})
   await page.waitForFunction(()=>!sheetOpen&&scrim.hidden&&!scrim.classList.contains('open'))
   await page.evaluate(()=>{startFlow('single',['flash'],'medium');beginRun();startNow()})
@@ -77,7 +85,7 @@ for(const lang of ['ru','en']){
   await click('[data-action=quit]')
   await page.reload()
   await click('[data-tab=progress]')
-  await click('.tile-friends')
+  await click('[data-action=friends]')
   assert.equal(await page.locator('[data-chal].unread').count(),1)
   await page.screenshot({path:out+'inbox-'+lang+'.png'})
   await click('[data-chal].unread')
@@ -143,6 +151,7 @@ for(const lang of ['ru','en']){
     assert.deepEqual(bad,[],lang+' '+width+' '+JSON.stringify(bad))
   }
 }
+await Promise.all(['ru','en'].map(check))
 console.log('0.7.6 · Recovery, reminders, incoming links, pause, replies, purchase events and larger text passed')
 }finally{await browser.close()}
 })().catch(err=>{console.log(err.stack.slice(-1000));process.exitCode=1})

@@ -172,14 +172,14 @@ final class SmartTime {
     static final String[] RU_FIRST = {
             "Чип ждёт на берегу. Три минуты?",
             "Одна задача, чтобы размяться?",
-            "Следующее занятие ждёт на карте. Сыграем?",
+            "Следующее занятие ждёт на ветке. Сыграем?",
             "Мозгу пора на зарядку. Я уже разминаюсь.",
             "Я разложил задачи на берегу. Заглянешь?",
             "Пять минут с Чипом, и день засчитан."};
     static final String[] EN_FIRST = {
             "Chip is waiting on the shore. Three minutes?",
             "One task to warm up?",
-            "Your next lesson is waiting on the map. Shall we play?",
+            "Your next lesson is waiting on the branch. Shall we play?",
             "Brain workout time. I'm already stretching.",
             "I've laid out the puzzles on the shore. Coming?",
             "Five minutes with Chip and today counts."};

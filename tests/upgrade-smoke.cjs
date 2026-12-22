@@ -10,7 +10,7 @@ const old=ref=>execFileSync('git',['show',ref+':'+asset],{cwd:root,maxBuffer:8*1
 const prior=[['068',process.env.BRAIN_068],['071',process.env.BRAIN_071],['075',process.env.BRAIN_075]]
 const origin='https://brain.test/index.html'
 async function main(){
- const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
+ const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX})
  try{
   const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU',reducedMotion:'reduce'})
   const errors=[]
@@ -74,11 +74,9 @@ async function main(){
     return bad
    },fixtures)
    assert.deepEqual(issues,[],v+' '+JSON.stringify(issues.slice(0,12)))
-   await page.locator('[data-action=sail]').tap({timeout:3000})
    const board=await page.evaluate(()=>JSON.stringify(trip.q))
    await page.reload()
    await page.evaluate(()=>roadVisit(roadCurrent()))
-   await page.locator('[data-action=sail]').tap({timeout:3000})
    assert.equal(await page.evaluate(()=>JSON.stringify(trip.q)),board)
    assert.deepEqual(errors,[])
    console.log(v,'→ current · 100 interrupted stages, second restart, daily plan, rewards, settings, old links and shop passed')

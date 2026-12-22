@@ -34,9 +34,11 @@ import java.io.IOException;
 public final class MainActivity extends Activity {
     private static final int NOTIFICATION_REQUEST = 40;
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
-    /** Page background (#FFF7E9) and the same colour under the settings sheet scrim. */
-    private static final int PAPER = Color.rgb(255, 247, 233);
-    private static final int PAPER_DIMMED = Color.rgb(202, 196, 183);
+    /** Header and menu colour (#0F525A). The page sends its own colour for every screen, see setBars. */
+    private static final int BARS = Color.rgb(15, 82, 90);
+    /** The scrim the page draws under an open sheet: #28382E at 28 %. */
+    private static final int SCRIM = Color.rgb(40, 56, 46);
+    private static final float SCRIM_ALPHA = .28f;
 
     private FrameLayout root;
     private WebView webView;
@@ -49,6 +51,9 @@ public final class MainActivity extends Activity {
     private boolean backEnabled;
     private Object backCallback;
     private ValueAnimator barsAnimator;
+    private int barsColor = BARS;
+    private boolean barsDarkIcons;
+    private boolean barsDimmed;
     private long lastBackAt;
 
     private boolean en() {
@@ -60,7 +65,7 @@ public final class MainActivity extends Activity {
         super.onCreate(savedState);
 
         webView = new WebView(this);
-        webView.setBackgroundColor(PAPER);
+        webView.setBackgroundColor(BARS);
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setAllowFileAccess(false);
@@ -136,7 +141,7 @@ public final class MainActivity extends Activity {
         // so the page lives in a container that is inset by the status bar, navigation bar,
         // display cutout and keyboard. The container colour shows behind the system bars.
         root = new FrameLayout(this);
-        root.setBackgroundColor(PAPER);
+        root.setBackgroundColor(BARS);
         root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -154,17 +159,11 @@ public final class MainActivity extends Activity {
 
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
-            WindowInsetsController controller = getWindow().getInsetsController();
-            if (controller != null) {
-                int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                controller.setSystemBarsAppearance(light, light);
-            }
         } else {
             root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                    | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
+        tintBarIcons(false);
         if (Build.VERSION.SDK_INT >= 29) {
             getWindow().setStatusBarContrastEnforced(false);
             getWindow().setNavigationBarContrastEnforced(false);
@@ -188,9 +187,26 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void setSheetOpen(boolean open) {
             runOnUiThread(() -> {
-                dimSystemBars(open);
+                barsDimmed = open;
+                paintSystemBars();
                 if (open) distribution.onSheetOpened();
                 else distribution.onSheetClosed();
+            });
+        }
+
+        /** The page tells its edge colour (#rrggbb) and whether the status icons must be dark on it. */
+        @JavascriptInterface
+        public void setBars(String color, boolean darkIcons) {
+            final int parsed;
+            try {
+                parsed = Color.parseColor(color) | 0xFF000000;
+            } catch (RuntimeException ignored) {
+                return;
+            }
+            runOnUiThread(() -> {
+                barsColor = parsed;
+                barsDarkIcons = darkIcons;
+                paintSystemBars();
             });
         }
 
@@ -377,15 +393,41 @@ public final class MainActivity extends Activity {
         webView.performHapticFeedback(feedback);
     }
 
-    /** Fades the colour behind the system bars so they match the page scrim. */
-    private void dimSystemBars(boolean dim) {
+    /** Fades the colour behind the system bars to the colour of the screen, darker under an open sheet. */
+    private void paintSystemBars() {
+        if (isDestroyed()) return;
         if (barsAnimator != null) barsAnimator.cancel();
         int from = root.getBackground() instanceof android.graphics.drawable.ColorDrawable
-                ? ((android.graphics.drawable.ColorDrawable) root.getBackground()).getColor() : PAPER;
-        barsAnimator = ValueAnimator.ofArgb(from, dim ? PAPER_DIMMED : PAPER);
+                ? ((android.graphics.drawable.ColorDrawable) root.getBackground()).getColor() : BARS;
+        int to = barsDimmed ? mix(barsColor, SCRIM, SCRIM_ALPHA) : barsColor;
+        tintBarIcons(barsDarkIcons && !barsDimmed);
+        if (from == to) return;
+        barsAnimator = ValueAnimator.ofArgb(from, to);
         barsAnimator.setDuration(220);
         barsAnimator.addUpdateListener(animation -> root.setBackgroundColor((int) animation.getAnimatedValue()));
         barsAnimator.start();
+    }
+
+    private static int mix(int base, int over, float alpha) {
+        return Color.rgb(
+                Math.round(Color.red(base) * (1 - alpha) + Color.red(over) * alpha),
+                Math.round(Color.green(base) * (1 - alpha) + Color.green(over) * alpha),
+                Math.round(Color.blue(base) * (1 - alpha) + Color.blue(over) * alpha));
+    }
+
+    /** Dark icons on a light screen, white icons on a dark one. */
+    private void tintBarIcons(boolean dark) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller == null) return;
+            int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            controller.setSystemBarsAppearance(dark ? light : 0, light);
+            return;
+        }
+        int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        int flags = root.getSystemUiVisibility();
+        root.setSystemUiVisibility(dark ? flags | light : flags & ~light);
     }
 
     /** Android back closes the sheet or leaves a game; on the home screen it behaves as usual. */

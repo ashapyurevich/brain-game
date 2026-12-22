@@ -21,39 +21,37 @@ for(const motion of ['no-preference','reduce']){
       if(q.opts&&document.querySelector('.ans')){
         tripPick(String(q.opts.find(o=>String(o)!==String(q.answer))))
         const bad=document.querySelector('.ans.bad'),cs=getComputedStyle(bad)
-        return [cs.animationName,getComputedStyle(bad,'::after').width,cs.borderTopWidth]
+        return [cs.animationName,getComputedStyle(bad,'::after').width]
       }
     }
   })
   assert.equal(miss[0],motion==='reduce'?'none':'step-back')
   assert.equal(miss[1],'12px')
-  assert.equal(miss[2],'3px')
-  // A passed lesson: saved first, then Chip walks on the map. A failed one or reduced motion: no walk.
+  // A finished lesson: saved first, then Chip hops along the branch. Out of time or reduced motion: no hop.
   const hop=await page.evaluate(()=>{
     const out=[]
-    const play=(best,right)=>{
+    const play=(best,right,timeUp=false)=>{
       state.road=readRoad({best,chests:[]});const k=roadCurrent(),pack=newPack(k),n=taskCount({k,pack})
-      trip={k,id:pack.id,pack,answers:Array.from({length:n},(_,i)=>i<right(n)),road:true};roadSave(trip,true)
+      trip={k,id:pack.id,pack,answers:Array.from({length:n},(_,i)=>i<right(n)),road:true,timeUp};roadSave(trip,true)
       out.push(JSON.stringify(roadHop),state.road.best.length)
       show('dock');leaveTrip()
-      const art=document.querySelector('.lesson-node.here .level-chip')?.firstElementChild
-      out.push(view,art?art.getAnimations().length:-1,roadHop)
+      out.push(view,document.querySelector('.walker').getAnimations().length,roadHop)
     }
     play([5,4,5],n=>n)
-    play([5,4,5],()=>0)
+    play([5,4,5],()=>0,true)
     return out
   })
-  assert.equal(hop[0],'{"from":3,"to":4}')
+  assert.equal(hop[0],'{"k":3}')
   assert.equal(hop[1],4,'stored before the walk')
   assert.equal(hop[2],'today')
   assert.equal(hop[3],motion==='reduce'?0:1,'walk animation')
   assert.equal(hop[4],null,'hop used once')
-  assert.equal(hop[5],'null','no walk after a failed lesson')
+  assert.equal(hop[5],'null','no hop when the time ran out')
   assert.equal(hop[8],0)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'map too wide')
   // 0.9.1 · The old shore home with its lantern gave way to the path; nothing to check there.
   await page.close()
 }
-console.log('0.8.7 · Miss steps back with a cross, Chip walks to the next stop after a win (reduced motion: no walk), lantern after the first module passed')
+console.log('0.8.7 · Miss steps back with a cross, Chip hops to the next lesson after a finished one (reduced motion: no hop) passed')
 }finally{await browser.close()}
 })()

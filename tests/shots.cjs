@@ -1,6 +1,6 @@
 // Screenshots of the core path for visual review (not a pass/fail test).
 // node tests/shots.cjs <out-dir>   · env CHROME, CHROME_NO_SANDBOX as for mobile-smoke
-// Screens: welcome, today, map, map card, landing, task, miss, result, review.
+// Screens: welcome, today, road, landing, task, miss, result, review.
 // env EXTRA_CSS: a style block added on every screen (palette trials).
 // Sizes 320x568, 360x740, 412x892 · ru/en · text 100% and 130% (Android text zoom cap).
 const {chromium}=require('playwright')
@@ -22,16 +22,15 @@ const steps={
  welcome:()=>{localStorage.removeItem(storageKey);return 'reload'},
  today:()=>{if(view==='welcome')leaveWelcome();state.sound=false;state.vibe=false;
   state.road=readRoad({best:[5,4,5,3,5,5,4],chests:[]});persist();show('today')},
- map:()=>{show('road')},
- card:()=>{mapOpen=roadCurrent();renderRoad()},
+ road:()=>{show('road')},
  landing:()=>{roadVisit(roadCurrent())},
  task:()=>{Math.random=seeded(9);const k=roadCurrent(),pack=newPack(k);trip={k,id:pack.id,pack,answers:[],road:true};show('task');
   const q=trip.q;if(['seats','code'].includes(trip.id))q.show=false;if(trip.id==='flash')q.show=false;trip.paint?.()},
  miss:()=>{const q=trip.q,opts=q.opts?.filter(o=>String(o)!==String(q.answer));
-  tripPick(String(opts?.[0]??(q.cells?[...Array(9).keys()].find(i=>!q.cells.includes(i)):'999')))},
+  tripPick(String(opts?.[0]??(q.cells?[...Array(9).keys()].find(i=>!q.cells.has(i)):'999')))},
  review:()=>{trip.answers=[false,true,false,true];practice={items:pathErrors(trip),index:0,back:'dock'};show('practice');
   const q=practice.q;if(q&&['seats','code','flash'].includes(practice.items[0].id))q.show=false;practice.paint?.()},
- fixed:()=>{const q=practice.q;practicePick(String(q.answer??q.cells?.[0]??q.changed??q.odd??0))},
+ fixed:()=>{const q=practice.q;practicePick(String(q.answer??[...(q.cells||[])][0]??q.changed??q.odd??0))},
  result:()=>{trip.answers=[true,false,true,true,false];roadSave(trip,true);show('dock')}
 }
 for(const lang of langs)for(const zoom of zooms)for(const [w,h] of sizes){

@@ -1,52 +1,66 @@
+// The phone check of the whole game. Every part opens its own page with an empty save, so parts run side by side.
+// node tests/mobile-smoke.cjs [part ...] · env CHROME, CHROME_NO_SANDBOX, JOBS (pages at once, 4)
 const { chromium } = require('playwright');
+const assert=require('node:assert/strict')
 const {mkdtempSync}=require('node:fs');
 const {tmpdir}=require('node:os');
 const {resolve,join}=require('node:path');
 const {pathToFileURL}=require('node:url');
-const out=mkdtempSync(join(tmpdir(),'brain-mobile-'))+'/';
-console.log('Screenshots',out);
-(async()=>{
-const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000,args:process.platform==='darwin'?['--single-process','--in-process-gpu','--disable-gpu']:[]})
-try{
-const page=await browser.newPage({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
-page.on('pageerror',err=>{console.error(err);process.exitCode=1})
-await page.goto(pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.html')).href)
-await page.waitForTimeout(500)
-console.log(await page.title())
-const assert=require('node:assert/strict')
-const click=selector=>page.locator(selector).first().tap({timeout:3000})
-// 0.9.1 · The path is home: the current stone opens its card, the card starts the lesson.
-const launch=async()=>{await page.evaluate(()=>show('today'));await click('.lesson-node[aria-current="step"]');await click('.level-card [data-stop]')}
-assert.equal(await page.evaluate(()=>view),'welcome')
-const tutorTap=id=>click('[data-action="welcome-'+id+'"]')
-const tile=i=>click('#lesson-grid [data-a="'+i+'"]')
-const pattern=await page.evaluate(()=>[...welcome.q.cells])
-const blanks=Array.from({length:9},(_,i)=>i).filter(i=>!pattern.includes(i))
+const root=mkdtempSync(join(tmpdir(),'brain-mobile-'))+'/';
+console.log('Screenshots',root);
+const parts=[]
+const part=(name,run)=>parts.push([name,run])
+const home=pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.html')).href
+const picks=q=>q.cells?[...q.cells]:q.pos?[...q.pos]:q.pair?[...q.pair]:[q.answer??q.changed??q.odd]
+async function open(browser,name,log){
+ const context=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
+ await context.addInitScript(`window.picksOf=${picks}`)
+ const page=await context.newPage()
+ page.on('pageerror',err=>{log.push('page error '+err.stack);process.exitCode=1})
+ await page.goto(home)
+ await page.waitForTimeout(200)
+ const click=selector=>page.locator(selector).first().tap({timeout:3000})
+ // 0.10 · The branch is home: the card under it starts the current lesson. The rule screen shows only for a new game.
+ const launch=async()=>{await page.evaluate(()=>show('today'));await click('.branch-card [data-stop]')}
+ const begin=async()=>{await launch();if(await page.evaluate(()=>view)==='landing')await click('[data-action=sail]')}
+ // A right answer moves on by itself after a moment. The test does not wait for it.
+ const go=()=>page.evaluate(()=>onward())
+ const back=()=>page.evaluate(()=>window.handleBack())
+ const tutorTap=id=>click('[data-action="welcome-'+id+'"]')
+ if(name!=='welcome')await page.evaluate(()=>{if(view==='welcome')leaveWelcome()})
+ return {context,page,click,launch,begin,go,back,tutorTap,out:root+name+'-',console:{log:(...a)=>log.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '))}}
+}
+
+part('welcome',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+const fitsWelcome=async label=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth+1,document.documentElement.scrollHeight<=innerHeight+1]),[true,true],'welcome overflow '+label)
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
  await page.waitForTimeout(300)
  await page.screenshot({path:out+'welcome'+width+'.png',fullPage:true})
- assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1),'welcome overflow '+width)
+ await fitsWelcome(width)
 }
 await page.setViewportSize({width:320,height:568})
-const fitsWelcome=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1))
-assert.equal(await page.locator('#lesson-grid button:enabled').count(),9)
-await tile(pattern[0])
-await fitsWelcome()
-await tutorTap('peek')
-assert.deepEqual(await page.evaluate(()=>[...welcome.q.cells]),pattern)
-await tile(blanks[0]);await tile(blanks[1])
-await page.waitForTimeout(1300)
-await fitsWelcome()
-await page.screenshot({path:out+'oops.png'})
-assert.equal(await page.locator('#lesson-grid .hint').count(),2)
-assert.equal(await page.evaluate(()=>state.introduced),false)
-await tutorTap('peek')
-await tile(pattern[1]);await tile(pattern[0])
-await page.waitForTimeout(1300)
-await fitsWelcome()
+// Five games by seven boards. The first two boards wait for the real timer, a miss included.
+await tutorTap('go')
+await page.waitForFunction(()=>welcome.phase==='play')
+for(let game=0;game<5;game++){
+ await page.waitForFunction(g=>welcome.i===g&&welcome.n===0&&!!document.querySelector('.meet-rule'),game)
+ for(let i=0;i<7;i++){
+  await fitsWelcome('board '+game+' '+i)
+  const miss=game===0&&i===1
+  const taps=await page.evaluate(miss=>{const q=welcome.q,right=picksOf(q);return miss?[...Array(q.n*q.n).keys()].filter(x=>!right.includes(x)).slice(0,right.length):right},miss)
+  for(const a of taps)await click('#trip-board [data-a="'+a+'"]')
+  assert.equal(await page.evaluate(()=>welcome.q.done.ok),!miss)
+  await fitsWelcome('answer '+game+' '+i)
+  if(!game&&i<2)await page.waitForFunction(n=>welcome.n===n&&!welcome.q.done,i+1)
+  else await page.evaluate(()=>{clearTimeout(welcome.timer);meetNext()})
+ }
+}
+await page.waitForFunction(()=>welcome.phase==='ready'&&!!document.querySelector('[data-action="welcome-road"]'))
+await fitsWelcome('ready')
 await page.screenshot({path:out+'success.png'})
-assert.deepEqual(await page.evaluate(()=>[state.introduced,state.days.size,state.plays.flash,state.review.length,Object.keys(state.records).length,state.road.best.length]),[true,0,0,0,0,0])
+assert.deepEqual(await page.evaluate(()=>[state.introduced,state.days.size,state.review.length,Object.keys(state.records).length,state.road.best.length,state.xp]),[true,0,0,0,0,0])
+assert.equal(await page.evaluate(()=>MEET_GAMES.every(id=>state.mentor.levels[id])),true)
 await tutorTap('road')
 assert.equal(await page.evaluate(()=>view),'today')
 await page.reload()
@@ -56,7 +70,7 @@ await page.evaluate(()=>settingsButton.click())
 await click('#learn-again')
 await page.waitForTimeout(330)
 assert.equal(await page.evaluate(()=>view),'welcome')
-await page.evaluate(()=>window.handleBack())
+await back()
 assert.deepEqual(await page.evaluate(()=>[view,sheetOpen,localStorage.getItem(storageKey)]),['today',true,oldProgress])
 await click('#sheet-close')
 await page.evaluate(()=>localStorage.removeItem(storageKey))
@@ -64,15 +78,11 @@ await page.reload()
 await tutorTap('out')
 await page.reload()
 assert.equal(await page.evaluate(()=>view),'today')
-await page.evaluate(()=>localStorage.removeItem(storageKey))
-await page.emulateMedia({reducedMotion:'reduce'})
-await page.reload()
-assert.equal(await page.evaluate(()=>$('#chip-line').textContent===$('#chip-line').dataset.full),true)
-await tile(pattern[0]);await tile(pattern[1]);await tutorTap('daily')
-assert.equal(await page.evaluate(()=>flow.kind),'daily')
-await page.reload()
 await page.setViewportSize({width:360,height:740})
-console.log('First launch, peek, miss, retry, replay, skip, reduced motion and both destinations passed')
+console.log('First launch: five games, a miss, saved steps, first branch, replay from settings and skip passed')
+})
+
+part('games-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.waitForTimeout(380);await page.screenshot({path:out+'home.png'})
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height] of [[360,740],[320,568],[412,892]]){
@@ -104,6 +114,9 @@ if(width===360){
  }
 }
 }
+})
+
+part('basics',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'no-preference'})
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>show('today'))
@@ -112,14 +125,14 @@ await click('[data-action="colors"]')
 await page.waitForTimeout(380);await page.screenshot({path:out+'album.png'})
 await click('[data-action="back-tab"]')
 await click('[data-tab=games]')
-await click('[data-filter=new]')
-assert.equal(await page.locator('.gcard').count(),await page.evaluate(()=>GAMES.filter(g=>g.since===FRESH_SINCE).length))
+assert.equal(await page.locator('.band').count(),5)
+await click('[data-band=attention]')
+assert.equal(await page.locator('.band.open [data-game]').count(),await page.evaluate(()=>GAMES.filter(g=>g.area==='attention').length))
 await page.waitForTimeout(380);await page.screenshot({path:out+'games.png'})
-await click('[data-filter=all]')
-await click('[data-game=change]')
+await page.evaluate(()=>{openBand=GAME.change.area;show('games')});await click('[data-game=change]')
 await page.waitForTimeout(300)
 console.log('audio',await page.evaluate(()=>[audio?.state,!!fx,cueNames.length]))
-await click('.speech')
+await click('.landing-rule')
 await click('[data-action=begin]')
 await page.waitForSelector('#stage .ans',{timeout:5000})
 const wrong=await page.evaluate(()=>run.q.opts.find(x=>x!==run.q.answer))
@@ -139,7 +152,7 @@ await click('[data-action=practice-next]')
 assert.deepEqual(await withoutReview(),saved)
 assert.equal(await page.evaluate(()=>loadProgress().review.length),0)
 console.log('practice OK')
-await click('[data-action=home]')
+await page.evaluate(()=>show('today'))
 await click('[data-tab=missions]');await click('[data-action=coach]')
 await click('[data-action=daily]')
 await page.waitForTimeout(1700)
@@ -155,10 +168,13 @@ await page.waitForTimeout(380);await page.screenshot({path:out+'saved.png'})
 await click('[data-tab=missions]');await click('[data-action=resume-training]')
 assert.equal(await page.evaluate(()=>flow.i),1)
 console.log('resume ok')
-await click('[data-action=quit]');await click('[data-tab=progress]');await click('[data-history]');await page.waitForTimeout(400);await page.waitForTimeout(380);await page.screenshot({path:out+'progress.png'})
+})
+
+part('islands',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+await page.evaluate(()=>{startFlow('single',['flash'],'medium');beginRun();startNow();award(true);finishRun();show('progress')});await click('[data-history]');await page.waitForTimeout(400);await page.waitForTimeout(380);await page.screenshot({path:out+'progress.png'})
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>show('games'))
-await click('.passport')
+await click('.games-more [data-action=chart]')
 for(let j=0;j<5;j++){
  await click('[data-island="'+j+'"]')
  await page.screenshot({path:out+'isle'+j+'.png'})
@@ -173,13 +189,13 @@ for(let j=0;j<5;j++){
  if(j===1){
   await page.reload()
   await page.evaluate(()=>show('games'))
-  await click('.passport')
+  await click('.games-more [data-action=chart]')
   await click('[data-visit="arith"]')
   await click('[data-action="sail"]')
   assert.equal(await page.evaluate(()=>trip.answers.length),2)
   continue
  }
- await click('[data-action="onward"]')
+ await go()
 }
 await page.screenshot({path:out+'dock.png'})
 assert.equal(await page.evaluate(()=>state.voyage.best.arith),5)
@@ -215,6 +231,9 @@ console.log('sound settings and island dialogue passed')
 await page.emulateMedia({reducedMotion:'reduce'})
 
 console.log('islands OK')
+})
+
+part('islands-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
 await page.setViewportSize({width,height})
 const bad=await page.evaluate(()=>{
@@ -246,10 +265,12 @@ const bad=await page.evaluate(()=>{
 })
 console.log('island layouts',width,bad);assert.deepEqual(bad,[])
 }
+})
 
+part('favorites',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.setViewportSize({width:320,height:568})
-await page.evaluate(()=>{gameFilter='all';show('games')})
+await page.evaluate(()=>{openBand='spatial';show('games')})
 await click('[data-game=path]')
 await click('[data-action=favorite]')
 await click('[data-action=begin]')
@@ -261,20 +282,23 @@ await page.screenshot({path:out+'trace.png'})
 await page.evaluate(()=>finishRun())
 await page.reload()
 await click('[data-tab=games]')
-await click('[data-filter=star]')
-assert.equal(await page.locator('.gcard').count(),1)
+await click('[data-band=star]')
+assert.equal(await page.locator('.band.open [data-game]').count(),1)
 await page.screenshot({path:out+'favorites.png'})
 await click('[data-action=review]')
 assert.equal(await page.evaluate(()=>practice.items[0].seed),route.seed)
 await click('[data-a="'+route.answer+'"]')
 assert.equal(await page.evaluate(()=>loadProgress().review.some(m=>m.id==='path')),false)
 await click('[data-action=practice-exit]')
-await click('[data-game=path]')
+if(!await page.locator('.band.open [data-game=path]').count())await click('[data-band=star]')
+await click('.band.open [data-game=path]')
 await click('[data-action=favorite]')
 await click('[data-action=quit]')
-assert.equal(await page.locator('.gcard').count(),await page.evaluate(()=>GAMES.length))
+assert.equal(await page.locator('[data-band=star]').count(),0)
 console.log('Real taps, favorites, route replay after reload and review removal passed')
+})
 
+part('mail',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>show('today'))
 await click('[data-tab=progress]')
@@ -295,7 +319,7 @@ assert.equal(await page.evaluate(()=>trip.answers.length),1)
 for(let j=1;j<5;j++){
  await click('[data-action=ready-now]')
  await click('[data-a="'+await page.evaluate(()=>trip.q.answer)+'"]')
- await click('[data-action=onward]')
+ await go()
 }
 assert.equal(await page.evaluate(()=>delivered()),1)
 await click('[data-letter="1"]')
@@ -336,11 +360,13 @@ await page.setViewportSize({width:320,height:568})
 await page.evaluate(()=>window.scrollTo(0,0))
 await page.evaluate(()=>show('today'))
 // 0.9.1 · The path ends above the menu, nothing hides under it.
-assert(await page.evaluate(()=>document.querySelector('.road-wrap').getBoundingClientRect().bottom<=nav.getBoundingClientRect().top+1))
+assert(await page.evaluate(()=>document.querySelector('.branch-card').getBoundingClientRect().bottom<=nav.getBoundingClientRect().top+1))
+})
 
+part('cup',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await click('[data-tab=progress]')
-await click('.tile-friends')
+await click('[data-action=friends]')
 await click('[data-action=duel]')
 await page.screenshot({path:out+'cup.png'})
 await click('[data-slot="1"]')
@@ -357,7 +383,7 @@ for(let i=0;i<3;i++){
     await page.screenshot({path:out+'pass.png'})
     await page.reload()
     await click('[data-tab=progress]')
-    await click('.tile-friends')
+    await click('[data-action=friends]')
     await click('[data-action=duel]')
     await click('[data-action=cup-resume]')
   }
@@ -407,13 +433,15 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
  assert.deepEqual(issues,[])
 }
 console.log('Cup taps, handover, reload, review, rematch and history passed')
+})
 
+part('garden',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>{localStorage.removeItem(storageKey)})
 await page.reload()
 await tutorTap("out")
 await click('[data-tab=progress]')
-await click('.tile-garden')
+await click('[data-action=garden]')
 await page.screenshot({path:out+'goal.png'})
 await page.locator('[data-flower]').last().tap()
 const target=await page.evaluate(()=>gardenGoal().id)
@@ -424,7 +452,7 @@ await page.evaluate(()=>{award(true);award(true);finishRun()})
 assert.equal(await page.evaluate(()=>state.garden.goal.hits),2)
 await page.reload()
 await click('[data-tab=progress]')
-await click('.tile-garden')
+await click('[data-action=garden]')
 assert.equal(await page.locator('[data-flower]').count(),0)
 await click('[data-grow]')
 await click('[data-action=begin]')
@@ -469,7 +497,9 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
  assert.deepEqual(issues,[])
 }
 console.log('Garden interaction, daily reward, mastery details and chart taps passed')
+})
 
+part('free',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>startFlow('single',['sequence'],'medium'))
 const beforeFree=await page.evaluate(()=>localStorage.getItem(storageKey))
@@ -538,7 +568,9 @@ for(const id of ['missing','switch']){
  assert.equal(await page.evaluate(()=>practice.q.done.ok),true)
  await click('[data-action=practice-exit]')
 }
+})
 
+part('coast',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height,k] of [[320,568,0],[360,740,1],[390,844,2],[412,892,3]]){
  await page.setViewportSize({width,height})
@@ -566,71 +598,100 @@ await click('[data-tab=today]')
 await page.waitForTimeout(360)
 assert.equal(await page.evaluate(()=>view==='today'&&!document.querySelector('.shore.talking')),true)
 console.log('Shore layouts, speech, skip and navigation passed')
+})
 
+part('road',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
-await page.evaluate(()=>{state.road=readRoad(null);persist();show('today')})
-await page.evaluate(()=>show('road'))
-await click('.lesson-node[data-lesson="0"]')
-await click('.level-card .btn[data-stop="0"]')
+// The clock of a lesson must not run out while the test taps.
+const answerAll=async(from,to)=>{for(let j=from;j<to;j++){
+  for(const a of await page.evaluate(()=>{if(trip.q.show!==undefined)trip.q.show=false;if(trip.id==='missing')trip.q.hidden=true;if(trip.id==='switch')trip.q.phase='find';trip.paint();return picksOf(trip.q)}))await click('#trip-board [data-a="'+a+'"]:enabled')
+  assert.equal(await page.evaluate(()=>trip.q.done?.ok),true)
+  await go()
+}}
+await page.evaluate(()=>{state.road=readRoad(null);state.mentor=readMentor(null);state.plays={...state.plays,flash:0};persist();show('today')})
+assert.equal(await page.locator('.stop-hit').count(),5)
+await launch()
+assert.equal(await page.evaluate(()=>view),'landing','a new game shows its rule once')
 await click('[data-action=sail]')
-for(let j=0;j<5;j++){
-  if(await page.locator('[data-action=ready-now]').count())await click('[data-action=ready-now]')
-  for(const cell of await page.evaluate(()=>[...trip.q.cells]))await click('#trip-board [data-a="'+cell+'"]')
-  if(j===1){
-    await page.reload()
-    await page.evaluate(()=>show('road'))
-    await click('.road [aria-current=step]')
-    await click('.level-card .btn')
-    await click('[data-action=sail]')
-    assert.equal(await page.evaluate(()=>trip.answers.length),2)
-  }else await click('[data-action=onward]')
-}
+const len=await page.evaluate(()=>taskCount(trip))
+await answerAll(0,2)
+await page.reload()
+await begin()
+assert.equal(await page.evaluate(()=>trip.answers.length),2)
+await answerAll(2,len)
 assert.equal(await page.evaluate(()=>state.road.best[0]),5)
-// 0.8.3 · A new player has one open lesson, so it is the surprise of the day and pays once.
-assert.deepEqual(await page.evaluate(()=>[state.road.surprise.k,state.road.surprise.paid,state.week.shells]),[0,true,20])
-assert.equal(await page.locator('.dock .surprise-note').count(),1)
+assert.equal(await page.evaluate(()=>view),'dock')
+assert.match(await page.locator('.hung').getAttribute('aria-label'),/^Верно 100%, время \d:\d\d, к званию плюс 70$/)
 assert.equal(await page.locator('[data-prize="1"]').count(),1)
 await click('[data-action=chart]')
-assert.equal(await page.locator('.lesson-node.surprise').count(),0)
-// The glow and the review stone on the map.
-await page.evaluate(()=>{const r=state.road;r.surprise={day:dateKey(new Date()),k:0,paid:false};r.skills.memory={miss:2,day:dateKey(new Date())};renderRoad()})
-assert.equal(await page.locator('.lesson-node.surprise').count(),1)
-await click('.lesson-node.surprise')
-assert.equal(await page.locator('.lesson-card .surprise-note').count(),1)
-await click('.lesson-node.surprise')
-await click('.mend-stone')
-assert.match(await page.locator('.mend-card b').textContent(),/Повтор · Память/)
-await click('[data-mend-go]')
-assert.equal(await page.evaluate(()=>view+'/'+practice.mend+'/'+practice.items.length),'practice/memory/3')
-assert.equal(await page.evaluate(()=>practice.items.every(b=>GAME[b.id].area==='memory')),true)
-await page.evaluate(()=>{practice.index=2;renderPractice();finishMend(practice)})
-await click('[data-action=practice-exit]')
-assert.equal(await page.evaluate(()=>view),'today')
-assert.equal(await page.locator('.mend-stone').count(),0)
-await page.evaluate(()=>{state.road.surprise.paid=true;persist()})
-console.log('Surprise of the day glow, payout note and review stone passed')
-for(const [width,height] of [[320,568],[360,740],[412,892]]){
- await page.setViewportSize({width,height})
- const errors=await page.evaluate(()=>{
+assert.deepEqual(await page.evaluate(()=>[view,roadCurrent(),state.road.draft]),['today',1,null])
+// The surprise of the day: named on the card, paid once.
+await page.evaluate(()=>{state.road.surprise={day:dateKey(new Date()),k:1,paid:false};persist();show('today')})
+assert.match(await page.locator('.branch-card').textContent(),/Сюрприз дня: \+20 ракушек/)
+const wallet=await page.evaluate(()=>state.week.shells)
+await begin()
+await answerAll(0,await page.evaluate(()=>taskCount(trip)))
+assert.equal(await page.locator('.dock .surprise-note').count(),1)
+assert.deepEqual(await page.evaluate(()=>[state.road.surprise.paid,state.week.shells]),[true,wallet+20])
+await click('[data-action=chart]')
+// A finished lesson can be played again and changes nothing in the open one.
+await page.evaluate(()=>{const r=state.road;r.packs[2]=newPack(2);r.draft={k:2,answers:[true]};persist();show('today')})
+await click('.stop-hit[data-lesson="0"]')
+assert.equal(await page.locator('.branch-card [data-stop="0"]').count(),1)
+await click('.branch-card [data-stop="0"]')
+assert.deepEqual(await page.evaluate(()=>[view,trip.k,trip.answers.length]),['task',0,0])
+await answerAll(0,1)
+await back()
+assert.deepEqual(await page.evaluate(()=>[view,state.road.draft]),['today',{k:2,answers:[true]}])
+// A lesson that is still ahead only says so.
+await click('.stop-hit[data-lesson="4"]')
+assert.equal(await page.evaluate(()=>view+pickedStop),'todaynull')
+await click('[data-gift="0"]')
+assert.equal(await page.evaluate(()=>state.road.gifts.length),0)
+console.log('First win on the branch, reload, percent and time, surprise, replay and locked stops passed')
+// The end of a branch: chest once, then the next branch, then the list of places.
+await page.evaluate(()=>{state.road=readRoad({schema:2,best:[5,5,5,5,5],gifts:[]});persist();show('today')})
+const purse=await page.evaluate(()=>state.week.shells)
+await click('.branch-card [data-gift="0"]')
+assert(await page.locator('dialog.treasure[open]').isVisible())
+await page.evaluate(()=>document.querySelector('dialog.treasure[open]').querySelector('button.btn').click())
+await page.waitForFunction(()=>!document.querySelector('dialog.treasure[open]'))
+assert.deepEqual(await page.evaluate(()=>[state.road.gifts,state.week.shells]),[[0],purse+6])
+await page.reload()
+assert.deepEqual(await page.evaluate(()=>[state.road.gifts,state.week.shells]),[[0],purse+6])
+await page.evaluate(()=>{restBranch=0;show('today')})
+await click('[data-next-branch]')
+await page.waitForFunction(()=>homeBranch()===1)
+await click('.to-places')
+assert.equal(await page.locator('.place-leaves button').count(),20)
+await click('[data-branch="19"]')
+assert.equal(await page.evaluate(()=>homeBranch()),19)
+await click('[data-home-branch]')
+assert.equal(await page.evaluate(()=>homeBranch()),1)
+console.log('Branch chest once, next branch and the list of places passed')
+for(const lang of ['ru','en']){
+ await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang);await page.reload()
+ for(const [width,height] of [[320,568],[360,740],[412,892]]){
+  await page.setViewportSize({width,height})
+  const errors=await page.evaluate(()=>{
    const errors=[]
-   for(const p of [0,1]){
-     renderRoad();const pane=document.querySelector('.road-scroll');pane.scrollTop=p*pane.scrollHeight;
-     if(document.querySelectorAll('.lesson-node').length!==100)errors.push('missing lessons')
-     if(document.querySelectorAll('.level-plate').length!==20)errors.push('missing levels')
-     if(document.documentElement.scrollWidth>innerWidth+1)errors.push(p)
-     for(const label of document.querySelectorAll('.lesson-node,.map-sign,.level-plate,.map-chest')){
-       const box=label.getBoundingClientRect()
-       if(box.left<0||box.right>innerWidth)errors.push([p,box.left,box.right])
-     }
+   for(let L=0;L<20;L++)for(const done of [0,3,5]){
+     state.road=readRoad({schema:2,best:Array(L*5+done).fill(5),gifts:Array.from({length:L},(_,i)=>i)});viewBranch=restBranch=pickedStop=null;show('today')
+     const top=nav.getBoundingClientRect().top,card=document.querySelector('.branch-card').getBoundingClientRect()
+     if(document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1)errors.push([L,done,'page'])
+     if(card.bottom>top+1||card.left<0||card.right>innerWidth)errors.push([L,done,'card'])
+     for(const e of document.querySelectorAll('.stop-hit,.walker,.to-places')){const b=e.getBoundingClientRect();if(b.left<-1||b.right>innerWidth+1||b.bottom>card.top+30)errors.push([L,done,e.className,Math.round(b.left),Math.round(b.right),Math.round(b.bottom-card.top)])}
+     for(const e of document.querySelectorAll('.branch-card h2,.branch-card p,.where h1,.where p'))if(e.scrollWidth>e.clientWidth+1)errors.push([L,done,'text',e.textContent])
    }
-   renderRoad()
    return errors
- })
- console.log('Atlas',width,errors)
- await page.screenshot({path:out+'atlas'+width+'.png',fullPage:true})
- assert.deepEqual(errors,[])
+  })
+  assert.deepEqual(errors,[],lang+' '+width+' '+JSON.stringify(errors.slice(0,8)))
+ }
 }
-await click('[data-tab=progress]');await click('[data-action=studio]')
+await page.evaluate(()=>{localStorage.setItem(LANG_KEY,'ru');state.road=readRoad({schema:2,best:[5],gifts:[]});persist()});await page.reload()
+await page.setViewportSize({width:360,height:740})
+console.log('20 branches fit in two languages on three screen sizes')
+await click('[data-tab=progress]');await click('[data-action=shop]');await click('[data-action=studio]')
 await click('[data-fit="1"]')
 await page.screenshot({path:out+'studio.png'})
 assert.equal(await page.locator('[data-action=wear]').count(),0)
@@ -639,8 +700,10 @@ await page.evaluate(()=>{storeEvent({type:'purchase',status:'purchased',token:'s
 await click('[data-action=wear]')
 await page.reload()
 assert.deepEqual(await page.evaluate(()=>[state.road.theme,shownTheme(),state.road.best]),[1,1,[5]])
-console.log('Journey first win, reload, studio, locked theme and bought theme passed')
+console.log('Studio, locked theme and bought theme passed')
+})
 
+part('new-games-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>show('today'))
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
@@ -664,6 +727,9 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
  }
 }
 console.log('All 20 levels in five new games fit three phone sizes')
+})
+
+part('coach',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{
   stopRun();state.draft=null;state.daily={};state.plan=null;state.garden=readGarden(null);
   state.introduced=true;state.review=[];state.plays={};shortRounds.checked=false;show('today')
@@ -734,6 +800,9 @@ assert.equal(await page.evaluate(()=>planLocked(dateKey(new Date()))),true)
 assert.deepEqual(await page.evaluate(()=>[flow.i,flow.ids]),[1,planned])
 await click('[data-action=quit]')
 console.log('Coach selected a repeat and an older game, reviewed exact board, started and resumed the right round')
+})
+
+part('new-games',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 for(const id of ['seats','shoal','vault','ferry','inlay']){
   await page.evaluate(id=>startFlow('single',[id],'medium'),id)
   await click('[data-action=free]')
@@ -754,7 +823,9 @@ for(const id of ['seats','shoal','vault','ferry','inlay']){
   await click('[data-action=quit]')
 }
 console.log('All five new games passed touch, mistake, repeat and untimed play')
+})
 
+part('room',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.road=readRoad(null);state.room=readCabin(null,0);show('today')})
 await click('[data-tab=progress]')
@@ -789,7 +860,7 @@ await page.evaluate(()=>{
  state.room=readCabin(null,1);persist();show('today')
 })
 await click('[data-tab=progress]')
-await click('.tile-cabin')
+await click('[data-action=cabin]')
 await click('[data-decor="2"]')
 assert.equal(await page.locator('[data-action=room-set]').count(),0)
 await click('[data-decor="1"]')
@@ -797,9 +868,9 @@ await click('[data-action=room-set]')
 await page.reload()
 assert.deepEqual(await page.evaluate(()=>state.room),[1,0,0,0,0])
 await click('[data-tab=progress]')
-await page.locator('.tile-cabin').scrollIntoViewIfNeeded()
+await page.locator('[data-action=cabin]').scrollIntoViewIfNeeded()
 await page.screenshot({path:out+'room-home.png'})
-await click('.tile-cabin')
+await click('[data-action=cabin]')
 await click('[data-action=room-next]')
 assert.deepEqual(await page.evaluate(()=>[room.i,room.j]),[1,1])
 await click('[data-action=room-map]')
@@ -856,7 +927,9 @@ await click('.cabin-chat')
 assert(await page.evaluate(()=>!document.querySelector('.cabin.talking')))
 await page.evaluate(()=>{window.handleBack();show('today')})
 console.log('Room gifts, locked previews, saved decor, stage draft, speech, three rounds and unchanged scores passed')
+})
 
+part('chest',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:320,height:568})
 await page.evaluate(()=>{
  state.road=readRoad(null);state.week=readWeek(null);state.xp=0
@@ -874,40 +947,42 @@ assert.equal(await page.evaluate(()=>state.week.shells),amount)
 await click('[data-tab=missions]')
 assert(await page.locator('[data-chest="0"]').isDisabled())
 await click('[data-tab=today]')
-await launch()
-await click('[data-action=sail]')
-const startBoard=await page.evaluate(()=>trip.board)
-for(let j=0;j<5;j++){
- const picks=await page.evaluate(()=>[...trip.q.cells])
- if(!j)picks[0]=[0,1,2].find(i=>!picks.includes(i))
- for(const cell of picks)await click('#trip-board [data-a="'+cell+'"]')
+await page.evaluate(()=>{state.road.surprise={day:dateKey(new Date()),k:3,paid:false};state.mentor=readMentor(null);state.plays={};state.review=[];persist();show('today')})
+await begin()
+const startBoard=await page.evaluate(()=>trip.board),total=await page.evaluate(()=>taskCount(trip))
+for(let j=0;j<total;j++){
+ const taps=await page.evaluate(()=>picksOf(trip.q))
+ if(!j)taps[0]=await page.evaluate(()=>[...Array(trip.q.n**2).keys()].find(i=>!trip.q.cells.has(i)))
+ for(const cell of taps)await click('#trip-board [data-a="'+cell+'"]')
  if(!j){
    assert(await page.locator('.oops').isVisible())
    assert(await page.evaluate(()=>gridMessage(trip.q).includes('❌')))
    await page.screenshot({path:out+'chip-help.png'})
- }
- await click('[data-action=onward]')
+   await click('.oops [data-action=onward]')
+ }else await go()
  if(j===1){
    const b=await page.evaluate(()=>trip.board)
-   await page.reload();await launch();await click('[data-action=sail]')
+   await page.reload();await begin()
    assert.deepEqual(await page.evaluate(()=>trip.board),b)
  }
 }
+assert.equal(await page.evaluate(()=>view),'dock','the last answer goes straight to the result')
+const xp=await page.evaluate(()=>state.xp)
+assert(xp>0)
+await click('[data-action=dock-retry]')
 assert.deepEqual(await page.evaluate(()=>practice.items[0]),startBoard)
-assert.equal(await page.evaluate(()=>state.xp),50)
 for(const v of await page.evaluate(()=>[...practice.q.cells]))await click('#practice-board [data-a="'+v+'"]')
 await click('[data-action=practice-next]')
-assert.deepEqual(await page.evaluate(()=>[view,state.xp,state.road.best[0]]),['dock',50,4])
-// The first lesson of a new player is the surprise of the day.
-assert.equal(await page.evaluate(()=>state.road.surprise.paid),true)
+assert.deepEqual(await page.evaluate(()=>[view,state.xp,state.road.best[0]]),['dock',xp,4])
 await page.evaluate(()=>show('progress'))
 await page.fill('#nickname','ashap')
 await page.locator('#nickname').blur()
 await page.reload()
 assert.equal(await page.evaluate(()=>state.nickname),'ashap')
 console.log('Full-screen chest, Android back, exact retry, XP, nickname and saved journey passed')
+})
 
-
+part('mixed',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 // 0.7.1 · The checkpoint uses five actual games, including a mid-stage reload.
 await page.setViewportSize({width:320,height:568})
 await page.emulateMedia({reducedMotion:'reduce'})
@@ -915,26 +990,26 @@ await page.evaluate(()=>{
  state.road=readRoad({best:[5,5,4,5]});state.review=[];state.xp=0;persist();show('today')
 })
 await launch()
-assert.equal(await page.locator('.skills-strip span').count(),5)
-await page.screenshot({path:out+'mix.png'})
-await click('[data-action=sail]')
-for(const [j,id] of ['shoal','ferry','flash','vault','inlay'].entries()){
- assert.equal(await page.evaluate(()=>trip.id),id)
+assert.equal(await page.evaluate(()=>view+trip.pack.ids.length),'task5')
+const areas=await page.evaluate(()=>trip.pack.ids.map(id=>GAME[id].area))
+assert.equal(new Set(areas).size,5)
+for(let j=0;j<5;j++){
  if(j===2){
    const before=await page.evaluate(()=>trip.board)
    await page.reload()
-   await launch();await click('[data-action=sail]')
+   await launch()
    assert.deepEqual(await page.evaluate(()=>trip.board),before)
  }
- const taps=await page.evaluate(()=>trip.q.cells?[...trip.q.cells]:[trip.q.answer])
- for(const a of taps)await click('#trip-board [data-a="'+a+'"]')
+ const taps=await page.evaluate(()=>{const q=trip.q;if(q.show!==undefined)q.show=false;if(trip.id==='missing')q.hidden=true;if(trip.id==='switch')q.phase='find';trip.paint();return picksOf(q)})
+ for(const a of taps)await click('#trip-board [data-a="'+a+'"]:enabled')
  assert.equal(await page.evaluate(()=>trip.q.done.ok),true)
- await click('[data-action=onward]')
+ await go()
 }
 assert.deepEqual(await page.evaluate(()=>[state.xp,state.road.best[4],view]),[70,5,'dock'])
-await click('[data-stop="5"]')
-assert.equal(await page.evaluate(()=>trip.id),'seats')
-await page.evaluate(()=>{state.road=readRoad({best:Array(100).fill(5)});persist();show('today')})
+await click('[data-action=chart]')
+assert.equal(await page.evaluate(()=>giftReady(0)&&homeBranch()),0)
+await page.evaluate(()=>{state.road=readRoad({best:Array(100).fill(5),chests:[0,1,2,3,4,5,6,7,8,9]});persist();show('today')})
+assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.branch-card [data-finals]')].length),1)
 await click('[data-finals]')
 await click('[data-action=sail]')
 const startFinal=await page.evaluate(()=>trip.board)
@@ -942,8 +1017,10 @@ await page.reload();await click('[data-finals]');await click('[data-action=sail]
 assert.deepEqual(await page.evaluate(()=>trip.board),startFinal)
 await page.evaluate(()=>window.handleBack())
 assert.equal(await page.evaluate(()=>view),'today')
-console.log('0.7.1 · Checkpoint taps, exact continuation, neighbours, week route and back passed')
+console.log('0.7.1 · Mixed lesson taps, exact continuation, week route and back passed')
+})
 
+part('journey',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 // Render every board and every success screen in both languages on the compact display.
 for(const lang of ['ru','en']){
  await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang)},lang)
@@ -955,7 +1032,7 @@ for(const lang of ['ru','en']){
    if(el.scrollWidth>innerWidth+1||el.scrollHeight>innerHeight+1)bad.push([name,el.scrollWidth,el.scrollHeight])
   }
   state.sound=false;state.vibe=false;
-  Math.random=seeded(71);
+  Math.random=seeded(71);state.plays={};
   state.road=readRoad(null)
   for(let k=0;k<100;k++){
     const pack=newPack(k)
@@ -985,7 +1062,9 @@ for(const lang of ['ru','en']){
 
 
 console.log('0.7.1 · Whole journey fits 320x568 in Russian and English')
+})
 
+part('misses',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const lang of ['ru','en']){
  await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang)},lang)
@@ -1015,8 +1094,9 @@ for(const lang of ['ru','en']){
  })
  assert.deepEqual(details,[],lang+' practice errors '+JSON.stringify(details.slice(0,4)))
 }
+})
 
-
+part('follow-up',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 // Verify the whole follow-up loop, with no external share or reward.
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'ru'))
 await page.reload()
@@ -1026,23 +1106,14 @@ await page.evaluate(()=>{
  if(view==='welcome')leaveWelcome()
  state.mentor=readMentor(null);state.vibe=false;state.sound=false
  state.review=[{id:'ferry',stage:19,seed:77}]
- state.road=readRoad({best:Array(52).fill(5)})
+ state.road=readRoad({best:Array(52).fill(5),chests:[0,1,2,3,4]})
  Object.defineProperty(navigator,'share',{configurable:true,value:async({text})=>{
   window.sentPuzzle=text;throw new DOMException('Cancel','AbortError')
  }})
  show('today')
 })
 assert.equal(await page.evaluate(()=>view),'today')
-assert.equal(await page.locator('.lesson-node').count(),100)
-await page.evaluate(()=>document.querySelector('.road-scroll').scrollTop=0)
-await click('[data-action=locate-stage]')
-assert(await page.evaluate(()=>{
- const p=document.querySelector('[aria-current=step]'),r=p.getBoundingClientRect()
- return p.dataset.lesson==='52'&&r.top>0&&r.bottom<innerHeight
-}))
-await click('[aria-current=step]')
-await click('.level-card .btn')
-assert.equal(await page.evaluate(()=>view),'landing')
+assert.equal(await page.evaluate(()=>homeBranch()+'/'+branchView().step),'10/2')
 await page.evaluate(()=>show('games'))
 const beforeReview=await page.evaluate(()=>[state.xp,state.week.shells,state.mentor.count])
 await click('[data-action=review]')
@@ -1080,16 +1151,16 @@ for(const i of [0,1,2,3]){
  await click('[data-demo-tier="'+i+'"]')
  assert.equal(await page.locator('.treasure[open] .tier-'+i).count(),1)
  assert(await page.evaluate(()=>document.querySelector('.treasure[open]').scrollHeight<=innerHeight+1))
- assert(await page.evaluate(()=>document.querySelector('.treasure[open] .case-lid').getAnimations().length>0))
- await click('.treasure[open] button')
+ await page.waitForFunction(()=>document.querySelector('.treasure[open] .big-chest').getAnimations().length>0)
+ await page.evaluate(()=>document.querySelector('.treasure[open] button.btn').click());await page.waitForFunction(()=>!document.querySelector('.treasure[open]'))
 }
 await click('#sheet-close')
 assert.equal(await page.evaluate(()=>JSON.stringify(state.week)),inventory)
 await page.emulateMedia({reducedMotion:'reduce'})
 console.log('0.7.2 · Map, share cancellation, exact, similar and delayed practice, all four chests passed')
+})
 
-
-
+part('grades',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'ru'))
 await page.reload()
 await page.setViewportSize({width:320,height:568})
@@ -1105,35 +1176,37 @@ await page.evaluate(()=>{
   flow.results=flow.ids.map((id,i)=>({area:GAME[id].area,id,score:[950,950,900,800,900][i],correct:5,wrong:1}))
   finishFlow()
 })
-assert.equal(await page.locator('.grade-mark').innerText(),'5+')
+assert.equal(await page.locator('.round-end h1').innerText(),'Новый рекорд: 5+')
 await page.evaluate(()=>settingsButton.click())
 await page.locator('#grade-pick').selectOption('letters')
 await click('#sheet-close')
-assert.equal(await page.locator('.grade-mark').innerText(),'A+')
+assert.equal(await page.locator('.round-end h1').innerText(),'Новый рекорд: A+')
 await page.reload()
-await click('[data-tab=progress]');await click('.tile-test')
+await click('[data-tab=games]');await click('[data-action=goto-test]')
 assert.equal(await page.locator('.grade-mark').innerText(),'A+')
 assert.equal(await page.evaluate(()=>state.tests[0].total),900)
 assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
 await click('.grade-info:last-child summary')
 assert.equal(await page.locator('.grade-info:last-child .between').count(),6)
 console.log('0.7.2 · Grade switch, results and persistence passed')
+})
 
+part('rank',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{localStorage.removeItem(storageKey);localStorage.setItem(LANG_KEY,'ru')})
 await page.reload()
 await page.evaluate(()=>{leaveWelcome();state.xp=480;state.seenLevel=1;persist();show('today')})
 await click('[data-tab=progress]')
-assert.equal(await page.locator('.me-tiles button').count(),8)
+assert.equal(await page.locator('.me-doors button').count(),6)
 await page.evaluate(()=>window.handleBack())
 await click('[data-tab=missions]')
 await click('[data-goal="0"]')
 assert.equal(await page.evaluate(()=>view),'coach')
 await page.evaluate(()=>window.handleBack())
-await launch()
-await click('[data-action=sail]')
-for(let j=0;j<5;j++){
+await begin()
+const boards=await page.evaluate(()=>taskCount(trip))
+for(let j=0;j<boards;j++){
   for(const cell of await page.evaluate(()=>[...trip.q.cells]))await click('#trip-board [data-a="'+cell+'"]')
-  await click('[data-action=onward]')
+  await go()
 }
 assert.equal(await page.locator('dialog.level-up[open] strong').innerText(),'2')
 assert.deepEqual(await page.evaluate(()=>[view,state.xpHistory.length,state.xpHistory[0].xp,state.xp-480]),['dock',1,70,70])
@@ -1160,26 +1233,9 @@ await click('#score-samples summary')
 assert((await page.locator('#score-samples').innerText()).includes('Бонус +20 XP'))
 await click('#sheet-close')
 console.log('0.7.3 · Missions, panel back, level-up from a real stage, saved profile and solo samples passed')
-for(const lang of ['ru','en']){
-  await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang)
-  await page.reload()
-  for(const [width,height] of [[320,568],[360,740],[412,892]]){
-    await page.setViewportSize({width,height})
-    const bad=await page.evaluate(()=>{
-      const bad=[]
-      for(let k=0;k<=100;k++){
-        state.road=readRoad({best:Array(k).fill(5)});show('today')
-        const end=document.querySelector('.road-wrap').getBoundingClientRect().bottom
-        if(document.documentElement.scrollWidth>innerWidth+1||end>nav.getBoundingClientRect().top+1)bad.push([k,Math.round(end-nav.getBoundingClientRect().top)])
-      }
-      return bad
-    })
-    assert.deepEqual(bad,[],lang+' '+width+' home overflow '+JSON.stringify(bad.slice(0,6)))
-  }
-}
-console.log('0.7.3 · Home stage controls fit 101 stops in two languages on three screen sizes')
+})
 
-
+part('shop',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{state.week=readWeek(null);state.log={};show('today')})
 await click('[data-tab=missions]')
 await click('#shell-chip')
@@ -1189,7 +1245,7 @@ await page.evaluate(()=>{state.log[dateKey(new Date())]={sets:1};render()})
 await click('[data-goal="0"]')
 assert(await page.locator('dialog.treasure[open]').isVisible())
 await page.evaluate(()=>window.handleBack())
-assert(await page.locator('[data-goal="0"]').isDisabled())
+await page.waitForFunction(()=>document.querySelector('[data-goal="0"]')?.disabled)
 await page.evaluate(()=>{
   const monday=new Date(weekProgress().monday+'T12:00:00')
   for(let i=0;i<5;i++)state.week.opened[dateKey(shiftDate(monday,i))]=[1,1,1]
@@ -1201,9 +1257,9 @@ assert(await page.locator('dialog.treasure[open]').isVisible())
 await page.evaluate(()=>{window.handleBack();weekClick({chest:'gold'})})
 assert.deepEqual(await page.evaluate(()=>[state.week.shells,state.week.shields]),[beforeWeekly+40,1])
 console.log('0.7.3 · Return from shop and single claim via daily and weekly reward labels passed')
+})
 
-
-
+part('audio',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 // 0.7.4 · Real touch targets, adaptive time and local audio assets.
 await page.setViewportSize({width:320,height:568})
 await page.evaluate(()=>{localStorage.setItem(LANG_KEY,'ru');localStorage.removeItem(storageKey)})
@@ -1232,6 +1288,9 @@ const sounds=await page.evaluate(async()=>{
 })
 assert.deepEqual(sounds,[27,[],1536,true,true,true,true,true,true])
 console.log('0.7.4 · All 28 audio files decoded, music loop, independent voice mute and background stop passed')
+})
+
+part('reveals',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>window.resumeSounds())
 const activeRun=async id=>page.evaluate(id=>{
   stopRun();startFlow('single',[id],'medium');beginRun();startNow();clearInterval(run.tick)
@@ -1264,7 +1323,9 @@ await page.evaluate(()=>{run.left=5;run.lastTs=performance.now()-10;tick()})
 assert.deepEqual(await page.evaluate(()=>[run.phase,$('#tt').textContent,run.wrong]),['over','0:00',0])
 await page.evaluate(()=>{stopRun();show('today')})
 console.log('0.7.4 · Direct card reveals, first light, frozen feedback, pause, skip, final seconds and zero passed')
+})
 
+part('hints-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 for(const lang of ['ru','en']){
   await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang)
   await page.reload()
@@ -1305,7 +1366,7 @@ for(const lang of ['ru','en']){
       for(let t=0;t<4;t++){
         showTreasure([9,12,15,40][t],t,t===3)
         const box=document.querySelector('dialog.treasure[open]')
-        if(box.scrollHeight>innerHeight+1||getComputedStyle(box.querySelector('.earned')).opacity!=='1')bad.push(['reward',t])
+        if(box.scrollHeight>innerHeight+1||!box.textContent.includes('+'+[9,12,15,40][t]))bad.push(['reward',t])
         box.close()
       }
       return bad
@@ -1315,8 +1376,9 @@ for(const lang of ['ru','en']){
   }
 }
 console.log('0.7.4 · Start and hint layouts in 30 games at 3 levels, 2 languages, 3 sizes and 4 rewards passed')
+})
 
-
+part('arrival',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 // 0.7.5 · Results, chapter transitions and the Android audio bridge.
 for(const lang of ['ru','en']){
   await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang);localStorage.removeItem(storageKey)},lang)
@@ -1338,33 +1400,13 @@ for(const lang of ['ru','en']){
     window.resumeSounds()
     return [suspended,offset>0,!!track&&track===music,musicOffset===offset]
   }),[true,true,true,true])
-  for(const [width,height] of [[320,568],[360,740],[412,892]]){
-    await page.setViewportSize({width,height})
-    const errors=await page.evaluate(()=>{
-      const bad=[]
-      for(let c=1;c<=5;c++){
-        const k=c*20-1
-        state.road=readRoad({best:Array(k).fill(5)});state.room=readCabin(null,k)
-        const pack=newPack(k)
-        trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true}
-        state.xp=0;state.seenLevel=1
-        roadSave(trip,true);show('dock')
-        const line=$('.arrival #chip-line'),button=$('.road-end>.btn-primary')
-        if(!trip.greeted||!line||line.textContent.endsWith('.')||!button||!$('.room-prize'))bad.push([c,'contents'])
-        if(c<5&&(+button.dataset.stop!==k+1||!button.textContent.includes(roads[c][0])))bad.push([c,'next stage'])
-        if(![...playing].some(([node,channel])=>channel==='arrival'&&node.buffer===bank['arrive'+c]))bad.push([c,'sound'])
-        const box=$('.arrival .bubble').getBoundingClientRect()
-        if(document.documentElement.scrollWidth>innerWidth||$('.road-options').getBoundingClientRect().bottom>innerHeight||
-           box.bottom>$('.arrival').getBoundingClientRect().bottom||line.scrollWidth>line.clientWidth+1)bad.push([c,'layout'])
-        stopClips();show('dock')
-        if(playing.size)bad.push([c,'replayed'])
-        roadSave(trip,true);show('dock')
-        if($('.arrival')||[...playing.values()].includes('arrival'))bad.push([c,'retry'])
-      }
-      return bad
-    })
-    assert.deepEqual(errors,[],lang+' '+width+' '+JSON.stringify(errors))
-  }
+  // The last branch of a place leads to the next place, and Chip greets it once with his own sound.
+  await page.evaluate(()=>{state.road=readRoad({schema:2,best:Array(20).fill(5),gifts:[0,1,2,3]});restBranch=3;show('today')})
+  await click('[data-next-branch]')
+  await page.waitForFunction(()=>homeBranch()===4)
+  assert.equal(await page.evaluate(()=>[...playing].some(([node,channel])=>channel==='arrival'&&node.buffer===bank.arrive1)),true)
+  await page.waitForFunction(()=>!!document.querySelector('.tip'))
+  // The result, a new rank over it and the way to the room gift.
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.evaluate(()=>{
     const k=19,pack=newPack(k)
@@ -1372,19 +1414,27 @@ for(const lang of ['ru','en']){
     trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true}
     state.xp=495;state.seenLevel=1;roadSave(trip,true);show('dock')
   })
-  assert.equal(await page.evaluate(()=>!!$('dialog.level-up[open]')&&!trip.greeted),true)
+  assert.equal(await page.evaluate(()=>!!$('dialog.level-up[open]')),true)
   await click('.level-up .btn')
-  await page.waitForFunction(()=>trip.greeted)
-  assert.equal(await page.evaluate(()=>!!$('.arrival.talking')),true)
-  await click('.arrival')
-  assert.equal(await page.evaluate(()=>!$('.arrival.talking')&&$('#chip-line').textContent===$('#chip-line').dataset.full),true)
   await click('.room-prize')
-  assert.equal(await page.evaluate(()=>view==='room'&&![...playing.values()].includes('arrival')),true)
+  assert.equal(await page.evaluate(()=>view==='room'),true)
   await click('[data-action=room-back]')
   assert.equal(await page.evaluate(()=>view==='today'&&!trip),true)
 }
-console.log('0.7.5 · Background guards, music position, five first crossings and retries, level-up, speech skip and room return passed')
+console.log('0.7.5 · Background guards, music position, a new place, level-up over the result and room return passed')
+})
 
 
-}finally{await browser.close()}
-})().catch(err=>{console.log(err.stack.slice(-1000));process.exitCode=1})
+;(async()=>{
+const only=process.argv.slice(2),queue=parts.filter(([n])=>!only.length||only.includes(n)),failed=[]
+const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000})
+const worker=async()=>{for(let next;next=queue.shift();){
+ const [name,run]=next,log=[],from=Date.now();let kit
+ try{kit=await open(browser,name,log);await run(kit)}
+ catch(err){failed.push(name);log.push(String(err.stack).split('\n').filter(l=>/mobile-smoke|Error|exceeded|waiting|!==/.test(l)).slice(0,6).join('\n   ').slice(0,700));await kit?.page.screenshot({path:root+name+'-failed.png'}).catch(()=>{})}
+ await kit?.context.close().catch(()=>{})
+ console.log(`${failed.includes(name)?'✗':'✓'} ${name} ${((Date.now()-from)/1000).toFixed(1)} s${log.length?'\n   '+log.join('\n   '):''}`)
+}}
+try{await Promise.all(Array.from({length:Number(process.env.JOBS)||4},worker))}finally{await browser.close()}
+if(failed.length){console.log('failed: '+failed.join(' '));process.exitCode=1}
+})()
