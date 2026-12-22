@@ -26,7 +26,7 @@ for(const motion of ['no-preference','reduce']){
     }
   })
   assert.equal(miss[0],motion==='reduce'?'none':'step-back')
-  assert.equal(miss[1],'12px')
+  assert.equal(miss[1],'26px')
   // A finished lesson: saved first, then Chip hops along the branch. Out of time or reduced motion: no hop.
   const hop=await page.evaluate(()=>{
     const out=[]

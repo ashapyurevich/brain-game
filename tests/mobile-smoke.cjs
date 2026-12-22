@@ -11,7 +11,7 @@ console.log('Screenshots',root);
 const parts=[]
 const part=(name,run)=>parts.push([name,run])
 const home=pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.html')).href
-const picks=q=>q.cells?[...q.cells]:q.pos?[...q.pos]:q.pair?[...q.pair]:[q.answer??q.changed??q.odd]
+const picks=q=>q.taps?[...q.taps]:q.who?['t'+q.answer]:q.cells?[...q.cells]:q.pos?[...q.pos]:q.pair?[...q.pair]:[q.answer??q.changed??q.odd]
 async function open(browser,name,log){
  const context=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
  await context.addInitScript(`window.picksOf=${picks}`)
@@ -19,12 +19,14 @@ async function open(browser,name,log){
  page.on('pageerror',err=>{log.push('page error '+err.stack);process.exitCode=1})
  await page.goto(home)
  await page.waitForTimeout(200)
- const click=selector=>page.locator(selector).first().tap({timeout:3000})
+ // 0.11 · The old board leaves before the next one comes in, so a step to the next task takes a moment.
+ const settled=()=>page.waitForFunction(()=>!trip?.leaving,null,{timeout:3000,polling:20})
+ const click=async selector=>{await page.locator(selector).first().tap({timeout:3000});await settled()}
  // 0.10 · The branch is home: the card under it starts the current lesson. The rule screen shows only for a new game.
  const launch=async()=>{await page.evaluate(()=>show('today'));await click('.branch-card [data-stop]')}
  const begin=async()=>{await launch();if(await page.evaluate(()=>view)==='landing')await click('[data-action=sail]')}
  // A right answer moves on by itself after a moment. The test does not wait for it.
- const go=()=>page.evaluate(()=>onward())
+ const go=async()=>{await page.evaluate(()=>onward());await settled()}
  const back=()=>page.evaluate(()=>window.handleBack())
  const tutorTap=id=>click('[data-action="welcome-'+id+'"]')
  if(name!=='welcome')await page.evaluate(()=>{if(view==='welcome')leaveWelcome()})
@@ -153,7 +155,7 @@ assert.deepEqual(await withoutReview(),saved)
 assert.equal(await page.evaluate(()=>loadProgress().review.length),0)
 console.log('practice OK')
 await page.evaluate(()=>show('today'))
-await click('[data-tab=missions]');await click('[data-action=coach]')
+await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
 await click('[data-action=daily]')
 await page.waitForTimeout(1700)
 await page.waitForTimeout(380);await page.screenshot({path:out+'daily.png'})
@@ -171,7 +173,7 @@ console.log('resume ok')
 })
 
 part('islands',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
-await page.evaluate(()=>{startFlow('single',['flash'],'medium');beginRun();startNow();award(true);finishRun();show('progress')});await click('[data-history]');await page.waitForTimeout(400);await page.waitForTimeout(380);await page.screenshot({path:out+'progress.png'})
+await page.evaluate(()=>{startFlow('single',['flash'],'medium');beginRun();startNow();award(true);finishRun();show('progress')});await click('.me-stats>summary');await click('[data-history]');await page.waitForTimeout(400);await page.waitForTimeout(380);await page.screenshot({path:out+'progress.png'})
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>show('games'))
 await click('.games-more [data-action=chart]')
@@ -212,6 +214,7 @@ await page.screenshot({path:out+'chat.png'})
 await click('[data-action=map-back]')
 await page.evaluate(()=>settingsButton.click())
 await page.waitForTimeout(400)
+await click('.levels>summary')
 await page.locator('#effects-level').fill('40')
 await page.locator('#speech-level').fill('25')
 await page.waitForTimeout(240)
@@ -663,9 +666,10 @@ await page.evaluate(()=>{restBranch=0;show('today')})
 await click('[data-next-branch]')
 await page.waitForFunction(()=>homeBranch()===1)
 await click('.to-places')
-assert.equal(await page.locator('.place-leaves button').count(),20)
-await click('[data-branch="19"]')
-assert.equal(await page.evaluate(()=>homeBranch()),19)
+// Only places that are open have branch numbers. The rest are a quiet line with a picture.
+assert.deepEqual(await page.evaluate(()=>[document.querySelectorAll('.place-leaves button').length,document.querySelectorAll('.place-list li.far').length]),[4,4])
+await click('[data-branch="3"]')
+assert.equal(await page.evaluate(()=>homeBranch()),3)
 await click('[data-home-branch]')
 assert.equal(await page.evaluate(()=>homeBranch()),1)
 console.log('Branch chest once, next branch and the list of places passed')
@@ -737,7 +741,7 @@ await page.evaluate(()=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
   await page.setViewportSize({width,height})
-  await click('[data-tab=missions]');await click('[data-action=coach]')
+  await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
   assert.equal(await page.locator('[data-swap]').count(),3)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.screenshot({path:out+'coach'+width+'.png',fullPage:true})
@@ -751,7 +755,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
   assert.equal(await page.evaluate(()=>state.plan.ids[0]),swapId)
   await page.reload()
   assert.equal(await page.evaluate(()=>state.plan.ids[0]),swapId)
-  await click('[data-tab=missions]');await click('[data-action=coach]')
+  await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
   await click('[data-action=coach-reset]')
   assert.equal(await page.evaluate(()=>state.plan.ids[0]),first)
   await click('[data-swap="1"]')
@@ -772,7 +776,7 @@ await page.evaluate(()=>{
   state.review=[{id:'seats',stage:12,seed:1234}];show('today')
 })
 await page.emulateMedia({reducedMotion:'no-preference'})
-await click('[data-tab=missions]');await click('[data-action=coach]')
+await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
 await click('.shore')
 await page.waitForTimeout(360)
 assert.deepEqual(await page.evaluate(()=>state.plan.ids.slice(0,2)),['seats','vault'])
@@ -1043,10 +1047,10 @@ for(const lang of ['ru','en']){
       const q=t.q
       if(t.id==='missing')q.hidden=true
       if(t.id==='switch')q.phase='find'
-      if(['seats','code','hops'].includes(t.id))q.show=false
+      if(['seats','code','hops','hide'].includes(t.id))q.show=false
       t.paint()
       check('task '+k+' '+t.id)
-      const taps=['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]
+      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd])
       for(const a of taps)tripPick(String(a))
       if(!q.done?.ok)throw Error('wrong '+t.id)
       check('answer '+k+' '+t.id)
@@ -1079,12 +1083,12 @@ for(const lang of ['ru','en']){
    const q=practice.q
    if(id==='missing')q.hidden=true
    if(id==='switch')q.phase='find'
-   if(['seats','code'].includes(id))q.show=false
+   if(['seats','code','hide'].includes(id))q.show=false
    practice.paint()
    const correct=q.answer??q.changed??q.odd
    const inputs=[...document.querySelectorAll('#practice-board [data-a]')].map(e=>e.dataset.a)
    const picks=id==='flash'?inputs.filter(a=>!q.cells.has(+a)).slice(0,1).concat([...q.cells].slice(1)):
-      id==='hops'?[q.cells[1]]:
+      id==='hops'?[q.cells[1]]:id==='pop'?[q.taps[1]]:id==='lamp'?['t'+Object.keys(q.who).find(c=>+c!==q.answer)]:
       id==='order'?[q.pos[0],inputs.find(v=>!q.pos.includes(+v))]:id==='pair'?inputs.filter(a=>!q.pair.includes(+a)).slice(0,2):[inputs.find(a=>a!==String(correct))]
    for(const a of picks)practicePick(String(a))
    const el=document.documentElement
@@ -1219,7 +1223,7 @@ assert.equal(await page.evaluate(()=>state.avatar),2)
 await page.reload()
 assert.deepEqual(await page.evaluate(()=>[state.avatar,state.xp,state.seenLevel,document.querySelectorAll('dialog[open]').length]),[2,550,2,0])
 await click('#home-profile')
-await click('.xp-log summary')
+await click('.me-stats>summary');await click('.xp-log summary')
 assert.equal(await page.locator('.xp-log div').count(),1)
 await page.evaluate(()=>{
   startFlow('single',['flash'],'hard')
@@ -1427,7 +1431,8 @@ console.log('0.7.5 · Background guards, music position, a new place, level-up o
 
 ;(async()=>{
 const only=process.argv.slice(2),queue=parts.filter(([n])=>!only.length||only.includes(n)),failed=[]
-const browser=await chromium.launch({executablePath:process.env.CHROME,chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000})
+// The clock of a real sound device can stand still when the computer sleeps. The built-in silent output always runs.
+const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--disable-audio-output'],chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000})
 const worker=async()=>{for(let next;next=queue.shift();){
  const [name,run]=next,log=[],from=Date.now();let kit
  try{kit=await open(browser,name,log);await run(kit)}

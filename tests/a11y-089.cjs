@@ -16,6 +16,8 @@ const ALLOW=[
  [/^target button\[data-history\] /,null,/progress/],
  // The rank number stands on a yellow SVG leaf, and the chosen pace stands on a white sliding pill (::before). The audit sees only the header behind them.
  [/^contrast \.badge>b /,'badge',/./],[/^contrast \.seg>button\[data-diff\] /,'seg',/games/],
+ // White numbers stand on painted balloons (at least 3.4 : 1 for this large bold text). The audit sees only the yellow page behind them.
+ [/^contrast b\.num /,'pop',/play pop/],
 ]
 
 const audit=min=>{
@@ -111,12 +113,13 @@ try{
   await look('landing',`const k=roadCurrent(),pack=newPack(k);trip={k,id:pack.id,pack,answers:[],road:true};show('landing')`)
   for(const id of await page.evaluate(()=>GAMES.map(g=>g.id))){
    const setup=`const item={id:'${id}',stage:9,seed:77};practice={items:[item],index:0,back:'games'};show('practice');const q=practice.q;
-    if('${id}'==='missing')q.hidden=true;if('${id}'==='switch')q.phase='find';if(['seats','code','hops'].includes('${id}'))q.show=false;practice.paint()`
+    if('${id}'==='missing')q.hidden=true;if('${id}'==='switch')q.phase='find';if(['seats','code','hops','hide'].includes('${id}'))q.show=false;practice.paint()`
    await look('play '+id,setup)
   }
   await look('play order mid',`practice={items:[{id:'order',stage:9,seed:77}],index:0,back:'games'};show('practice');const q=practice.q;q.hidden=true;q.next=2;practice.paint()`)
   await look('play order shown',`practice={items:[{id:'order',stage:9,seed:77}],index:0,back:'games'};show('practice');practice.paint()`)
   await look('play hops shown',`practice={items:[{id:'hops',stage:9,seed:77}],index:0,back:'games'};show('practice');practice.paint()`)
+  await look('play hide shown',`practice={items:[{id:'hide',stage:9,seed:77}],index:0,back:'games'};show('practice');practice.paint()`)
   await look('dock',`const k=roadCurrent(),pack=newPack(k);trip={k,id:pack.id,pack,answers:pack.ids.map(()=>true),road:true};show('dock')`)
   await page.close()
  }

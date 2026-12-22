@@ -54,6 +54,9 @@ public final class MainActivity extends Activity {
     private int barsColor = BARS;
     private boolean barsDarkIcons;
     private boolean barsDimmed;
+    /** The strip under the system navigation: white while the answer sheet stands on the bottom edge. */
+    private final android.graphics.drawable.ColorDrawable bottomStrip = new android.graphics.drawable.ColorDrawable(Color.WHITE);
+    private boolean sheetOpen;
     private long lastBackAt;
 
     private boolean en() {
@@ -207,6 +210,14 @@ public final class MainActivity extends Activity {
                 barsColor = parsed;
                 barsDarkIcons = darkIcons;
                 paintSystemBars();
+            });
+        }
+
+        @JavascriptInterface
+        public void setSheet(boolean open) {
+            runOnUiThread(() -> {
+                sheetOpen = open;
+                paintBottomStrip();
             });
         }
 
@@ -408,6 +419,16 @@ public final class MainActivity extends Activity {
         barsAnimator.start();
     }
 
+    private void paintBottomStrip() {
+        if (isDestroyed() || root == null) return;
+        root.getOverlay().remove(bottomStrip);
+        if (sheetOpen && root.getPaddingBottom() > 0) {
+            bottomStrip.setBounds(0, root.getHeight() - root.getPaddingBottom(), root.getWidth(), root.getHeight());
+            root.getOverlay().add(bottomStrip);
+        }
+        tintBarIcons(barsDarkIcons && !barsDimmed);
+    }
+
     private static int mix(int base, int over, float alpha) {
         return Color.rgb(
                 Math.round(Color.red(base) * (1 - alpha) + Color.red(over) * alpha),
@@ -422,7 +443,8 @@ public final class MainActivity extends Activity {
             if (controller == null) return;
             int light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            controller.setSystemBarsAppearance(dark ? light : 0, light);
+            controller.setSystemBarsAppearance((dark ? light : 0)
+                    | (sheetOpen ? WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS : 0), light);
             return;
         }
         int light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
