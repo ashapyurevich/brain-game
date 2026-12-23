@@ -56,6 +56,9 @@ async function main(){
    const issues=await page.evaluate(({all,code,reply,boards,today,ids})=>{
     const bad=[]
     const check=(ok,name)=>{if(!ok)bad.push(name)}
+    // 0.12 made these tasks anew: an interrupted lesson goes on with its answers and stage, on a new board.
+    // A route that ends where it starts is drawn again since 0.8, so a rare old route changes too.
+    const remade=['flash','order','shade','stroop','sequence','missing','switch','blocks','queue','code','beads','shoal','ferry','inlay','lone','pop','rule','helm','seats','typo','balance','fold','parts','vault','flock','compare','mirror','rails','pair']
     check(state.week.shells===149&&state.week.shields===2&&state.week.opened[today].join()==='1,0,1','rewards')
     check(state.days.has(today)&&state.stamps.has(today),'days')
     check(ownsShore()&&shownTheme()===2,'shore')
@@ -68,7 +71,7 @@ async function main(){
       state.road=readRoad(entry.road)
       roadVisit(k)
       const q=tripBoard(trip)
-      check(trip.id===entry.id&&trip.answers.join()==='true,false'&&JSON.stringify(q)===JSON.stringify(entry.q),'board '+k+' '+entry.id)
+      check(trip.id===entry.id&&trip.answers.join()==='true,false'&&(remade.includes(entry.id)?!!q&&JSON.stringify(q)===JSON.stringify(tripBoard(trip)):JSON.stringify(q)===JSON.stringify(entry.q)||entry.id==='path'&&entry.q.answer===entry.q.start),'board '+k+' '+entry.id)
     }
     state.road=first;roadVisit(24);persist()
     return bad

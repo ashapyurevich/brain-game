@@ -19,7 +19,9 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_chip_info"/>
         </receiver>
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
+        <!-- Складной телефон раскрыли, пол-экрана, тёмная тема по расписанию: занятие продолжается, страница не грузится заново -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|keyboard|keyboardHidden|navigation|colorMode|touchscreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

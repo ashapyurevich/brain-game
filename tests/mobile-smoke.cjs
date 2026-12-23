@@ -11,7 +11,7 @@ console.log('Screenshots',root);
 const parts=[]
 const part=(name,run)=>parts.push([name,run])
 const home=pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.html')).href
-const picks=q=>q.taps?[...q.taps]:q.who?['t'+q.answer]:q.cells?[...q.cells]:q.pos?[...q.pos]:q.pair?[...q.pair]:[q.answer??q.changed??q.odd]
+const picks=q=>q.taps?[...q.taps]:q.prints?[...q.prints]:q.who?['t'+q.answer]:q.cells?[...q.cells]:q.pos?[...q.pos]:q.pair?[...q.pair]:[q.answer??q.changed??q.odd]
 async function open(browser,name,log){
  const context=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
  await context.addInitScript(`window.picksOf=${picks}`)
@@ -258,7 +258,7 @@ const bad=await page.evaluate(()=>{
     if(id==='flash')q.show=false
     if(id==='missing')q.hidden=true
     if(id==='pair')tripPick(String(q.pair[0]))
-    tripPick(String(q.answer??q.pair?.[1]??q.odd??q.changed??0))
+    for(const a of q.prints||[q.answer??q.pair?.[1]??q.odd??q.changed??0])tripPick(String(a))
     check(id+j)
    }
    leaveTrip()
@@ -548,7 +548,8 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
        const q=practice.q
        if(document.documentElement.scrollWidth>innerWidth+1)errors.push([game.id,stage,'width'])
        q.done={ok:false,a:'0'}
-       const note=lesson(game.id,q)
+       q.done.a=game.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):String(q.opts?.find(a=>a!==q.answer)??0)
+       const note=explainPick(game.id,q)
        if(!note||/undefined|NaN/.test(note))errors.push([game.id,stage,note])
        practice.paint()
        $('#practice-note').textContent=note
@@ -625,7 +626,8 @@ await answerAll(2,len)
 assert.equal(await page.evaluate(()=>state.road.best[0]),5)
 assert.equal(await page.evaluate(()=>view),'dock')
 assert.match(await page.locator('.hung').getAttribute('aria-label'),/^Верно 100%, время \d:\d\d, к званию плюс 70$/)
-assert.equal(await page.locator('[data-prize="1"]').count(),1)
+// 0.11.2: items lie in the chests, the result itself gives none.
+assert.equal(await page.evaluate(()=>cabinOwned().length),0)
 await click('[data-action=chart]')
 assert.deepEqual(await page.evaluate(()=>[view,roadCurrent(),state.road.draft]),['today',1,null])
 // The surprise of the day: named on the card, paid once.
@@ -831,16 +833,16 @@ console.log('All five new games passed touch, mistake, repeat and untimed play')
 
 part('room',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
-await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.road=readRoad(null);state.room=readCabin(null,0);show('today')})
+await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.road=readRoad(null);state.kept=[];state.room=readCabin(null,[],[]);show('today')})
 await click('[data-tab=progress]')
 await click('[data-action=cabin]')
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
- for(const j of [0,1,2]){
+ for(const j of [0,1,2,3,4]){
   const issues=await page.evaluate(j=>{
-   state.road.theme=j===2?1:0;state.road.best=Array(j*50).fill(5);state.room=Array(5).fill(j)
+   state.road.theme=j===2?1:0;state.road.gifts=Array.from({length:j*5},(_,i)=>i);state.room=Array(5).fill(j)
    const errors=[]
-   for(let i=4;i>=0;i--)for(let k=2;k>=0;k--){
+   for(let i=4;i>=0;i--)for(let k=4;k>=0;k--){
     room.i=i;room.j=k;renderRoom()
     const html=document.documentElement
     if(html.scrollHeight>innerHeight+1||html.scrollWidth>innerWidth+1)errors.push([i,k,html.scrollWidth,html.scrollHeight])
@@ -852,16 +854,51 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
  }
 }
 await page.setViewportSize({width:320,height:568})
-await page.evaluate(()=>{trip={k:99,road:true,advanced:true,id:roadGames[99],answers:Array(5).fill(true)};show('dock')})
-await page.screenshot({path:out+'prize.png',fullPage:true})
 console.log('room layouts done')
-await click('[data-prize="100"]')
+// A branch chest gives its item: the item rises over the chest and one tap takes it to the cabin.
+await page.evaluate(()=>{room=null;trip=null;state.road=readRoad({schema:2,best:Array(5).fill(5),gifts:[]});state.kept=[];state.room=[0,0,0,0,0];show('today')})
+await click('[data-gift="0"].btn')
+await page.waitForSelector('.treasure[open] .to-room',{state:'visible'})
+assert.match(await page.locator('#prize-name').textContent(),/Маяк/)
+await page.waitForFunction(()=>getComputedStyle(document.querySelector('.to-room')).visibility==='visible')
+await page.screenshot({path:out+'prize.png'})
+await click('.to-room')
+assert.deepEqual(await page.evaluate(()=>[room.i,room.j,cabinOwned().length,state.road.gifts.join(),document.querySelectorAll('.treasure[open]').length]),[3,1,1,'0',0])
 assert.equal(await page.evaluate(()=>view),'room')
+// One tap is enough: the item is already in its place, saved, and not marked as new.
+assert.deepEqual(await page.evaluate(()=>[state.room.join(),JSON.parse(localStorage.getItem(storageKey)).room.join(),document.querySelectorAll('.room-preview').length,state.unseen.length]),['0,0,0,1,0','0,0,0,1,0',0,0])
 await page.evaluate(()=>window.handleBack())
 assert.equal(await page.evaluate(()=>view),'today')
+// An 0.11.0 save with ten opened chests: Chip says once what turned up, new items carry a dot until they are looked at.
+await page.evaluate(()=>{
+ state.road=readRoad({schema:2,best:Array(50).fill(5),gifts:[0,1,2,3,4,5,6,7,8,9]});state.room=[0,0,0,0,0];persist()
+ const s=JSON.parse(localStorage.getItem(storageKey));delete s.kept;delete s.unseen;localStorage.setItem(storageKey,JSON.stringify(s))
+})
+await page.reload()
+const fresh=await page.evaluate(()=>state.unseen.length)
+assert(fresh>1)
+await click('[data-tab=progress]')
+assert.equal(await page.locator('[data-action=cabin] i').count(),1)
+await click('[data-action=cabin]')
+assert.equal(await page.locator('#chip-line').getAttribute('data-full'),'Я разобрал старые сундуки. Смотри, что нашлось')
+assert(await page.locator('.room-tabs i.new').count()>0)
+await page.evaluate(()=>{for(let i=0;i<5;i++)for(let j=0;j<5;j++){room.i=i;room.j=j;renderRoom()}})
+assert.deepEqual(await page.evaluate(()=>[state.unseen.length,document.querySelectorAll('.cabin i.new').length]),[0,0])
+await page.evaluate(()=>{room=null;show('progress')})
+assert.equal(await page.locator('[data-action=cabin] i').count(),0)
+// A chest whose item was already given in 0.11.0 is not empty: it holds the next missing item.
+await page.evaluate(()=>{state.road.best=Array(55).fill(5);show('today')})
+const had=await page.evaluate(()=>{const p=cabinGifts.find(p=>p.from===10);return [cabinAllowed(p.i,p.j),cabinOwned().length]})
+assert.equal(had[0],true)
+await click('[data-gift="10"].btn')
+await page.waitForFunction(()=>{const b=document.querySelector('.treasure[open] .to-room');return b&&getComputedStyle(b).visibility==='visible'})
+assert.equal(await page.evaluate(()=>cabinOwned().length),had[1]+1)
+await click('.to-room')
+await page.reload()
+assert.equal(await page.evaluate(()=>cabinOwned().length),had[1]+1)
 await page.evaluate(()=>{
  state.road=readRoad({best:[5],draft:{k:1,answers:[true,false]}})
- state.room=readCabin(null,1);persist();show('today')
+ state.kept=['0/1'];state.room=readCabin(null,[],state.kept);persist();show('today')
 })
 await click('[data-tab=progress]')
 await click('[data-action=cabin]')
@@ -876,9 +913,18 @@ await page.locator('[data-action=cabin]').scrollIntoViewIfNeeded()
 await page.screenshot({path:out+'room-home.png'})
 await click('[data-action=cabin]')
 await click('[data-action=room-next]')
-assert.deepEqual(await page.evaluate(()=>[room.i,room.j]),[1,1])
+assert.deepEqual(await page.evaluate(()=>[room.i,room.j]),[3,1])
+assert.match(await page.locator('.cabin').textContent(),/Это в сундуке\. Тихая бухта, ветка 1/)
 await click('[data-action=room-map]')
 assert.equal(await page.evaluate(()=>view),'today')
+// The chest of a closed branch cannot be seen yet, so the map stays with Chip. An open branch with a waiting chest is shown.
+await page.evaluate(()=>{enterRoom({i:4,j:2})})
+await click('[data-action=room-map]')
+assert.deepEqual(await page.evaluate(()=>[view,viewBranch,branchView().L===homeBranch(),branchView(19).open]),['today',null,true,false])
+const saved=await page.evaluate(()=>{const s=JSON.stringify(state.road);state.road=readRoad({schema:2,best:Array(55).fill(5),gifts:[0,1,2,3,4,5,6,7]});const p=cabinGifts.find(p=>p.from===9);enterRoom(p);return s})
+await click('[data-action=room-map]')
+assert.deepEqual(await page.evaluate(()=>[view,branchView().L,branchView(9).open]),['today',9,true])
+await page.evaluate(s=>{state.road=readRoad(JSON.parse(s));viewBranch=null;persist();render()},saved)
 await click('[data-tab=progress]');await click('[data-action=cabin]')
 for(let k=0;k<5;k++){
  await click('.spot-'+k)
@@ -970,13 +1016,20 @@ for(let j=0;j<total;j++){
    assert.deepEqual(await page.evaluate(()=>trip.board),b)
  }
 }
-assert.equal(await page.evaluate(()=>view),'dock','the last answer goes straight to the result')
+// 0.12 · The missed board comes back before the result, and the lesson ends only when it is solved.
+assert.equal(await page.evaluate(()=>view),'task','a miss is not the end of the lesson')
+await click('[data-action=fix-go]')
+const returned=()=>page.evaluate(()=>[trip.id,trip.q.n,[...trip.q.cells],trip.answers.length])
+const again=await returned()
+assert.equal(again[0],startBoard.id,'the missed game comes back with a new board')
+await page.reload();await begin()
+if(await page.locator('[data-action=fix-go]').count())await click('[data-action=fix-go]')
+assert.deepEqual(await returned(),again,'the return survives a restart')
+for(const v of await page.evaluate(()=>picksOf(trip.q)))await click('#trip-board [data-a="'+v+'"]')
+await go()
 const xp=await page.evaluate(()=>state.xp)
 assert(xp>0)
-await click('[data-action=dock-retry]')
-assert.deepEqual(await page.evaluate(()=>practice.items[0]),startBoard)
-for(const v of await page.evaluate(()=>[...practice.q.cells]))await click('#practice-board [data-a="'+v+'"]')
-await click('[data-action=practice-next]')
+assert.equal(await page.locator('[data-action=dock-retry]').count(),0)
 assert.deepEqual(await page.evaluate(()=>[view,state.xp,state.road.best[0]]),['dock',xp,4])
 await page.evaluate(()=>show('progress'))
 await page.fill('#nickname','ashap')
@@ -1050,7 +1103,7 @@ for(const lang of ['ru','en']){
       if(['seats','code','hops','hide'].includes(t.id))q.show=false
       t.paint()
       check('task '+k+' '+t.id)
-      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd])
+      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:q.prints||[q.answer??q.changed??q.odd])
       for(const a of taps)tripPick(String(a))
       if(!q.done?.ok)throw Error('wrong '+t.id)
       check('answer '+k+' '+t.id)
@@ -1274,24 +1327,29 @@ await click('[data-tab=games]')
 await page.waitForFunction(()=>!!music?.buffer,null,{timeout:5000})
 const sounds=await page.evaluate(async()=>{
   await clipsReady;await trackReady
-  const names=Object.keys(bank),buf=bank.shore
+  // 0.11.2: sounds of places are decoded one at a time, here all five on purpose.
+  const places=[0,1,2,3,4].map(i=>'place'+i),keep={...bank}
+  for(const n of places)await decodeClip(n)
+  const nature=places.map(n=>[Math.round(bank[n].duration),bank[n].numberOfChannels,bank[n].sampleRate,bank[n].getChannelData(0).some(v=>Math.abs(v)>.01)])
+  for(const n of places)if(!keep[n])delete bank[n]
+  const names=Object.keys(bank).filter(n=>!/^place/.test(n)),buf=bank.shore
   const silent=names.filter(name=>!bank[name].getChannelData(0).some(v=>Math.abs(v)>.001))
   const loop=music.loop
   stopClips()
-  const voiceClip=syllableFor('чу',0)
+  voice.checked=true;state.voice=true;sayAloud(voicePlan('Привет'));const voiceClip=[...playing].find(([,kind])=>kind==='speech')?.[0]
   const hitClip=tone('hit',5)
-  const routed=voiceClip.buffer===bank.oo&&hitClip.buffer===bank.hit4
+  const routed=voiceClip.buffer===bank.voice&&hitClip.buffer===bank.hit4
   voice.checked=false;stopClips('speech')
-  const muted=!syllableFor('чи',1)&&!playing.has(voiceClip)&&playing.has(hitClip)
+  const muted=!sayAloud(voicePlan('Привет'))&&!playing.has(voiceClip)&&playing.has(hitClip)
   sound.checked=false;stopClips();musicFollow()
   const stopped=!music&&!playing.size&&!tone('time')
   voice.checked=sound.checked=true;musicFollow()
   const resumed=music?.buffer===buf
   window.pauseIfPlaying()
-  return [names.length,silent,Math.round(buf.duration*10),loop,routed,muted,stopped,resumed,!music]
+  return [names.length,silent,Math.round(buf.duration*10),loop,routed,muted,stopped,resumed,!music,nature,buf.sampleRate]
 })
-assert.deepEqual(sounds,[27,[],1536,true,true,true,true,true,true])
-console.log('0.7.4 · All 28 audio files decoded, music loop, independent voice mute and background stop passed')
+assert.deepEqual(sounds,[24,[],1536,true,true,true,true,true,true,Array(5).fill([22,1,16000,true]),24000])
+console.log('0.7.4 · All audio files decoded, music loop, independent voice mute and background stop passed')
 })
 
 part('reveals',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
@@ -1359,9 +1417,10 @@ for(const lang of ['ru','en']){
           if(game.id==='pair')q.selected=q.pair[0]
           drawStage()
           const key=q.answer??q.changed??q.odd
-          const a=[...document.querySelectorAll('#stage [data-a]')].find(el=>!el.disabled&&el.dataset.a!==String(key))?.dataset.a
+          const a=[...document.querySelectorAll('#stage [data-a]')].find(el=>!el.disabled&&el.dataset.a!==String(key))?.dataset.a??'0'
+          const wrong=game.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):a
           if(game.id==='flash')q.found.add(Number(a))
-          q.done={ok:false,a}
+          q.done={ok:false,a:wrong}
           drawStage();runHint();check(name+' hint')
         }
         stopRun()
@@ -1414,25 +1473,81 @@ for(const lang of ['ru','en']){
   await page.emulateMedia({reducedMotion:'no-preference'})
   await page.evaluate(()=>{
     const k=19,pack=newPack(k)
-    state.road=readRoad({best:Array(19).fill(5)});state.room=readCabin(null,k)
+    state.road=readRoad({best:Array(19).fill(5)})
     trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true}
     state.xp=495;state.seenLevel=1;roadSave(trip,true);show('dock')
   })
   assert.equal(await page.evaluate(()=>!!$('dialog.level-up[open]')),true)
   await click('.level-up .btn')
-  await click('.room-prize')
-  assert.equal(await page.evaluate(()=>view==='room'),true)
-  await click('[data-action=room-back]')
+  assert.equal(await page.locator('.dock .room-prize,[data-prize]').count(),0)
+  await click('[data-action=chart]')
   assert.equal(await page.evaluate(()=>view==='today'&&!trip),true)
 }
 console.log('0.7.5 · Background guards, music position, a new place, level-up over the result and room return passed')
 })
 
 
+part('warmup',async({page,click,console})=>{
+ // 0.11.2: a mistake from an earlier day opens the next new lesson. It is not timed and not counted.
+ const start=(day,extra='')=>page.evaluate(([day,extra])=>{
+  if(view==='welcome')leaveWelcome()
+  trip=null;state.sound=false;state.road=readRoad({schema:2,best:[5,5],gifts:[]});for(const g of GAMES)state.plays[g.id]=1
+  const today=dateKey(new Date()),back=n=>{const d=new Date();d.setDate(d.getDate()-n);return dateKey(d)}
+  state.mentor=readMentor({count:3,levels:{},due:[{id:'arith',stage:4,seed:77,after:5,day:extra==='today'?today:back(day)}]})
+  persist();show('today')
+ },[day,extra])
+ const go=async()=>{await click('.branch-card [data-stop]');await page.waitForTimeout(350);if(await page.evaluate(()=>view!=='task'))await click('main .btn-primary');await page.waitForFunction(()=>view==='task')}
+ for(const right of [true,false]){
+  await start(1);await go()
+  assert.deepEqual(await page.evaluate(()=>[trip.warm?.entry.id,!!trip.clock,document.querySelector('#path-progress').textContent.trim(),trip.answers.length]),['arith',false,'Сначала вчерашняя ошибка',0])
+  await page.evaluate(right=>{const q=trip.q;tripPick(String(right?q.answer:[...document.querySelectorAll('.stage [data-a]')].map(b=>b.dataset.a).find(a=>a!==String(q.answer))))},right)
+  await page.waitForTimeout(200)
+  assert.deepEqual(await page.evaluate(()=>[trip.answers.length,state.mentor.due.map(d=>d.id+(d.day===dateKey(new Date())?' today':' old')).join()]),[0,right?'':'arith today'])
+  assert.equal(await page.evaluate(()=>document.querySelector('#path-progress').textContent.trim()),right?'Исправлено':'Вернёмся к ней завтра')
+  if(!right)await click('[data-action=onward]')
+  await page.waitForFunction(()=>!trip.warm&&!!trip.clock)
+  assert.equal(await page.evaluate(()=>trip.answers.length),0)
+ }
+ await start(5);await go();assert.equal(await page.evaluate(()=>document.querySelector('#path-progress').textContent.trim()),'Сначала прошлая ошибка')
+ await start(0,'today');await go();assert.equal(await page.evaluate(()=>!!trip.warm),false)
+ console.log('0.11.2 · An old mistake opens the lesson, costs no time and no star; today\'s mistake waits')
+})
+part('chip',async({page,click,console})=>{
+ await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.sound=false;state.road=readRoad({schema:2,best:[5,5],gifts:[]});show('today');flown=true})
+ const cls=()=>page.evaluate(()=>[...chipHost().classList].filter(c=>['drowsy','asleep'].includes(c)).join())
+ assert.equal(await cls(),'')
+ await page.evaluate(()=>{idleFrom=performance.now()-(NAP.today-3)*1000})
+ await page.waitForFunction(()=>chipHost().classList.contains('drowsy'))
+ await page.evaluate(()=>{idleFrom=performance.now()-(NAP.today+1)*1000})
+ await page.waitForFunction(()=>chipHost().classList.contains('asleep')&&!chipHost().classList.contains('drowsy'))
+ await click('.walker')
+ assert.equal(await cls(),'')
+ assert.equal(await page.locator('.tip').first().textContent(),'Я не спал. Я думал')
+ // He never dozes off while a person thinks over a task.
+ assert.deepEqual(await page.evaluate(()=>[NAP.task,NAP.practice]),[undefined,undefined])
+ // Reduced motion: he never dozes off.
+ await page.emulateMedia({reducedMotion:'reduce'})
+ await page.evaluate(()=>{show('today');idleFrom=performance.now()-60000});await page.waitForTimeout(1300)
+ assert.equal(await cls(),'')
+ // Sounds of places: one at a time, only on the path, silent with the music off.
+ await page.emulateMedia({reducedMotion:'no-preference'})
+ await page.evaluate(()=>{state.sound=sound.checked=true;state.music=musicToggle.checked=true;state.musicVolume=state.musicVolume||50;state.road=readRoad({schema:2,best:Array(60).fill(5),gifts:[0,1,2,3,4,5,6,7,8,9,10,11]});viewBranch=0;show('today');unlockSound()})
+ const place=n=>page.waitForFunction(n=>(nature?.p??null)===n,n)
+ for(const p of [0,1,2,0]){await page.evaluate(p=>{viewBranch=p*4;render()},p);await place(p)}
+ await page.evaluate(()=>{for(const p of [1,2,3,0,2]){viewBranch=p*4;render()}});await place(2)
+ assert(await page.evaluate(()=>Object.keys(bank).filter(k=>/^place/.test(k)).length<=2))
+ await page.evaluate(()=>show('games'));await place(null)
+ await page.evaluate(()=>show('today'));await page.waitForFunction(()=>!!nature)
+ await page.evaluate(()=>{musicToggle.checked=false;musicToggle.dispatchEvent(new Event('change'))});await place(null)
+ console.log('0.11.2 · Nap, waking phrase, reduced motion and sounds of places passed')
+})
+
 ;(async()=>{
 const only=process.argv.slice(2),queue=parts.filter(([n])=>!only.length||only.includes(n)),failed=[]
 // The clock of a real sound device can stand still when the computer sleeps. The built-in silent output always runs.
 const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--disable-audio-output'],chromiumSandbox:!process.env.CHROME_NO_SANDBOX,timeout:20000})
+// The first AudioContext of a browser starts its audio service, which can take seconds. The first parts must not wait for it.
+{const warm=await browser.newPage();await warm.evaluate(()=>void new AudioContext());await warm.close()}
 const worker=async()=>{for(let next;next=queue.shift();){
  const [name,run]=next,log=[],from=Date.now();let kit
  try{kit=await open(browser,name,log);await run(kit)}

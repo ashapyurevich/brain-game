@@ -23,7 +23,7 @@ for(const lang of ['ru','en']){
  const marks=await page.evaluate(()=>{state.road=readRoad({best:[5,4,5,3,5,5,4],chests:[]});state.road.gifts=[0];show('today')
   return [5,6,7,8,9].map(k=>[...document.querySelector(`.stop-hit[data-lesson="${k}"]`).classList].find(c=>['locked','perfect','passed','open'].includes(c)))})
  assert.deepEqual(marks,['perfect','passed','open','locked','locked'])
- // A miss: when the reason only repeats what the board now shows, Chip says the short line.
+ // A miss: Chip says why, in words about what is on the board.
  const hints=await page.evaluate(()=>{
   const out=[]
   for(let k=0;k<100&&out.length<12;k+=7){
@@ -35,18 +35,11 @@ for(const lang of ['ru','en']){
   }
   return out})
  assert(hints.length>=3,'too few misses: '+hints.length)
- const flat=x=>String(x).replace(/[\s.,]+/g,'').toLowerCase()
- const short=lang==='en'?'The right answer is marked on the board':'Верный ответ отмечен на поле'
- for(const [why,said,board] of hints){
-  const echo=flat(why).length>=5&&flat(board).includes(flat(why))
-  assert.equal(said,echo?short:why.replace(/\.$/,''),'hint for '+why)
+ for(const [why,said] of hints){
+  assert(why.length>=5&&!/undefined|NaN|[!—]/.test(why),'reason '+why)
+  assert.equal(said.replace(/\u00a0/g,' '),why.replace(/\u00a0/g,' '),'hint for '+why)
  }
- console.log('  '+lang+': '+hints.length+' misses, '+hints.filter(h=>h[1]===short).length+' shortened')
- // A miss with a reasoning hint keeps the reasoning.
- const kept=await page.evaluate(()=>{
-  const why='Сложи два последних числа. 14 + 23 = 37';
-  return freshHint(why,{textContent:'5 9 14 23 ?'})===why&&freshHint('10',{textContent:'9+1=10'})==='10'})
- assert(kept)
+ console.log('  '+lang+': '+hints.length+' misses, each with its reason')
  // The result: percent, time and the way to the next rank, one main button.
  const line=await page.evaluate(()=>{const c=taskCount(trip);trip.answers=Array.from({length:c},(_,i)=>i!==1);trip.spent=42000;roadSave(trip,true);show('dock');
   return [document.querySelector('.hung').getAttribute('aria-label'),Math.round(100*(c-1)/c),trip.xp,document.querySelectorAll('.road-end .btn-primary').length]})

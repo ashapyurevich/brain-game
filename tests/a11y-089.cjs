@@ -14,10 +14,12 @@ const ALLOW=[
  [/^contrast (span\.stroop|button\.ans\.small\[data-a\]) /,'stroop',/play stroop/],
  // The seven day columns in «Ответы» fill the whole card width with no gap, so they cannot be wider.
  [/^target button\[data-history\] /,null,/progress/],
+ // The letters of the note stand in rows like keys of a phone keyboard: six and a half in a row, 39 by 48 with gaps.
+ [/^target button\[data-a\] /,'typo',/play typo/],
  // The rank number stands on a yellow SVG leaf, and the chosen pace stands on a white sliding pill (::before). The audit sees only the header behind them.
  [/^contrast \.badge>b /,'badge',/./],[/^contrast \.seg>button\[data-diff\] /,'seg',/games/],
  // White numbers stand on painted balloons (at least 3.4 : 1 for this large bold text). The audit sees only the yellow page behind them.
- [/^contrast b\.num /,'pop',/play pop/],
+ [/^contrast b\.num(\.long|\.wide)* /,'pop',/play pop/],
 ]
 
 const audit=min=>{

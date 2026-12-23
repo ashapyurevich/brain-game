@@ -1,0 +1,11 @@
+<resources>
+    <style name="BrainGameTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#4F9D5A</item>
+        <item name="android:windowBackground">#0F525A</item>
+        <item name="android:windowSplashScreenBackground">#0F525A</item>
+        <item name="android:statusBarColor">#0F525A</item>
+        <item name="android:navigationBarColor">#0F525A</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

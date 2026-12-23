@@ -32,6 +32,8 @@ const context = vm.createContext({
   performance: { now() { return time; } }, setTestTime(value) { time = value; }
 });
 new vm.Script(script).runInContext(context);
+// Неразрывные пробелы держат строку на экране, для сравнения текста они обычные
+vm.runInContext("{const say=explainPick;explainPick=(...a)=>say(...a).replace(/\u00a0/g,' ')}",context);
 vm.runInContext(`
   for (const game of GAMES) {
     for (let stage = 0; stage <= MAX_LEVEL; stage++) {
@@ -46,7 +48,8 @@ vm.runInContext(`
           assert.equal(q.opts.length, stage < 5 ? 3 : 4);
           q.hidden = true;
         }
-        if (q.answer !== undefined) assert.equal(game.pick(q, (game.id === 'lamp' ? 't' : '') + q.answer), 'ok', game.id);
+        if (game.id === 'fold') q.prints.forEach((p, i) => assert.equal(game.pick(q, String(p)), i < q.prints.length - 1 ? 'part' : 'ok', 'fold'));
+        else if (q.answer !== undefined) assert.equal(game.pick(q, (game.id === 'lamp' ? 't' : '') + q.answer), 'ok', game.id);
       }
     }
   }
@@ -354,21 +357,24 @@ vm.runInContext(`
         assert.equal(g.pick(q,q.changed),'ok');
       }
       if(g.id==='fold'){
-        const {n,answer:a,start:b}=q;
-        assert(a>=0&&a<n*n&&a!==b);
-        const x=b%n,y=Math.floor(b/n);
-        assert.deepEqual([a%n,Math.floor(a/n)],[[n-1-x,y],[x,n-1-y],[y,x],[n-1-y,n-1-x]][q.axis]);
+        const {n,line}=q;
+        assert.equal(q.blots.length,stage<5?1:stage<10?2:3);assert.equal(new Set([...q.blots,...q.prints]).size,q.blots.length*2,'no print under a blot');
+        q.blots.forEach((b,i)=>{
+          const x=b%n,y=Math.floor(b/n),a=q.prints[i];
+          assert.deepEqual([a%n,Math.floor(a/n)],[[2*line-1-x,y],[x,2*line-1-y],[y,x],[n-1-y,n-1-x]][q.axis],'fold '+stage+'/'+seed);
+          assert(a>=0&&a<n*n);
+        });
       }
       if(g.id==='change')assert.equal(q.bill-q.prices.reduce((a,b)=>a+b),q.answer);
       if(g.id==='queue'){
-        const rank=Object.fromEntries(q.opts.map(name=>[name,0]));
+        const rank=Object.fromEntries(q.order.map(o=>[o.kind,0])),line=q.order.map(o=>o.kind);
         for(const [a,rel,b] of q.clues) {
-          const [first,second]=rel==='за'?[b,a]:[a,b];
-          assert.equal(q.order.indexOf(first)+1,q.order.indexOf(second));
+          const [first,second]=rel==='after'?[b,a]:[a,b];
+          assert.equal(line.indexOf(first)+1,line.indexOf(second));
           rank[second]++;
         }
         assert.equal(Object.values(rank).filter(x=>x===0).length,1);
-        assert.equal(q.order[q.rank],q.answer);
+        assert.equal(q.order[q.rank].kind,q.answer);assert.equal(new Set(line).size,line.length);
       }
     }
   }
@@ -476,7 +482,7 @@ vm.runInContext(`
       assert.equal(run.qTimer,null);
       setTestTime(11500);tap(good);tap(good);
       assert.equal(run.q,q);assert.equal(q.found.size,1);assert.equal(run.wrong,0);
-      setTestTime(12000);tap(bad);
+      setTestTime(12000);for(let i=0,n=q.cells.size-1;n;i++)if(!q.cells.has(i)){tap(i);n--}
       assert.equal(q.done.ok,false);assert.equal(run.wrong,1);
       setTestTime(13200);tick();assert.equal(run.left,59000);
       completeTimer();assert.notEqual(run.q,q);
@@ -507,7 +513,8 @@ vm.runInContext(`
     assert(!GAME.path.render(q).includes('route-trace'));
     q.done={ok:false,a:String((q.answer+1)%(q.n*q.n))};
     const trace=routeTrace(q);
-    assert(trace.includes('cx="'+(q.answer%q.n+.5)+'" cy="'+(Math.floor(q.answer/q.n)+.5)+'"'));
+    assert(trace.includes((q.answer%q.n+.5)+','+(Math.floor(q.answer/q.n)+.5)+'" pathLength'),'the line ends on the answer');
+    assert.equal(trace.split('rotate(').length-1,q.moves.length,'an arrowhead on every step');
     assert(GAME.path.render(q).includes(trace));
   }
   startFlow('single',['flash'],'medium');
@@ -528,16 +535,28 @@ vm.runInContext(`
       assert.deepEqual(q.opts.filter(v=>q.digits.includes(v)),[q.answer]);
       g.start(q,(ms,fn)=>fn(),()=>{});
     }
-    if(id==='typo')assert.deepEqual(q.top.flatMap((v,i)=>v===q.bottom[i]?[]:[i]),[q.answer]);
-    if(id==='beads')assert.equal(q.row[(q.hole+q.row.length/2)%q.row.length],q.answer);
+    if(id==='typo'){
+      const diff=q.top.flatMap((v,i)=>v===q.bottom[i]?[]:[i]);
+      assert.deepEqual(diff,q.twin<0?[q.answer]:[q.answer,q.twin]);assert(!diff.some(i=>q.top[i]===' '||q.bottom[i]===' '));
+      if(q.twin>=0){assert.equal(q.twin,q.answer+1);assert.equal(g.pick(q,String(q.twin)),'ok')}
+    }
+    if(id==='beads'){
+      assert(q.row.length>=2*q.n);q.row.forEach((v,i)=>i>=q.n&&assert.equal(v,q.row[i-q.n]));assert.equal(q.row[q.hole],q.answer);
+      // Whatever other bead stands in the hole, no shorter pattern explains the string.
+      for(const other of q.opts)if(other!==q.answer){
+        const row=q.row.slice();row[q.hole]=other;
+        for(let p=1;p<=row.length/2;p++)assert(!row.every((v,i)=>i<p||v===row[i-p]),'second answer '+row+' / '+p);
+      }
+    }
     if(id==='cargo')assert.equal(q.left.reduce((a,b)=>a+b),q.right.reduce((a,b)=>a+b)+q.answer);
     if(id==='helm'){
       let d=q.start;
-      for(const step of q.steps)d=(d+(step===1?1:3))%4;
+      for(const step of q.steps)d=(d+step+4)%4;
       assert.equal(q.answer,d);
     }
     assert.equal(g.pick(q,String(q.answer)),'ok');
-    assert.equal(g.pick(q,String(q.answer+1)),'bad');
+    const wrong=q.opts?q.opts.find(v=>v!==q.answer):q.top.findIndex((c,i)=>c!==' '&&i!==q.answer&&i!==q.twin);
+    assert.equal(g.pick(q,String(wrong)),'bad',id);
   }
   assert.equal(readMail({scores:[0,5],hat:4,draft:{k:1,answers:[true]}}).hat,0);
   assert.equal(readMail({draft:{k:0,answers:[1]}}).draft,null);
@@ -586,7 +605,7 @@ vm.runInContext(`
     if(cup.id==='missing')q.hidden=true;
     if(cup.id==='switch')q.phase='find';
     if(['hops','hide'].includes(cup.id)){clearTimeout(cup.timer);q.show=false;}
-    const inputs=q.taps?q.taps:cup.id==='lamp'?['t'+q.answer]:cup.id==='flash'?[...q.cells]:cup.id==='hops'?q.cells:cup.id==='order'?q.pos:q.pair||[q.answer??q.changed??q.odd];
+    const inputs=q.taps?q.taps:q.prints?q.prints:cup.id==='lamp'?['t'+q.answer]:cup.id==='flash'?[...q.cells]:cup.id==='hops'?q.cells:cup.id==='order'?q.pos:q.pair||[q.answer??q.changed??q.odd];
     for(const a of inputs)cupPick(String(a));
   }
   shortRounds.checked=false;
@@ -734,8 +753,9 @@ vm.runInContext(`
       assert.equal(new Set(q.opts).size,q.opts.length,id);
       assert(q.opts.includes(q.answer));
       if(id==='seats'){
-        assert.equal(q.row.length,3+Math.floor(stage/4));
+        assert.equal(q.row.length,stage<2?3:stage<5?4:stage<10?5:stage<15?6:7);
         assert.equal(new Set(q.row).size,q.row.length);
+        assert.equal(new Set(q.cast.map(c=>c.kind+'/'+c.coat)).size,q.row.length,'nobody looks the same');
         assert.equal(q.row[q.anchor+q.delta],q.answer);
         assert(q.opts.every(v=>q.row.includes(v)&&v!==q.row[q.anchor]));
         assert.equal(game.pick(q,q.answer),null);
@@ -743,17 +763,18 @@ vm.runInContext(`
       }else if(id==='shoal'){
         const count=q.fish.filter(f=>f.right===q.right&&
           (q.band==null||f.band===q.band)&&(!q.bubble||f.bubble)).length;
+        assert(!q.bubble||q.fish.some(f=>f.bubble===false)||q.answer===q.fish.length);
         assert.equal(count,q.answer);
         assert(q.opts.every(n=>n>=0&&n<=q.fish.length));
       }else if(id==='vault'){
-        const fits=(v,h)=>v.split('').reduce((n,c,i)=>n+(c===h.guess[i]),0)===h.hits;
-        assert.equal(q.hints.length,stage<5?1:stage<14?2:3);
-        assert.equal(q.choices.length,stage<2?2:4);
-        assert.equal(new Set(q.choices).size,q.choices.length);
-        assert.deepEqual(q.choices.filter(v=>q.hints.every(h=>fits(v,h))),[q.choices[q.answer]]);
-        for(const hint of q.hints){
-          assert(q.choices.filter(v=>q.hints.every(h=>h===hint||fits(v,h))).length>=2);
+        const mark=(v,s)=>[...s].map((c,i)=>v[i]===c?2:v.includes(c)?1:0),fits=(v,h)=>mark(v,h.guess).join()===h.marks.join();
+        assert.equal(q.choices.length,4);assert.equal(new Set(q.choices).size,4);
+        for(const h of q.hints){
+          assert.deepEqual([...codeMarks(q.choices[q.answer],h.guess)],[...h.marks]);assert(fits(q.choices[q.answer],h));
+          if(stage<5)assert(!h.marks.includes(1),'the first locks only know in place and absent');
         }
+        assert.deepEqual(q.choices.filter(v=>q.hints.every(h=>fits(v,h))),[q.choices[q.answer]]);
+        for(const v of q.choices)assert(new Set(v).size===v.length&&v.length===(stage<12?3:4));
       }else if(id==='ferry'){
         assert(q.start<q.end&&q.end<27*60);
         assert.equal(q.end-q.start,q.answer);
@@ -770,12 +791,12 @@ vm.runInContext(`
         const ok=value===q.answer;
         assert.equal(game.pick(q,String(value)),ok?'ok':'bad');
         q.done={ok,a:String(value)};
-        assert(!/undefined|NaN/.test(lesson(id,q)),id);
+        assert(!/undefined|NaN/.test(explainPick(id,q)),id);assert.equal(!!explainPick(id,q),!ok,id+' explains only a miss');
         q.done=null;
       }
     }
   }
-  console.log('10,000 seeded boards: unique answers, every lock clue needed, masks, travel times, neighbours and fish counts passed');
+  console.log('10,000 seeded boards: unique answers, locks, masks, travel times, neighbours and fish counts passed');
 }
 `,context);
 vm.runInContext(`
@@ -874,50 +895,72 @@ vm.runInContext(`
 `,context);
 vm.runInContext(`
 {
-  assert.deepEqual(cabinPrizes(100).map(p=>p.at),[1,4,8,12,16,20,40,60,80,100]);
-  assert.equal(new Set(cabin.flatMap(r=>r[4].map(v=>v[0]))).size,15);
-  assert.deepEqual(readCabin([null,1,'2',-1,3],4),[0,1,0,0,0]);
-  assert.deepEqual(readCabin([2,2,2,2,2],79),[2,2,2,0,0]);
-  assert.deepEqual(readCabin([2,2,2,2,2],100),[2,2,2,2,2]);
-  state.road=readRoad(null);
-  state.room=readCabin(null,0);
+  // 0.11.2: every branch chest holds exactly one cabin item, four from each place, and names never repeat.
+  assert.deepEqual(cabinGifts.map(p=>p.from),Array.from({length:20},(_,i)=>i));
+  assert.equal(new Set(cabin.flatMap(r=>r[4].map(v=>v[0]))).size,25);
+  assert(cabin.every(r=>r[4].length===5&&r[4][0][1]===null));
+  for(const {i,j} of cabinGifts){
+    assert(!/undefined|NaN/.test(cabinIcon(i,j)+rugTop(Math.min(j,4))));
+    const line=roomLine(i,j);assert(line&&typeof line==='string',i+'/'+j);
+  }
+  assert.deepEqual(readCabin([null,1,'2',-1,9],[12],[]),[0,1,0,0,0]);
+  assert.deepEqual(readCabin([2,2,2,2,2],[3,7,11],[]),[2,2,2,0,0]);
+  // An 0.11.0 save: items came for lessons. What was owned stays, chests opened earlier give their items.
+  assert.deepEqual(readKept(undefined,0),[]);
+  assert.deepEqual(readKept(undefined,16),['0/1','1/1','2/1','3/1','4/1']);
+  assert.equal(readKept(undefined,100).length,10);
+  assert.deepEqual(readKept([],100),[]);
+  assert.deepEqual(readKept(['4/2','9/9',7,'0/0'],0),['4/2']);
+  {
+    const before=JSON.stringify({...state,days:[...state.days],stamps:[...state.stamps]}),old=JSON.parse(before);
+    delete old.kept;old.road={schema:2,best:Array(42).fill(5),gifts:[0,1]};old.room=[2,2,1,1,1];
+    localStorage.setItem(storageKey,JSON.stringify(old));state=loadProgress();
+    assert.deepEqual(state.room,[2,2,1,1,1]);
+    assert.deepEqual(state.kept,['0/1','1/1','2/1','3/1','4/1','0/2','1/2']);
+    assert(cabinAllowed(3,1)&&cabinAllowed(2,3)&&!cabinAllowed(0,3));
+    persist();state.road.best=Array(100).fill(5);persist();state=loadProgress();
+    assert.equal(state.kept.length,7,'lessons no longer give items');
+    localStorage.setItem(storageKey,before);state=loadProgress();
+  }
+  state.road=readRoad(null);state.kept=[];
+  state.room=readCabin(null,[],[]);
   persist();state=loadProgress();
   assert(Object.keys(state.records).length>0);assert(state.garden.goal?.need>=3);
   const original=JSON.stringify([state.garden,state.mail,state.voyage,state.plan,state.daily,state.records]);
   for(let k=0;k<100;k++){
-    const expected=nextGift()?.at===k+1;
     // Out of time with too few right answers: nothing moves. A lesson played to the end always counts.
     const t={road:true,k,id:roadGames[k],answers:[true,true,false,false,false],timeUp:true};
     roadSave(t,true);
-    assert.equal(roomReward(t),'');
     assert.equal(state.road.best.length,k);
     t.timeUp=false;roadSave(t,true);
     assert.equal(state.road.best[k],3);
-    assert.equal(!!roomReward(t),expected);
-    const earned=cabinPrizes();
-    assert.equal(earned.length,cabinPrizes(100).filter(x=>x.at<=k+1).length);
-    roadSave(t,true);assert.equal(roomReward(t),'');
-    assert.deepEqual(cabinPrizes(),earned);
+    assert.equal(cabinOwned().length,0,'a lesson alone gives no item');
     persist();state=loadProgress();
-    assert.deepEqual(cabinPrizes(),earned);
+    assert.equal(cabinOwned().length,0);
+  }
+  for(let L=0;L<20;L++){
+    assert.equal(nextGift().from,L);
+    state.road.gifts.push(L);persist();state=loadProgress();
+    assert.deepEqual(cabinOwned().map(p=>p.from),Array.from({length:L+1},(_,i)=>i));
   }
   assert.equal(nextGift(),undefined);
   assert.equal(JSON.stringify([state.garden,state.mail,state.voyage,state.plan,state.daily,state.records]),original);
-  for(let code=0;code<243;code++){
-    const layout=cabin.map((_,k)=>Math.floor(code/3**k)%3);
-    assert.deepEqual(readCabin(layout,100),layout);
+  for(let code=0;code<3125;code+=7){
+    const layout=cabin.map((_,k)=>Math.floor(code/5**k)%5);
+    assert.deepEqual(readCabin(layout,state.road.gifts,[]),layout);
     const markup=cabinArt(layout,code%24);
     assert(!/undefined|NaN/.test(markup));
     for(let n=1;n<=3;n++){
       const q=roomPuzzle(layout,n,seeded(code*3+n));
       assert.deepEqual(q.before,layout);
       assert.equal(new Set(q.changes).size,n);
+      assert(q.after.every((v,i)=>v>=0&&v<5&&(q.changes.includes(i)?v!==layout[i]:v===layout[i])));
       assert.equal(q.after.filter((v,k)=>v!==layout[k]).length,n);
-      assert.deepEqual(readCabin(q.after,100),q.after);
+      assert.deepEqual(readCabin(q.after,state.road.gifts,[]),q.after);
       assert(q.changes.every(k=>q.before[k]!==q.after[k]));
     }
   }
-  console.log('Cabin: 100 timeouts, 100 first clears, 100 replays, 10 unique gifts, 243 layouts and 729 memory puzzles passed');
+  console.log('Cabin: 100 timeouts, 100 first clears, 100 replays, 20 chest items, 447 layouts and 1341 memory puzzles, an 0.11.0 save passed');
 }
 `,context);
 
@@ -1152,7 +1195,7 @@ vm.runInContext(`
       if(t.id==='missing')q.hidden=true;
       if(t.id==='switch')q.phase='find';
       if(['seats','code','hops','hide'].includes(t.id))q.show=false;
-      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:null)||(['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:[q.answer??q.changed??q.odd]);
+      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:null)||(['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:t.id==='fold'?q.prints:[q.answer??q.changed??q.odd]);
       const result=taps.map(a=>g.pick(q,String(a)));
       assert.equal(result.at(-1),'ok',k+' '+i+' '+t.id);
       t.answers.push(true);
@@ -1174,9 +1217,10 @@ vm.runInContext(`
       state.oldMissionDay=null;
     }
   }
-  assert.equal(played.size,GAMES.length,'the plan never asks for '+GAMES.filter(g=>!played.has(g.id)).map(g=>g.id));assert.equal(checks,20);
+  // «Найди знак» is too close to «Без пары» to teach something: it stays in the list of games only.
+  assert.equal(GAMES.filter(g=>!played.has(g.id)).map(g=>g.id).join(),'match','games the plan never asks for');assert.equal(checks,20);
   assert.deepEqual(lengths,new Set([4,5,6,7]));
-  assert.equal(cabinPrizes().length,10);
+  assert.equal(cabinOwned().length,20);
   const old=JSON.stringify([state.road.best,state.road.packs,state.records]);
   const key='2026-12-07',pack=weekPack(key);
   assert.deepEqual(pack,weekPack(key));
@@ -1243,7 +1287,7 @@ vm.runInContext(`{
         alternate++;variations++;
       }
       assert.equal(puzzleMessage(g.id,q),'');
-      q.done={ok:false,a:String(q.opts?.find(a=>a!==q.answer)??0)};
+      q.done={ok:false,a:g.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):String(q.opts?.find(a=>a!==q.answer)??0)};
       const why=explainPick(g.id,q);
       assert(why&&!/undefined|NaN|=>|PAPER|<[a-z]|[.]$/.test(why),g.id+' '+stage+' '+why);
       const text=puzzleMessage(g.id,q);
@@ -1342,10 +1386,11 @@ vm.runInContext(`{
     assert(!GAME.ferry.render(q).includes('class="stops"'));
     q.done={ok:false};assert(GAME.ferry.render(q).includes('class="stops"'));
     const fold=makeBoard(GAME.fold,stage,seed);
-    assert(!foldTrace(fold));fold.done={ok:false};assert(foldTrace(fold).includes('fold-trace'));
+    assert(!foldTrace(fold));fold.done={ok:false};assert.equal(foldTrace(fold).split('fold-way').length-1,fold.blots.length);
   }
-  assert.equal(tripMinutes({start:1438,end:1440,answer:2}),'24:00 − 23:58 = 2 мин');
-  assert.equal(tripMinutes({start:1430,end:1510,answer:80}),'10 + 60 + 10 = 80 мин');
+  const plain=s=>s.replace(/\\u00a0/g,' ');
+  assert.equal(plain(tripMinutes({start:1438,end:1440,answer:2})),'24:00 − 23:58 = 2 мин');
+  assert.equal(plain(tripMinutes({start:1430,end:1510,answer:80})),'Всего 1 ч 20 мин');
   console.log('0.7.4 · 800 ferry crossings, 800 reflections and two midnight boundaries passed');
 }`,context);
 
@@ -1531,7 +1576,7 @@ vm.runInContext(`{
   assert.equal(turned,10000);
   const q=makeBoard(GAME.parts,8,11);
   q.done={ok:false,a:String((q.answer+1)%q.choices.length)};
-  assert(/часть другой формы/.test(GAME.parts.explain(q)));
+  assert(/не на своём месте/.test(explainPick('parts',q)));
   GAME.parts.render(q);assert.equal(q.split.length,q.choices[q.answer][0].length);
   assert(!dailyGames(new Date(2026,0,5),true).includes('parts'),'legacy calendar unchanged');
   console.log('0.8.8 · Сборка: '+boards+' boards, one fitting pair each, turns from stage 11 passed');
@@ -1569,7 +1614,7 @@ vm.runInContext(`{
   assert.equal((GAME.hops.render(p).match(/cell lit/g)||[]).length,p.k);
   assert.equal(GAME.hops.pick(p,String(p.cells[1])),'bad');
   p.done={ok:false,a:String(p.cells[1])};
-  assert(/Верно 0 из/.test(GAME.hops.explain(p)));
+  assert.equal(explainPick('hops',p),'Начать нужно было с клетки 1');
   assert(GAME.hops.render(p).includes('cell bad'));
   assert(!dailyGames(new Date(2026,0,5),true).includes('hops'),'legacy calendar unchanged');
   console.log('0.8.8 · Путь Чипа: '+boards+' paths, chained playback, practice view passed');
@@ -1601,7 +1646,7 @@ vm.runInContext(`{
   const html=GAME.lone.render(q);
   assert.equal((html.match(/cell twin/g)||[]).length,1);
   assert(html.includes('cell hint'));
-  assert(/пара, она обведена/.test(GAME.lone.explain(q)));
+  assert(/есть пара, она в рамке/.test(explainPick('lone',q)));
   assert(!dailyGames(new Date(2026,0,5),true).includes('lone'),'legacy calendar unchanged');
   console.log('0.8.8 · Без пары: '+boards+' boards, one lone sign each, '+near+' with a look-alike passed');
 }`,context);
@@ -1647,7 +1692,7 @@ vm.runInContext(`{
 vm.runInContext(`{
   // 0.11 · Every board of the new games has one answer, follows its table and explains a miss.
   const seeds=i=>Math.imul(i*7919+13,2654435761)>>>0,each=(id,fn)=>{for(let stage=0;stage<20;stage++)for(let i=0;i<150;i++)fn(makeBoard(GAME[id],stage,seeds(i*20+stage)),stage,i)};
-  const why=(id,q,a)=>{q.done={ok:false,a:String(a)};const t=GAME[id].explain(q);assert(t&&!/undefined|NaN|[.]$/.test(t),id+' '+t);assert(!/undefined|NaN/.test(GAME[id].render(q)),id);return t};
+  const why=(id,q,a)=>{q.done={ok:false,a:String(a)};const t=explainPick(id,q);assert(t&&!/undefined|NaN|[.]$/.test(t),id+' '+t);assert(!/undefined|NaN/.test(GAME[id].render(q)),id);return t};
 
   each('hide',(q,stage)=>{
     assert(q.n>=3&&q.n<=6&&q.show&&q.step===-1);
@@ -1682,7 +1727,7 @@ vm.runInContext(`{
   each('pop',(q,stage)=>{
     const values=q.balls.map(b=>b.v);assert.equal(new Set(values).size,q.k);assert.deepEqual(values,values.slice().sort((a,b)=>a-b));
     assert.equal(new Set(q.balls.map(b=>b.slot)).size,q.k);for(const b of q.balls)if(b.sum)assert.equal(b.sum[0]+b.sum[1],b.v);
-    assert.equal(q.balls.some(b=>b.sum),stage>=12);assert(values[0]>0,'no negative numbers');
+    assert.equal(q.balls.some(b=>b.sum),stage>=4);assert(values[0]>0,'no negative numbers');
     const late=q.taps[2];assert.equal(GAME.pop.pick(q,String(late)),'bad');why('pop',q,late);q.done=null;
     const got=q.taps.map(a=>GAME.pop.pick(q,String(a)));assert.equal(got.at(-1),'ok');assert(got.slice(0,-1).every(r=>r==='part'));
   });
@@ -1692,13 +1737,13 @@ vm.runInContext(`{
       const p=level.find(p=>p.j===c||p.j===c-1);if(p)c=p.j===c?c+1:c-1}
     assert.equal(c,q.answer);assert(q.levels.length<=4,'rails stay steep '+stage);
     if(q.n>3)for(let l=1;l<q.levels.length;l++)assert(!q.levels[l].some(p=>q.levels[l-1].some(o=>o.j===p.j)),'no braid '+stage);assert(total>=1);
-    const t=ends[stage]??={n:q.n,mirror:0,same:0,all:0};t.all++;if(q.answer===q.n-1-q.start)t.mirror++;if(q.answer===q.start)t.same++;
+    const t=ends[stage]??={n:q.n,mirror:0,same:0,all:0};t.all++;if(q.answer===q.n-1-q.start)t.mirror++;if(2*q.start!==q.n-1)t.away=(t.away||0)+1;if(q.answer===q.start)t.same++;
     const end=railRoute(q,q.start).match(/([\\d.]+) [\\d.]+$/)[1];assert.equal(+end,+railX(q,q.answer),'the drawn track ends at the station');
     why('rails',q,(q.answer+1)%q.n);
   });
   for(const [stage,t] of Object.entries(ends)){
-    assert(Math.abs(t.mirror/t.all-1/t.n)<.16,'the station is not a mirror of the start '+stage+' '+t.mirror+'/'+t.all);
-    assert(Math.abs(t.same/t.all-1/t.n)<.16,'nor the same column '+stage+' '+t.same+'/'+t.all);
+    assert(Math.abs(t.mirror/t.away-1/(t.n-1))<.2,'the station is not a mirror of the start '+stage+' '+t.mirror+'/'+t.away);
+    assert.equal(t.same,0,'the train never ends where it starts '+stage);
   }
   each('sides',(q,stage)=>{
     const n=q.items.length,key=v=>v.map(o=>o.k).join();
@@ -1723,7 +1768,7 @@ vm.runInContext(`{
   }
   const spread=a=>Math.max(...a)/Math.min(...a);
   assert(spread(now)<3&&spread(before)>5,'spread '+spread(before).toFixed(1)+' -> '+spread(now).toFixed(1));
-  assert.equal(stageCount(20),5,'seven code boards become five');assert.equal(stageCount(93),6,'four compare boards become six');
+  assert.equal(stageCount(20),5,'seven code boards become five');assert.equal(stageCount(93),4,'the price game is slower than the old one');assert.equal(countIn(courses088,93),6,'a lesson started before 0.12 keeps its six');
   // A 0.8.7 draft of seven code boards keeps its seven boards.
   const old7=courseGames(20,courses087,stageCount087);assert.equal(old7.length,7);
   const r=readRoad({schema:2,best:Array(20).fill(5),packs:{20:{v:71,ids:old7,seeds:old7.map((_,i)=>i+9),levels:old7.map(()=>2)}},draft:{k:20,answers:[true,true,true,true,false]}});

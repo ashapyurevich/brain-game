@@ -6,14 +6,22 @@ import android.content.pm.PackageManager;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
+import android.view.PixelCopy;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
@@ -22,6 +30,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
@@ -58,6 +67,15 @@ public final class MainActivity extends Activity {
     private final android.graphics.drawable.ColorDrawable bottomStrip = new android.graphics.drawable.ColorDrawable(Color.WHITE);
     private boolean sheetOpen;
     private long lastBackAt;
+
+    /** Longest wait for the page at start, and for its drawing after a return. Then it is shown as it is. */
+    private static final long START_WAIT = 2500, RETURN_WAIT = 900;
+    /** Lies over the page while the page draws itself: a plain colour at start, the last seen picture after a return. */
+    private ImageView cover;
+    private Bitmap look;
+    private boolean pageReady;
+    private boolean stopped;
+    private int coverTurn;
 
     private boolean en() {
         return DailyReminder.english(this);
@@ -147,6 +165,13 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(BARS);
         root.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        cover = new ImageView(this);
+        cover.setScaleType(ImageView.ScaleType.MATRIX);
+        cover.setBackgroundColor(BARS);
+        cover.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        root.addView(cover, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        holdSplash();
         root.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
@@ -180,6 +205,16 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void haptic(String kind) {
             runOnUiThread(() -> performHaptic(kind));
+        }
+
+        /** The first screen is laid out and its fonts are in place. */
+        @JavascriptInterface
+        public void ready() {
+            runOnUiThread(() -> {
+                if (pageReady || isDestroyed()) return;
+                pageReady = true;
+                liftCover();
+            });
         }
 
         @JavascriptInterface
@@ -413,6 +448,11 @@ public final class MainActivity extends Activity {
         int to = barsDimmed ? mix(barsColor, SCRIM, SCRIM_ALPHA) : barsColor;
         tintBarIcons(barsDarkIcons && !barsDimmed);
         if (from == to) return;
+        // Nobody sees the page yet: the strips take its colour at once.
+        if (cover.getVisibility() == View.VISIBLE) {
+            root.setBackgroundColor(to);
+            return;
+        }
         barsAnimator = ValueAnimator.ofArgb(from, to);
         barsAnimator.setDuration(220);
         barsAnimator.addUpdateListener(animation -> root.setBackgroundColor((int) animation.getAnimatedValue()));
@@ -513,9 +553,121 @@ public final class MainActivity extends Activity {
         pendingChallenge = null;
     }
 
+    /** The system splash stays until the first screen is ready, so the player never sees it being put together. */
+    private void holdSplash() {
+        final long born = SystemClock.uptimeMillis();
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                boolean late = SystemClock.uptimeMillis() - born > START_WAIT;
+                if (!pageReady && !late) return false;
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                if (!pageReady) {
+                    pageReady = true;
+                    liftCover();
+                }
+                return true;
+            }
+        });
+    }
+
+    /**
+     * Android throws away the drawn page while the game is in the background and draws it back in pieces.
+     * The picture of the last screen hides that.
+     */
+    private void takeLook() {
+        int w = webView.getWidth(), h = webView.getHeight();
+        if (!pageReady || rendererGone || w == 0 || h == 0 || !webView.isAttachedToWindow()) return;
+        final Bitmap picture;
+        try {
+            picture = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        } catch (OutOfMemoryError e) {
+            return;
+        }
+        int[] at = new int[2];
+        webView.getLocationInWindow(at);
+        final int turn = coverTurn;
+        try {
+            PixelCopy.request(getWindow(), new Rect(at[0], at[1], at[0] + w, at[1] + h), picture, result -> {
+                if (result != PixelCopy.SUCCESS || turn != coverTurn || isDestroyed()) {
+                    picture.recycle();
+                    return;
+                }
+                Bitmap old = look;
+                look = picture;
+                cover.setImageBitmap(picture);
+                if (old != null) old.recycle();
+                if (stopped) showCover();
+            }, new Handler(Looper.getMainLooper()));
+        } catch (IllegalArgumentException e) {
+            // The window has no surface any more.
+            picture.recycle();
+        }
+    }
+
+    private void showCover() {
+        if (look == null) return;
+        cover.animate().cancel();
+        cover.setAlpha(1);
+        cover.setVisibility(View.VISIBLE);
+    }
+
+    /** Takes the cover away when the page under it is really on the screen. */
+    private void liftCover() {
+        final int turn = ++coverTurn;
+        if (cover.getVisibility() != View.VISIBLE) {
+            dropLook();
+            return;
+        }
+        cover.animate().cancel();
+        cover.setAlpha(1);
+        webView.postVisualStateCallback(turn, new WebView.VisualStateCallback() {
+            @Override
+            public void onComplete(long id) {
+                // The state is ready to be drawn. Two frames more and it has been drawn.
+                webView.postOnAnimation(() -> webView.postOnAnimation(() -> fadeCover(turn)));
+            }
+        });
+        webView.postDelayed(() -> fadeCover(turn), RETURN_WAIT);
+    }
+
+    private void fadeCover(int turn) {
+        if (turn != coverTurn || cover.getVisibility() != View.VISIBLE || cover.getAlpha() < 1) return;
+        cover.animate().alpha(0).setDuration(120).withEndAction(() -> {
+            if (turn != coverTurn) return;
+            cover.setVisibility(View.GONE);
+            dropLook();
+        }).start();
+    }
+
+    /** The phone was unfolded or turned while the game was away: the old picture has another size, its colour is enough. */
+    @Override
+    public void onConfigurationChanged(Configuration changed) {
+        super.onConfigurationChanged(changed);
+        if (look == null || cover.getVisibility() != View.VISIBLE) return;
+        cover.setBackgroundColor(look.getPixel(1, look.getHeight() - 2));
+        cover.setImageDrawable(null);
+    }
+
+    private void dropLook() {
+        cover.setImageDrawable(null);
+        cover.setBackground(null);
+        if (look != null) look.recycle();
+        look = null;
+    }
+
+    @Override
+    protected void onStop() {
+        stopped = true;
+        showCover();
+        super.onStop();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        stopped = false;
+        if (pageReady) liftCover();
         distribution.onResume();
         if (homeLoaded) webView.evaluateJavascript("window.resumeSounds && window.resumeSounds()", null);
         // Pending payments finish and refunds arrive while the game is closed.
@@ -527,7 +679,16 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
-        if (homeLoaded) webView.evaluateJavascript("window.pauseIfPlaying && window.pauseIfPlaying()", null);
+        takeLook();
+        // A running game turns into its pause screen: the picture must show that one.
+        if (homeLoaded) webView.evaluateJavascript("window.pauseIfPlaying && window.pauseIfPlaying()", done -> {
+            if (!isDestroyed() && !rendererGone) webView.postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long id) {
+                    if (!stopped && !isDestroyed()) webView.postOnAnimation(MainActivity.this::takeLook);
+                }
+            });
+        });
         super.onPause();
     }
 
