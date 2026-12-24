@@ -27,12 +27,14 @@ for(const motion of ['no-preference','reduce']){
   })
   assert.equal(miss[0],motion==='reduce'?'none':'step-back')
   assert.equal(miss[1],'26px')
-  // A finished lesson: saved first, then Chip hops along the branch. Out of time or reduced motion: no hop.
+  // A finished lesson: saved first, then Chip hops along the branch. A replayed lesson or reduced motion: no hop.
   const hop=await page.evaluate(()=>{
     const out=[]
-    const play=(best,right,timeUp=false)=>{
-      state.road=readRoad({best,chests:[]});const k=roadCurrent(),pack=newPack(k),n=taskCount({k,pack})
-      trip={k,id:pack.id,pack,answers:Array.from({length:n},(_,i)=>i<right(n)),road:true,timeUp};roadSave(trip,true)
+    // 0.12 · The campfire has its own screen after the first lesson of the day. Here it has been seen already.
+    state.fireDay=dateKey(new Date())
+    const play=(best,right,again=false)=>{
+      state.road=readRoad({best,chests:[]});const k=again?0:roadCurrent(),pack=newPack(k),n=taskCount({k,pack})
+      trip={k,id:pack.id,pack,answers:Array.from({length:n},(_,i)=>i<right(n)),road:true};roadSave(trip,true)
       out.push(JSON.stringify(roadHop),state.road.best.length)
       show('dock');leaveTrip()
       out.push(view,document.querySelector('.walker').getAnimations().length,roadHop)
@@ -46,7 +48,7 @@ for(const motion of ['no-preference','reduce']){
   assert.equal(hop[2],'today')
   assert.equal(hop[3],motion==='reduce'?0:1,'walk animation')
   assert.equal(hop[4],null,'hop used once')
-  assert.equal(hop[5],'null','no hop when the time ran out')
+  assert.equal(hop[5],'null','no hop after a replay')
   assert.equal(hop[8],0)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'map too wide')
   // 0.9.1 · The old shore home with its lantern gave way to the path; nothing to check there.

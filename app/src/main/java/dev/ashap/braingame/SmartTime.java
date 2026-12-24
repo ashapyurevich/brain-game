@@ -170,109 +170,109 @@ final class SmartTime {
 
     // Lines are Chip's own voice: «ты», short, a joke rather than blame. {n} is the streak with its word.
     static final String[] RU_FIRST = {
-            "Чип ждёт на берегу. Три минуты?",
-            "Одна задача, чтобы размяться?",
-            "Следующее занятие ждёт на ветке. Сыграем?",
-            "Мозгу пора на зарядку. Я уже разминаюсь.",
-            "Я разложил задачи на берегу. Заглянешь?",
-            "Пять минут с Чипом, и день засчитан."};
+            "Поиграем? Это на три минуты.",
+            "Решим одну задачу?",
+            "Я на ветке, занятие готово. Сыграем?",
+            "Я тут застрял на задаче. Поможешь?",
+            "Есть новая задача. Заглянешь?",
+            "Сыграй разок, чтобы огонь не погас."};
     static final String[] EN_FIRST = {
-            "Chip is waiting on the shore. Three minutes?",
-            "One task to warm up?",
-            "Your next lesson is waiting on the branch. Shall we play?",
-            "Brain workout time. I'm already stretching.",
-            "I've laid out the puzzles on the shore. Coming?",
-            "Five minutes with Chip and today counts."};
+            "Shall we play? It takes three minutes.",
+            "Shall we solve one task?",
+            "I'm on the branch and the lesson is ready. Play?",
+            "I'm stuck on a puzzle. Can you help?",
+            "There's a new puzzle. Want a look?",
+            "Play once to keep the fire burning."};
     static final String[] RU_SECOND = {
-            "Я всё ещё жду. Хамелеоны терпеливые, но не бесконечно.",
-            "Напоминаю, как договаривались. Ну, как я договаривался.",
-            "Я покраснел от нетерпения. Буквально, я же хамелеон.",
-            "Одна задача. Обещаю, не больно.",
+            "Я всё ещё жду. Хамелеоны умеют ждать.",
+            "Это снова я. Сыграем?",
+            "Я покраснел, пока ждал. Хамелеоны так умеют.",
+            "Давай одну задачу, это быстро.",
             "Мимо пролетела муха, а ты всё не идёшь.",
-            "Пишу второй раз. Третий будет драматичнее.",
-            "Огоньки сами себя не найдут. Две минуты?"};
+            "Пишу второй раз. Муху я уже съел.",
+            "Сыграем в «Огоньки»? Это две минуты."};
     static final String[] EN_SECOND = {
-            "Still waiting. Chameleons are patient, but not endlessly.",
-            "Reminding you, as we agreed. Well, as I agreed.",
-            "I've gone red with impatience. Literally, I'm a chameleon.",
-            "One task. It won't hurt, promise.",
+            "Still waiting. Chameleons are good at it.",
+            "It's me again. Shall we play?",
+            "I turned red while waiting. Chameleons can do that.",
+            "Let's do one task, it's quick.",
             "A fly just went past, and you're still not here.",
-            "Second message. The third one will be more dramatic.",
-            "The lights won't find themselves. Two minutes?"};
+            "Second message. I've already eaten the fly.",
+            "A round of Lights? It takes two minutes."};
     static final String[] RU_STREAK = {
-            "Серия {n} сгорит в полночь. Спасай!",
-            "{n} подряд, и всё насмарку? Одна задача до полуночи.",
-            "Я караулю твою серию ({n}), но до полуночи один не справлюсь.",
-            "До полуночи пара часов. Серия {n} держится на тебе.",
-            "Грожусь сменить цвет на серый. Серия {n}, одна задача спасёт."};
+            "Огонь горит {n}. Сыграй до полуночи, чтобы не погас.",
+            "{n} подряд. Успеешь решить задачу до полуночи?",
+            "Я слежу за огнём, но без тебя он в полночь погаснет.",
+            "До полуночи пара часов. Подбросим полено?",
+            "Огню уже {n}. Жалко, если погаснет. Сыграем?"};
     static final String[] EN_STREAK = {
-            "Your {n}-day streak burns out at midnight. Save it!",
-            "Your streak of {n} could end tonight. One task before midnight?",
-            "I'm guarding your {n}-day streak, but I can't hold it alone till midnight.",
-            "A couple of hours to midnight. Your {n}-day streak is on you.",
-            "I'm threatening to turn grey. Streak of {n}, one task saves it."};
+            "Your {n}-day fire is still burning. Play before midnight to keep it.",
+            "Your streak is {n} days. Time for one task before midnight?",
+            "I'm watching the fire, but without you it goes out at midnight.",
+            "A couple of hours to midnight. Shall we add a log?",
+            "The fire is {n} days old. It would be a pity to lose it. Play?"};
     static final String[] RU_SHIELD = {
-            "Защита спасёт серию {n}, но лучше её не тратить. Сыграем?",
-            "Серия {n} под угрозой. Защита есть, но давай без неё."};
+            "Огонь спасёт защита, но лучше её поберечь. Сыграем?",
+            "Защита ещё пригодится. Давай лучше сыграем."};
     static final String[] EN_SHIELD = {
-            "A shield would save your {n}-day streak, but let's keep it. Play?",
-            "Your {n}-day streak is at risk. You have a shield, but let's not need it."};
+            "Protection would save the fire, but let's keep it for later. Play?",
+            "We may need that protection later. Let's just play."};
     static final String[] RU_LAST = {
-            "Последний шанс сыграть сегодня. Я ещё не сплю.",
-            "День почти всё. Одна задача перед сном?",
-            "Вечерняя задачка от Чипа. Последнее предложение на сегодня."};
+            "Я ещё не сплю. Успеем сыграть?",
+            "Решим одну задачу перед сном?",
+            "Вечер. Давай что-нибудь лёгкое."};
     static final String[] EN_LAST = {
-            "Last chance to play today. I'm still awake.",
-            "The day's almost over. One task before bed?",
-            "An evening puzzle from Chip. Last offer for today."};
+            "I'm still awake. Time for a game?",
+            "One task before bed?",
+            "It's evening. Let's play something easy."};
     static final String[] RU_MISSED = {
             "Вчера тебя не было. Я сделал вид, что не заметил.",
             "Вчера пропустили. Сегодня наверстаем?",
-            "Я вчера ждал до темноты. Ладно, сегодня новая попытка.",
-            "Начнём новую серию прямо сегодня?"};
+            "Вчера я ждал до темноты. Сегодня придёшь?",
+            "Зажжём огонь заново?"};
     static final String[] EN_MISSED = {
             "You weren't here yesterday. I pretended not to notice.",
             "We skipped yesterday. Catch up today?",
-            "I waited till dark yesterday. Fine, today's a new try.",
-            "Start a new streak today?"};
+            "I waited till dark yesterday. Coming today?",
+            "Shall we light the fire again?"};
     static final String[] RU_THREAT = {
-            "Не придёшь, и я съем твою ракушку. Одну. Пока одну.",
-            "Я начинаю сливаться с песком от тоски. Спаси хамелеона.",
-            "Задачи скучают. Я тоже. Особенно я.",
-            "Ещё день без тебя, и я перекрашу твой домик в бежевый.",
-            "Я уже репетирую обиженное лицо. Не заставляй меня."};
+            "Если не придёшь, я съем твою ракушку. Шучу.",
+            "Я от скуки стал цвета песка.",
+            "Мне тут скучно одному. Зайдёшь?",
+            "Думаю перекрасить домик в бежевый. Отговори меня.",
+            "Учусь делать обиженное лицо. Пока не выходит."};
     static final String[] EN_THREAT = {
-            "Don't come and I'll eat one of your shells. One. For now.",
-            "I'm fading into the sand from boredom. Save a chameleon.",
-            "The puzzles miss you. So do I. Mostly me.",
-            "One more day without you and I'm painting your house beige.",
-            "I'm practising my hurt face. Don't make me use it."};
+            "If you don't come, I'll eat one of your shells. Joking.",
+            "I'm so bored I turned the color of sand.",
+            "It's dull here on my own. Coming over?",
+            "I'm thinking of painting the house beige. Talk me out of it.",
+            "I'm learning to look hurt. It isn't working yet."};
     static final String[] RU_HURT = {
-            "Неделя почти прошла. Я посерел. Хамелеоны так не должны.",
+            "Тебя нет почти неделю. Я даже посерел.",
             "Я написал тебе письмо. Оно короткое: «Вернись».",
-            "Ракушки на месте. Я тоже. Только задачи без тебя пылятся.",
-            "Говорят, мозг как мышца. Твоя мышца грустит. И я."};
+            "Ракушки на месте, я их не трогал. Зайдёшь?",
+            "Я соскучился. Сыграем?"};
     static final String[] EN_HURT = {
-            "It's almost a week. I've gone grey. Chameleons shouldn't.",
+            "You've been away for almost a week. I even turned grey.",
             "I wrote you a letter. It's short: «Come back».",
-            "Your shells are safe. So am I. The puzzles are getting dusty.",
-            "They say the brain is a muscle. Yours is sad. So am I."};
+            "Your shells are all here, I didn't touch them. Coming?",
+            "I miss you. Shall we play?"};
     static final String[] RU_LONG = {
-            "Чип всё ещё на берегу. Одна задача, и всё как раньше.",
-            "Я никуда не делся. Вернуться можно за минуту.",
-            "На берегу новая загадка дня. И старый друг Чип."};
+            "Я всё ещё тут. Начнём с одной задачи?",
+            "Я никуда не делся. Заходи, когда будет время.",
+            "Сегодня новая загадка. Посмотришь?"};
     static final String[] EN_LONG = {
-            "Chip is still on the shore. One task and it's like before.",
-            "I haven't gone anywhere. Coming back takes a minute.",
-            "There's a new riddle on the shore. And your old friend Chip."};
+            "I'm still here. Start with one task?",
+            "I haven't gone anywhere. Come by when you have time.",
+            "There's a new riddle today. Want a look?"};
     static final String[] RU_AWAY = {
-            "Чип скучает. Берег ждёт, когда захочешь.",
-            "Я сберёг твои рекорды. Заглянешь?",
-            "Я всё ещё тут. Без обид, правда."};
+            "Заходи, когда захочешь. Я тут.",
+            "Твои рекорды целы. Заглянешь?",
+            "Давно не виделись. Сыграем?"};
     static final String[] EN_AWAY = {
-            "Chip misses you. The shore is here whenever you want.",
-            "I kept all your records safe. Drop by?",
-            "I'm still here. No hard feelings, honest."};
+            "Come by whenever you like. I'm here.",
+            "Your records are safe. Want a look?",
+            "Long time no see. Shall we play?"};
 
     /** A line from a list that changes from day to day and from slot to slot. */
     static String line(String[] lines, long day, int kind) {
@@ -296,11 +296,11 @@ final class SmartTime {
         }
         if (lessonLeft == 1) return en ? "One task left in today's workout. Finish it?" : "В тренировке дня осталась одна задача. Доделаем?";
         if (lessonLeft == 2) return en ? "Two tasks left in today's workout." : "В тренировке дня осталось две задачи.";
-        if (lessonLeft > 2) return en ? "Today's workout is waiting where you left it." : "Тренировка дня ждёт с того же места.";
+        if (lessonLeft > 2) return en ? "Today's workout isn't finished. Carry on?" : "Тренировка не закончена. Продолжим?";
         if (kind == LAST) return line(en ? EN_LAST : RU_LAST, day, kind);
         if (kind == SECOND) return line(en ? EN_SECOND : RU_SECOND, day, kind);
-        if (streak >= 3 && day % 2 == 0) return en ? streak + " days in a row. A couple of minutes today?" : streak + " " + daysRu(streak) + " подряд. Пара минут сегодня?";
-        if (riddle) return en ? "Today's riddle is on the shore." : "На берегу новая загадка дня.";
+        if (streak >= 3 && day % 2 == 0) return en ? streak + " days in a row. A couple of minutes today?" : streak + " " + daysRu(streak) + " подряд. Сыграем сегодня?";
+        if (riddle) return en ? "There's a new riddle today." : "Есть новая загадка дня.";
         return line(en ? EN_FIRST : RU_FIRST, day, kind);
     }
 

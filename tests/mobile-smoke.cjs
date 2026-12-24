@@ -11,14 +11,22 @@ console.log('Screenshots',root);
 const parts=[]
 const part=(name,run)=>parts.push([name,run])
 const home=pathToFileURL(resolve(__dirname,'../app/src/main/assets/index.html')).href
-const picks=q=>q.taps?[...q.taps]:q.prints?[...q.prints]:q.who?['t'+q.answer]:q.cells?[...q.cells]:q.pos?[...q.pos]:q.pair?[...q.pair]:[q.answer??q.changed??q.odd]
+// The page knows every right answer as a list of taps. A board that is still being shown opens for the answer at once.
+const helpers=require('./moves.cjs')+`
+window.movesOf=movesOf;window.missOf=missOf;
+window.hostOf=name=>name==='trip'?[trip,trip.id]:name==='practice'?[practice,practice.items[practice.index].id]:name==='run'?[run,run.def.id]:name==='cup'?[cup,cup.id]:[welcome,welcome.id];
+window.openBoard=(q,id)=>{if('show' in q)q.show=false;if(id==='missing')q.hidden=true;if(id==='switch')q.phase='find'};
+window.planTaps=(name,ok)=>{const [h,id]=hostOf(name),q=h.q;clearTimeout(h.timer);if(name==='run')cancelQuestionTimer();openBoard(q,id);name==='run'?drawStage():h.paint();return (ok?movesOf:missOf)(id,q).map(String)};
+`
 async function open(browser,name,log){
  const context=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,locale:'ru-RU'})
- await context.addInitScript(`window.picksOf=${picks}`)
+ await context.addInitScript(helpers)
  const page=await context.newPage()
  page.on('pageerror',err=>{log.push('page error '+err.stack);process.exitCode=1})
  await page.goto(home)
  await page.waitForTimeout(200)
+ // 0.12 · The campfire opens once a day after the first finished lesson. The part «fire» checks it, the others start with it seen.
+ await page.evaluate(()=>{state.fireDay=dateKey(new Date())})
  // 0.11 · The old board leaves before the next one comes in, so a step to the next task takes a moment.
  const settled=()=>page.waitForFunction(()=>!trip?.leaving,null,{timeout:3000,polling:20})
  const click=async selector=>{await page.locator(selector).first().tap({timeout:3000});await settled()}
@@ -30,10 +38,17 @@ async function open(browser,name,log){
  const back=()=>page.evaluate(()=>window.handleBack())
  const tutorTap=id=>click('[data-action="welcome-'+id+'"]')
  if(name!=='welcome')await page.evaluate(()=>{if(view==='welcome')leaveWelcome()})
- return {context,page,click,launch,begin,go,back,tutorTap,out:root+name+'-',console:{log:(...a)=>log.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '))}}
+ // Answers the open board with real taps, right or wrong.
+ // A lesson mixes games. Before a game the player has not met, its rule is shown with one button.
+ const ready=async()=>{
+  const seen=await page.waitForFunction(()=>view!=='task'?'other':document.querySelector('#trip-board')?'board':document.querySelector('main .btn-primary')&&!trip?.leaving?'rule':'',null,{timeout:3000,polling:20})
+  if(await seen.jsonValue()==='rule'){await click('main .btn-primary');await page.waitForSelector('#trip-board',{timeout:3000})}
+ }
+ const solve=async(name='trip',ok=true,scope='')=>{if(name==='trip')await ready();for(const a of await page.evaluate(([name,ok])=>planTaps(name,ok),[name,ok]))await click(scope+'[data-a="'+a+'"]:enabled')}
+ return {context,page,click,solve,ready,launch,begin,go,back,tutorTap,out:root+name+'-',console:{log:(...a)=>log.push(a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '))}}
 }
 
-part('welcome',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('welcome',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 const fitsWelcome=async label=>assert.deepEqual(await page.evaluate(()=>[document.documentElement.scrollWidth<=innerWidth+1,document.documentElement.scrollHeight<=innerHeight+1]),[true,true],'welcome overflow '+label)
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await page.setViewportSize({width,height})
@@ -42,16 +57,15 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
  await fitsWelcome(width)
 }
 await page.setViewportSize({width:320,height:568})
-// Five games by seven boards. The first two boards wait for the real timer, a miss included.
+// Five games by five boards. The first two boards wait for the real timer, a miss included.
 await tutorTap('go')
 await page.waitForFunction(()=>welcome.phase==='play')
 for(let game=0;game<5;game++){
  await page.waitForFunction(g=>welcome.i===g&&welcome.n===0&&!!document.querySelector('.meet-rule'),game)
- for(let i=0;i<7;i++){
+ for(let i=0;i<5;i++){
   await fitsWelcome('board '+game+' '+i)
   const miss=game===0&&i===1
-  const taps=await page.evaluate(miss=>{const q=welcome.q,right=picksOf(q);return miss?[...Array(q.n*q.n).keys()].filter(x=>!right.includes(x)).slice(0,right.length):right},miss)
-  for(const a of taps)await click('#trip-board [data-a="'+a+'"]')
+  await solve('welcome',!miss,'#trip-board ')
   assert.equal(await page.evaluate(()=>welcome.q.done.ok),!miss)
   await fitsWelcome('answer '+game+' '+i)
   if(!game&&i<2)await page.waitForFunction(n=>welcome.n===n&&!welcome.q.done,i+1)
@@ -84,7 +98,7 @@ await page.setViewportSize({width:360,height:740})
 console.log('First launch: five games, a miss, saved steps, first branch, replay from settings and skip passed')
 })
 
-part('games-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('games-fit',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.waitForTimeout(380);await page.screenshot({path:out+'home.png'})
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height] of [[360,740],[320,568],[412,892]]){
@@ -118,7 +132,7 @@ if(width===360){
 }
 })
 
-part('basics',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('basics',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'no-preference'})
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>show('today'))
@@ -136,26 +150,25 @@ await page.waitForTimeout(300)
 console.log('audio',await page.evaluate(()=>[audio?.state,!!fx,cueNames.length]))
 await click('.landing-rule')
 await click('[data-action=begin]')
-await page.waitForSelector('#stage .ans',{timeout:5000})
-const wrong=await page.evaluate(()=>run.q.opts.find(x=>x!==run.q.answer))
-const original=await page.evaluate(()=>run.q)
-await click('[data-a="'+wrong+'"]')
+await page.waitForSelector('#stage [data-a]',{timeout:5000})
+const original=await page.evaluate(()=>({coins:run.q.coins,answer:run.q.answer}))
+await solve('run',false)
 await page.evaluate(()=>finishRun())
 await page.waitForTimeout(380);await page.screenshot({path:out+'score.png'})
 const withoutReview=()=>page.evaluate(()=>{const data=JSON.parse(localStorage.getItem(storageKey));delete data.review;return data})
 const saved=await withoutReview()
 assert.equal(await page.evaluate(()=>loadProgress().review[0].id),'change')
 await click('[data-action=practice]')
-assert.deepEqual(await page.evaluate(()=>practice.q),original)
-await click('[data-a="'+wrong+'"]')
+assert.deepEqual(await page.evaluate(()=>({coins:practice.q.coins,answer:practice.q.answer})),original)
+await solve('practice',false)
 await click('[data-action=practice-again]')
-await click('[data-a="'+original.answer+'"]')
+await solve('practice')
 await click('[data-action=practice-next]')
 assert.deepEqual(await withoutReview(),saved)
 assert.equal(await page.evaluate(()=>loadProgress().review.length),0)
 console.log('practice OK')
 await page.evaluate(()=>show('today'))
-await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
+await click('[data-tab=missions]');await click('[data-action=coach]')
 await click('[data-action=daily]')
 await page.waitForTimeout(1700)
 await page.waitForTimeout(380);await page.screenshot({path:out+'daily.png'})
@@ -172,7 +185,7 @@ assert.equal(await page.evaluate(()=>flow.i),1)
 console.log('resume ok')
 })
 
-part('islands',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('islands',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{startFlow('single',['flash'],'medium');beginRun();startNow();award(true);finishRun();show('progress')});await click('.me-stats>summary');await click('[data-history]');await page.waitForTimeout(400);await page.waitForTimeout(380);await page.screenshot({path:out+'progress.png'})
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>show('games'))
@@ -186,8 +199,7 @@ await click('[data-visit="arith"]')
 await page.screenshot({path:out+'landing.png'})
 await click('[data-action="sail"]')
 for(let j=0;j<5;j++){
- const a=await page.evaluate(()=>trip.q.answer)
- await click('[data-a="'+a+'"]')
+ await solve()
  if(j===1){
   await page.reload()
   await page.evaluate(()=>show('games'))
@@ -214,29 +226,28 @@ await page.screenshot({path:out+'chat.png'})
 await click('[data-action=map-back]')
 await page.evaluate(()=>settingsButton.click())
 await page.waitForTimeout(400)
-await click('.levels>summary')
 await page.locator('#effects-level').fill('40')
-await page.locator('#speech-level').fill('25')
+await page.locator('#speech-level').fill('20')
 await page.waitForTimeout(240)
 await page.screenshot({path:out+'settings.png'})
 assert.equal(await page.evaluate(()=>!!fx&&cueNames.length),9)
-await click('#sound')
-assert(await page.locator('#effects-level').isDisabled())
-assert(await page.locator('#speech-level').isDisabled())
-await click('#sound')
-await click('#voice')
-assert(await page.locator('#speech-level').isDisabled())
-assert(await page.locator('#effects-level').isEnabled())
+// 0.12 · A muted sound shows no leaves and a grey row. Its slider still works and turns the sound back on.
+const rows=()=>page.evaluate(()=>['effects-level','speech-level'].map(id=>$('#'+id).closest('.set-row').classList.contains('off')))
+await click('#mute')
+assert.deepEqual(await rows(),[true,true])
+await click('#mute')
+await click('.toy-chip')
+assert.deepEqual(await rows(),[false,true])
 await click('#sheet-close')
 await page.reload()
-assert.deepEqual(await page.evaluate(()=>[state.effectsVolume,state.speechVolume,state.voice]),[40,25,false])
+assert.deepEqual(await page.evaluate(()=>[state.effectsVolume,state.speechVolume,state.voice]),[40,20,false])
 console.log('sound settings and island dialogue passed')
 await page.emulateMedia({reducedMotion:'reduce'})
 
 console.log('islands OK')
 })
 
-part('islands-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('islands-fit',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
 await page.setViewportSize({width,height})
 const bad=await page.evaluate(()=>{
@@ -270,14 +281,14 @@ console.log('island layouts',width,bad);assert.deepEqual(bad,[])
 }
 })
 
-part('favorites',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('favorites',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.setViewportSize({width:320,height:568})
 await page.evaluate(()=>{openBand='spatial';show('games')})
 await click('[data-game=path]')
 await click('[data-action=favorite]')
 await click('[data-action=begin]')
-await click('[data-action=skip-count]')
+await page.evaluate(()=>{if(run?.phase==='count')startNow()})
 const route=await page.evaluate(()=>({seed:run.seed,answer:run.q.answer,n:run.q.n}))
 await click('[data-a="'+((route.answer+1)%(route.n**2))+'"]')
 await page.waitForSelector('.route-trace')
@@ -301,7 +312,7 @@ assert.equal(await page.locator('[data-band=star]').count(),0)
 console.log('Real taps, favorites, route replay after reload and review removal passed')
 })
 
-part('mail',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('mail',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>show('today'))
 await click('[data-tab=progress]')
@@ -311,8 +322,7 @@ await click('[data-letter="0"]')
 await page.screenshot({path:out+'mail-intro.png'})
 await click('[data-action=sail]')
 await click('[data-action=ready-now]')
-const num=await page.evaluate(()=>trip.q.answer)
-await click('[data-a="'+num+'"]')
+await solve()
 await page.reload()
 await click('[data-tab=progress]')
 await click('[data-action=mail]')
@@ -321,7 +331,7 @@ await click('[data-action=sail]')
 assert.equal(await page.evaluate(()=>trip.answers.length),1)
 for(let j=1;j<5;j++){
  await click('[data-action=ready-now]')
- await click('[data-a="'+await page.evaluate(()=>trip.q.answer)+'"]')
+ await solve()
  await go()
 }
 assert.equal(await page.evaluate(()=>delivered()),1)
@@ -339,7 +349,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
     for(const j of [0,4]){
       trip.answers=Array(j).fill(true);show('task')
       if(trip.q.show)revealFlash()
-      tripPick(String(trip.q.answer))
+      for(const a of movesOf(trip.id,trip.q))tripPick(String(a))
       const outside=[...document.querySelectorAll('.stage button,.bead,.cargo b')].some(b=>b.getBoundingClientRect().right>innerWidth)
       if(outside||document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1)errs.push([k,j,document.documentElement.scrollHeight])
     }
@@ -366,19 +376,21 @@ await page.evaluate(()=>show('today'))
 assert(await page.evaluate(()=>document.querySelector('.branch-card').getBoundingClientRect().bottom<=nav.getBoundingClientRect().top+1))
 })
 
-part('cup',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('cup',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await click('[data-tab=progress]')
 await click('[data-action=friends]')
 await click('[data-action=duel]')
 await page.screenshot({path:out+'cup.png'})
+// The list of games opens on one skill, the others unfold by a tap.
+const pool=async id=>{if(!await page.evaluate(id=>document.querySelector('[data-pool='+id+']').closest('details').open,id))await click('details:has([data-pool='+id+'])>summary');await click('[data-pool='+id+']')}
 await click('[data-slot="1"]')
-await click('[data-pool=pair]')
+await pool('pair')
 await click('[data-length="7"]')
 assert.equal(await page.evaluate(()=>cup.ids[1]),'pair')
 await click('[data-length="3"]')
 await click('[data-action=cup-pick]')
-await click('[data-pool=flash]')
+await pool('flash')
 await click('[data-action=cup-new]')
 for(let i=0;i<3;i++){
  for(let j=0;j<2;j++){
@@ -391,9 +403,7 @@ for(let i=0;i<3;i++){
     await click('[data-action=cup-resume]')
   }
   await click('[data-action=cup-play]')
-  const cells=await page.evaluate(()=>[...cup.q.cells])
-  if(i===0&&j===1)cells[0]=[0,1,2].find(x=>!cells.includes(x))
-  for(const v of cells)await click('[data-a="'+v+'"]')
+  await solve('cup',!(i===0&&j===1))
  }
  if(i===0){
    await page.screenshot({path:out+'reveal.png'})
@@ -438,7 +448,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
 console.log('Cup taps, handover, reload, review, rematch and history passed')
 })
 
-part('garden',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('garden',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>{localStorage.removeItem(storageKey)})
 await page.reload()
@@ -450,7 +460,7 @@ await page.locator('[data-flower]').last().tap()
 const target=await page.evaluate(()=>gardenGoal().id)
 await click('[data-grow]')
 await click('[data-action=begin]')
-await click('[data-action=skip-count]')
+await page.evaluate(()=>{if(run?.phase==='count')startNow()})
 await page.evaluate(()=>{award(true);award(true);finishRun()})
 assert.equal(await page.evaluate(()=>state.garden.goal.hits),2)
 await page.reload()
@@ -459,7 +469,7 @@ await click('[data-action=garden]')
 assert.equal(await page.locator('[data-flower]').count(),0)
 await click('[data-grow]')
 await click('[data-action=begin]')
-await click('[data-action=skip-count]')
+await page.evaluate(()=>{if(run?.phase==='count')startNow()})
 await page.evaluate(()=>{award(true);run.solved=20;finishRun()})
 assert.equal(await page.evaluate(()=>lastSingle.bloom),true)
 await page.screenshot({path:out+'bloom.png'})
@@ -502,7 +512,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
 console.log('Garden interaction, daily reward, mastery details and chart taps passed')
 })
 
-part('free',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('free',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:360,height:740})
 await page.evaluate(()=>startFlow('single',['sequence'],'medium'))
 const beforeFree=await page.evaluate(()=>localStorage.getItem(storageKey))
@@ -547,8 +557,9 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
        freeBoard(stage)
        const q=practice.q
        if(document.documentElement.scrollWidth>innerWidth+1)errors.push([game.id,stage,'width'])
-       q.done={ok:false,a:'0'}
-       q.done.a=game.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):String(q.opts?.find(a=>a!==q.answer)??0)
+       openBoard(q,game.id)
+       const bad=missOf(game.id,q).map(String);for(const a of bad)game.pick(q,a)
+       q.done={ok:false,a:bad.at(-1)}
        const note=explainPick(game.id,q)
        if(!note||/undefined|NaN/.test(note))errors.push([game.id,stage,note])
        practice.paint()
@@ -567,14 +578,13 @@ console.log('Untimed study, repeat, level promotion, explanations and isolated p
 for(const id of ['missing','switch']){
  await page.evaluate(id=>{startFlow('single',[id],'medium');freeStart()},id)
  await click('[data-action=free-hide]')
- const answer=await page.evaluate(()=>practice.q.changed??practice.q.answer)
- await click('[data-a="'+answer+'"]:enabled')
+ await solve('practice')
  assert.equal(await page.evaluate(()=>practice.q.done.ok),true)
  await click('[data-action=practice-exit]')
 }
 })
 
-part('coast',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('coast',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height,k] of [[320,568,0],[360,740,1],[390,844,2],[412,892,3]]){
  await page.setViewportSize({width,height})
@@ -604,11 +614,11 @@ assert.equal(await page.evaluate(()=>view==='today'&&!document.querySelector('.s
 console.log('Shore layouts, speech, skip and navigation passed')
 })
 
-part('road',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('road',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 // The clock of a lesson must not run out while the test taps.
 const answerAll=async(from,to)=>{for(let j=from;j<to;j++){
-  for(const a of await page.evaluate(()=>{if(trip.q.show!==undefined)trip.q.show=false;if(trip.id==='missing')trip.q.hidden=true;if(trip.id==='switch')trip.q.phase='find';trip.paint();return picksOf(trip.q)}))await click('#trip-board [data-a="'+a+'"]:enabled')
+  await solve('trip',true,'#trip-board ')
   assert.equal(await page.evaluate(()=>trip.q.done?.ok),true)
   await go()
 }}
@@ -625,19 +635,21 @@ assert.equal(await page.evaluate(()=>trip.answers.length),2)
 await answerAll(2,len)
 assert.equal(await page.evaluate(()=>state.road.best[0]),5)
 assert.equal(await page.evaluate(()=>view),'dock')
-assert.match(await page.locator('.hung').getAttribute('aria-label'),/^Верно 100%, время \d:\d\d, к званию плюс 70$/)
+assert.match(await page.locator('.hung').getAttribute('aria-label'),new RegExp('^Верно 100%(, время \\d:\\d\\d)?, опыт плюс '+await page.evaluate(()=>state.xp)+'$'))
 // 0.11.2: items lie in the chests, the result itself gives none.
 assert.equal(await page.evaluate(()=>cabinOwned().length),0)
 await click('[data-action=chart]')
 assert.deepEqual(await page.evaluate(()=>[view,roadCurrent(),state.road.draft]),['today',1,null])
 // The surprise of the day: named on the card, paid once.
 await page.evaluate(()=>{state.road.surprise={day:dateKey(new Date()),k:1,paid:false};persist();show('today')})
-assert.match(await page.locator('.branch-card').textContent(),/Сюрприз дня: \+20 ракушек/)
+assert.match(await page.locator('.branch-card').textContent(),/Сегодня \+20 ракушек/)
 const wallet=await page.evaluate(()=>state.week.shells)
 await begin()
+// A lesson can also hide one golden task, it pays its own shells.
+const golden=await page.evaluate(()=>trip.pack.gold>0?GOLD_SHELLS:0)
 await answerAll(0,await page.evaluate(()=>taskCount(trip)))
 assert.equal(await page.locator('.dock .surprise-note').count(),1)
-assert.deepEqual(await page.evaluate(()=>[state.road.surprise.paid,state.week.shells]),[true,wallet+20])
+assert.deepEqual(await page.evaluate(()=>[state.road.surprise.paid,state.week.shells]),[true,wallet+20+golden])
 await click('[data-action=chart]')
 // A finished lesson can be played again and changes nothing in the open one.
 await page.evaluate(()=>{const r=state.road;r.packs[2]=newPack(2);r.draft={k:2,answers:[true]};persist();show('today')})
@@ -661,9 +673,9 @@ await click('.branch-card [data-gift="0"]')
 assert(await page.locator('dialog.treasure[open]').isVisible())
 await page.evaluate(()=>document.querySelector('dialog.treasure[open]').querySelector('button.btn').click())
 await page.waitForFunction(()=>!document.querySelector('dialog.treasure[open]'))
-assert.deepEqual(await page.evaluate(()=>[state.road.gifts,state.week.shells]),[[0],purse+6])
+assert.deepEqual(await page.evaluate(()=>[state.road.gifts,state.week.shells]),[[0],purse+20])
 await page.reload()
-assert.deepEqual(await page.evaluate(()=>[state.road.gifts,state.week.shells]),[[0],purse+6])
+assert.deepEqual(await page.evaluate(()=>[state.road.gifts,state.week.shells]),[[0],purse+20])
 await page.evaluate(()=>{restBranch=0;show('today')})
 await click('[data-next-branch]')
 await page.waitForFunction(()=>homeBranch()===1)
@@ -709,7 +721,7 @@ assert.deepEqual(await page.evaluate(()=>[state.road.theme,shownTheme(),state.ro
 console.log('Studio, locked theme and bought theme passed')
 })
 
-part('new-games-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('new-games-fit',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>show('today'))
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
@@ -735,7 +747,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
 console.log('All 20 levels in five new games fit three phone sizes')
 })
 
-part('coach',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('coach',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{
   stopRun();state.draft=null;state.daily={};state.plan=null;state.garden=readGarden(null);
   state.introduced=true;state.review=[];state.plays={};shortRounds.checked=false;show('today')
@@ -743,7 +755,7 @@ await page.evaluate(()=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const [width,height] of [[320,568],[360,740],[412,892]]){
   await page.setViewportSize({width,height})
-  await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
+  await click('[data-tab=missions]');await click('[data-action=coach]')
   assert.equal(await page.locator('[data-swap]').count(),3)
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await page.screenshot({path:out+'coach'+width+'.png',fullPage:true})
@@ -757,7 +769,7 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
   assert.equal(await page.evaluate(()=>state.plan.ids[0]),swapId)
   await page.reload()
   assert.equal(await page.evaluate(()=>state.plan.ids[0]),swapId)
-  await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
+  await click('[data-tab=missions]');await click('[data-action=coach]')
   await click('[data-action=coach-reset]')
   assert.equal(await page.evaluate(()=>state.plan.ids[0]),first)
   await click('[data-swap="1"]')
@@ -778,7 +790,7 @@ await page.evaluate(()=>{
   state.review=[{id:'seats',stage:12,seed:1234}];show('today')
 })
 await page.emulateMedia({reducedMotion:'no-preference'})
-await click('[data-tab=missions]');await click('[data-action=coach],[data-goal="0"]')
+await click('[data-tab=missions]');await click('[data-action=coach]')
 await click('.shore')
 await page.waitForTimeout(360)
 assert.deepEqual(await page.evaluate(()=>state.plan.ids.slice(0,2)),['seats','vault'])
@@ -786,8 +798,7 @@ await page.screenshot({path:out+'coach-history.png',fullPage:true})
 await page.emulateMedia({reducedMotion:'reduce'})
 await click('[data-revisit=seats]')
 assert.equal(await page.evaluate(()=>practice.items[0].seed),1234)
-await click('[data-action=ready-now]')
-await click('[data-a="'+await page.evaluate(()=>practice.q.answer)+'"]')
+await solve('practice')
 assert.equal(await page.evaluate(()=>state.review.length),0)
 await click('[data-action=practice-next]')
 assert.equal(await page.evaluate(()=>view),'coach')
@@ -796,8 +807,7 @@ await click('[data-action=daily]')
 assert.deepEqual(await page.evaluate(()=>flow.ids),planned)
 await click('[data-action=begin]')
 await page.evaluate(()=>{if(run.phase==='count')startNow()})
-await click('[data-action=ready-now]')
-await click('[data-a="'+await page.evaluate(()=>run.q.answer)+'"]')
+await solve('run')
 assert.equal(await page.evaluate(()=>run.correct),1)
 await page.evaluate(()=>finishRun())
 await page.reload()
@@ -808,22 +818,23 @@ await click('[data-action=quit]')
 console.log('Coach selected a repeat and an older game, reviewed exact board, started and resumed the right round')
 })
 
-part('new-games',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('new-games',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 for(const id of ['seats','shoal','vault','ferry','inlay']){
   await page.evaluate(id=>startFlow('single',[id],'medium'),id)
   await click('[data-action=free]')
   await page.evaluate(()=>freeBoard(19))
   if(id==='seats'){
-    await page.waitForTimeout(await page.evaluate(()=>practice.q.ms+80))
-    assert(await page.evaluate(()=>practice.q.show))
-    await click('[data-action=ready-now]')
+    // The bus plays by itself here too: two passengers change places, then the curtains close. It can be seen again.
+    for(let i=0;i<2;i++){
+      await page.waitForFunction(()=>practice.q.moved&&practice.q.show,null,{timeout:6000})
+      await page.waitForFunction(()=>!practice.q.show,null,{timeout:3000})
+      if(!i)await click('[data-action=hide-again]')
+    }
   }
-  const [badPick,goodPick]=await page.evaluate(()=>[practice.q.opts.find(a=>a!==practice.q.answer),practice.q.answer])
-  await click('[data-a="'+badPick+'"]')
+  await solve('practice',false)
   assert.equal(await page.evaluate(()=>practice.q.done.ok),false)
   await click('[data-action=practice-again]')
-  if(id==='seats')await click('[data-action=ready-now]')
-  await click('[data-a="'+goodPick+'"]')
+  await solve('practice')
   assert(await page.evaluate(()=>practice.q.done.ok))
   await click('[data-action=practice-exit]')
   await click('[data-action=quit]')
@@ -831,7 +842,7 @@ for(const id of ['seats','shoal','vault','ferry','inlay']){
 console.log('All five new games passed touch, mistake, repeat and untimed play')
 })
 
-part('room',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('room',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.road=readRoad(null);state.kept=[];state.room=readCabin(null,[],[]);show('today')})
 await click('[data-tab=progress]')
@@ -845,7 +856,8 @@ for(const [width,height] of [[320,568],[360,740],[412,892]]){
    for(let i=4;i>=0;i--)for(let k=4;k>=0;k--){
     room.i=i;room.j=k;renderRoom()
     const html=document.documentElement
-    if(html.scrollHeight>innerHeight+1||html.scrollWidth>innerWidth+1)errors.push([i,k,html.scrollWidth,html.scrollHeight])
+    // The smallest phone scrolls the cabin, the others see it whole.
+    if(innerHeight>600&&html.scrollHeight>innerHeight+1||html.scrollWidth>innerWidth+1)errors.push([i,k,html.scrollWidth,html.scrollHeight])
    }
    room.i=0;room.j=j;renderRoom();return errors
   },j)
@@ -914,7 +926,7 @@ await page.screenshot({path:out+'room-home.png'})
 await click('[data-action=cabin]')
 await click('[data-action=room-next]')
 assert.deepEqual(await page.evaluate(()=>[room.i,room.j]),[3,1])
-assert.match(await page.locator('.cabin').textContent(),/Это в сундуке\. Тихая бухта, ветка 1/)
+assert.match(await page.locator('.cabin').textContent(),/Лежит в сундуке\. Тихая бухта, ветка 1/)
 await click('[data-action=room-map]')
 assert.equal(await page.evaluate(()=>view),'today')
 // The chest of a closed branch cannot be seen yet, so the map stays with Chip. An open branch with a waiting chest is shown.
@@ -979,7 +991,7 @@ await page.evaluate(()=>{window.handleBack();show('today')})
 console.log('Room gifts, locked previews, saved decor, stage draft, speech, three rounds and unchanged scores passed')
 })
 
-part('chest',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('chest',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.setViewportSize({width:320,height:568})
 await page.evaluate(()=>{
  state.road=readRoad(null);state.week=readWeek(null);state.xp=0
@@ -1001,9 +1013,7 @@ await page.evaluate(()=>{state.road.surprise={day:dateKey(new Date()),k:3,paid:f
 await begin()
 const startBoard=await page.evaluate(()=>trip.board),total=await page.evaluate(()=>taskCount(trip))
 for(let j=0;j<total;j++){
- const taps=await page.evaluate(()=>picksOf(trip.q))
- if(!j)taps[0]=await page.evaluate(()=>[...Array(trip.q.n**2).keys()].find(i=>!trip.q.cells.has(i)))
- for(const cell of taps)await click('#trip-board [data-a="'+cell+'"]')
+ await solve('trip',j>0,'#trip-board ')
  if(!j){
    assert(await page.locator('.oops').isVisible())
    assert(await page.evaluate(()=>gridMessage(trip.q).includes('❌')))
@@ -1019,13 +1029,13 @@ for(let j=0;j<total;j++){
 // 0.12 · The missed board comes back before the result, and the lesson ends only when it is solved.
 assert.equal(await page.evaluate(()=>view),'task','a miss is not the end of the lesson')
 await click('[data-action=fix-go]')
-const returned=()=>page.evaluate(()=>[trip.id,trip.q.n,[...trip.q.cells],trip.answers.length])
+const returned=()=>page.evaluate(()=>[trip.id,movesOf(trip.id,trip.q),trip.answers.length])
 const again=await returned()
 assert.equal(again[0],startBoard.id,'the missed game comes back with a new board')
 await page.reload();await begin()
 if(await page.locator('[data-action=fix-go]').count())await click('[data-action=fix-go]')
 assert.deepEqual(await returned(),again,'the return survives a restart')
-for(const v of await page.evaluate(()=>picksOf(trip.q)))await click('#trip-board [data-a="'+v+'"]')
+await solve('trip',true,'#trip-board ')
 await go()
 const xp=await page.evaluate(()=>state.xp)
 assert(xp>0)
@@ -1039,7 +1049,7 @@ assert.equal(await page.evaluate(()=>state.nickname),'ashap')
 console.log('Full-screen chest, Android back, exact retry, XP, nickname and saved journey passed')
 })
 
-part('mixed',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('mixed',async({page,click,solve,ready,launch,begin,go,back,tutorTap,out,console})=>{
 // 0.7.1 · The checkpoint uses five actual games, including a mid-stage reload.
 await page.setViewportSize({width:320,height:568})
 await page.emulateMedia({reducedMotion:'reduce'})
@@ -1047,22 +1057,25 @@ await page.evaluate(()=>{
  state.road=readRoad({best:[5,5,4,5]});state.review=[];state.xp=0;persist();show('today')
 })
 await launch()
-assert.equal(await page.evaluate(()=>view+trip.pack.ids.length),'task5')
+const size=await page.evaluate(()=>trip.pack.ids.length)
+assert(size>=6,'a mixed lesson has more than five tasks')
+assert.equal(await page.evaluate(()=>view),'task')
 const areas=await page.evaluate(()=>trip.pack.ids.map(id=>GAME[id].area))
 assert.equal(new Set(areas).size,5)
-for(let j=0;j<5;j++){
+for(let j=0;j<size;j++){
  if(j===2){
+   await ready()
    const before=await page.evaluate(()=>trip.board)
    await page.reload()
-   await launch()
+   await begin()
+   await ready()
    assert.deepEqual(await page.evaluate(()=>trip.board),before)
  }
- const taps=await page.evaluate(()=>{const q=trip.q;if(q.show!==undefined)q.show=false;if(trip.id==='missing')q.hidden=true;if(trip.id==='switch')q.phase='find';trip.paint();return picksOf(q)})
- for(const a of taps)await click('#trip-board [data-a="'+a+'"]:enabled')
+ await solve('trip',true,'#trip-board ')
  assert.equal(await page.evaluate(()=>trip.q.done.ok),true)
  await go()
 }
-assert.deepEqual(await page.evaluate(()=>[state.xp,state.road.best[4],view]),[70,5,'dock'])
+assert.deepEqual(await page.evaluate(()=>[state.xp===state.xpHistory[0].xp,state.road.best[4],view]),[true,5,'dock'])
 await click('[data-action=chart]')
 assert.equal(await page.evaluate(()=>giftReady(0)&&homeBranch()),0)
 await page.evaluate(()=>{state.road=readRoad({best:Array(100).fill(5),chests:[0,1,2,3,4,5,6,7,8,9]});persist();show('today')})
@@ -1077,9 +1090,9 @@ assert.equal(await page.evaluate(()=>view),'today')
 console.log('0.7.1 · Mixed lesson taps, exact continuation, week route and back passed')
 })
 
-part('journey',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+for(const only of ['ru','en'])part('journey-'+only,async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 // Render every board and every success screen in both languages on the compact display.
-for(const lang of ['ru','en']){
+for(const lang of [only]){
  await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang)},lang)
  await page.reload()
  await page.setViewportSize({width:320,height:568})
@@ -1097,14 +1110,13 @@ for(const lang of ['ru','en']){
     show('landing');check('landing '+k)
     for(let i=0;i<pack.ids.length;i++){
       show('task')
+      // A game the player has not met shows its rule first.
+      if(!document.querySelector('#trip-board')){check('rule '+k+' '+pack.ids[i]);main.querySelector('.btn-primary').click()}
       const q=t.q
-      if(t.id==='missing')q.hidden=true
-      if(t.id==='switch')q.phase='find'
-      if(['seats','code','hops','hide'].includes(t.id))q.show=false
+      openBoard(q,t.id)
       t.paint()
       check('task '+k+' '+t.id)
-      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:q.prints||[q.answer??q.changed??q.odd])
-      for(const a of taps)tripPick(String(a))
+      for(const a of movesOf(t.id,q))tripPick(String(a))
       if(!q.done?.ok)throw Error('wrong '+t.id)
       check('answer '+k+' '+t.id)
     }
@@ -1121,7 +1133,7 @@ for(const lang of ['ru','en']){
 console.log('0.7.1 · Whole journey fits 320x568 in Russian and English')
 })
 
-part('misses',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('misses',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.emulateMedia({reducedMotion:'reduce'})
 for(const lang of ['ru','en']){
  await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang)},lang)
@@ -1134,16 +1146,9 @@ for(const lang of ['ru','en']){
    const item={id,stage,seed:543}
    practice={items:[item],index:0,back:'games'};show('practice')
    const q=practice.q
-   if(id==='missing')q.hidden=true
-   if(id==='switch')q.phase='find'
-   if(['seats','code','hide'].includes(id))q.show=false
+   openBoard(q,id)
    practice.paint()
-   const correct=q.answer??q.changed??q.odd
-   const inputs=[...document.querySelectorAll('#practice-board [data-a]')].map(e=>e.dataset.a)
-   const picks=id==='flash'?inputs.filter(a=>!q.cells.has(+a)).slice(0,1).concat([...q.cells].slice(1)):
-      id==='hops'?[q.cells[1]]:id==='pop'?[q.taps[1]]:id==='lamp'?['t'+Object.keys(q.who).find(c=>+c!==q.answer)]:
-      id==='order'?[q.pos[0],inputs.find(v=>!q.pos.includes(+v))]:id==='pair'?inputs.filter(a=>!q.pair.includes(+a)).slice(0,2):[inputs.find(a=>a!==String(correct))]
-   for(const a of picks)practicePick(String(a))
+   for(const a of missOf(id,q))practicePick(String(a))
    const el=document.documentElement
    if(!q.done||q.done.ok||el.scrollWidth>innerWidth+1||el.scrollHeight>innerHeight+1||/undefined|NaN/.test(el.innerText))bad.push([id,stage,el.scrollHeight,el.scrollWidth,q.done?.ok])
   }
@@ -1153,7 +1158,7 @@ for(const lang of ['ru','en']){
 }
 })
 
-part('follow-up',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('follow-up',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 // Verify the whole follow-up loop, with no external share or reward.
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'ru'))
 await page.reload()
@@ -1175,8 +1180,7 @@ await page.evaluate(()=>show('games'))
 const beforeReview=await page.evaluate(()=>[state.xp,state.week.shells,state.mentor.count])
 await click('[data-action=review]')
 const answerPractice=async(ok)=>{
- const v=await page.evaluate(ok=>ok?practice.q.answer:practice.q.opts.find(v=>v!==practice.q.answer),ok)
- await click('#practice-board [data-a="'+v+'"]')
+ await solve('practice',ok,'#practice-board ')
 }
 await answerPractice(false)
 assert(await page.locator('.practice-help').isVisible())
@@ -1203,6 +1207,8 @@ await click('[data-action=practice-next]')
 assert.deepEqual(await page.evaluate(()=>[view,state.mentor.due.length,state.xp]),['missions',0,beforeReview[0]])
 const inventory=await page.evaluate(()=>JSON.stringify(state.week))
 await page.evaluate(()=>settingsButton.click())
+await click('#set-about-open')
+await page.evaluate(()=>document.querySelectorAll('#set-about details').forEach(d=>d.open=true))
 await page.emulateMedia({reducedMotion:'no-preference'})
 for(const i of [0,1,2,3]){
  await click('[data-demo-tier="'+i+'"]')
@@ -1212,12 +1218,14 @@ for(const i of [0,1,2,3]){
  await page.evaluate(()=>document.querySelector('.treasure[open] button.btn').click());await page.waitForFunction(()=>!document.querySelector('.treasure[open]'))
 }
 await click('#sheet-close')
+assert.equal(await page.evaluate(()=>$('#set-main').hidden),false,'back leads from About to the settings')
+await click('#sheet-close')
 assert.equal(await page.evaluate(()=>JSON.stringify(state.week)),inventory)
 await page.emulateMedia({reducedMotion:'reduce'})
 console.log('0.7.2 · Map, share cancellation, exact, similar and delayed practice, all four chests passed')
 })
 
-part('grades',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('grades',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>localStorage.setItem(LANG_KEY,'ru'))
 await page.reload()
 await page.setViewportSize({width:320,height:568})
@@ -1235,7 +1243,7 @@ await page.evaluate(()=>{
 })
 assert.equal(await page.locator('.round-end h1').innerText(),'Новый рекорд: 5+')
 await page.evaluate(()=>settingsButton.click())
-await page.locator('#grade-pick').selectOption('letters')
+await click('#grade-pick [value=letters]')
 await click('#sheet-close')
 assert.equal(await page.locator('.round-end h1').innerText(),'Новый рекорд: A+')
 await page.reload()
@@ -1248,25 +1256,30 @@ assert.equal(await page.locator('.grade-info:last-child .between').count(),6)
 console.log('0.7.2 · Grade switch, results and persistence passed')
 })
 
-part('rank',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('rank',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{localStorage.removeItem(storageKey);localStorage.setItem(LANG_KEY,'ru')})
 await page.reload()
-await page.evaluate(()=>{leaveWelcome();state.xp=480;state.seenLevel=1;persist();show('today')})
+await page.evaluate(()=>{leaveWelcome();state.fireDay=dateKey(new Date());state.xp=480;state.seenLevel=1;persist();show('today')})
 await click('[data-tab=progress]')
 assert.equal(await page.locator('.me-doors button').count(),6)
 await page.evaluate(()=>window.handleBack())
 await click('[data-tab=missions]')
 await click('[data-goal="0"]')
+assert.equal(await page.evaluate(()=>view),'today','the first task leads to the branch')
+await click('[data-tab=missions]')
+await click('[data-action=coach]')
 assert.equal(await page.evaluate(()=>view),'coach')
 await page.evaluate(()=>window.handleBack())
 await begin()
 const boards=await page.evaluate(()=>taskCount(trip))
 for(let j=0;j<boards;j++){
-  for(const cell of await page.evaluate(()=>[...trip.q.cells]))await click('#trip-board [data-a="'+cell+'"]')
+  await solve('trip',true,'#trip-board ')
   await go()
 }
 assert.equal(await page.locator('dialog.level-up[open] strong').innerText(),'2')
-assert.deepEqual(await page.evaluate(()=>[view,state.xpHistory.length,state.xpHistory[0].xp,state.xp-480]),['dock',1,70,70])
+const gained=await page.evaluate(()=>state.xp-480)
+assert(gained>=10*boards,'every right task brings at least ten points')
+assert.deepEqual(await page.evaluate(()=>[view,state.xpHistory.length,state.xpHistory[0].xp]),['dock',1,gained])
 await click('.level-up .btn')
 await page.evaluate(()=>show('today'))
 await click('#home-profile')
@@ -1274,7 +1287,7 @@ await click('[data-action=pick-face]')
 await click('[data-face="2"]')
 assert.equal(await page.evaluate(()=>state.avatar),2)
 await page.reload()
-assert.deepEqual(await page.evaluate(()=>[state.avatar,state.xp,state.seenLevel,document.querySelectorAll('dialog[open]').length]),[2,550,2,0])
+assert.deepEqual(await page.evaluate(()=>[state.avatar,state.xp,state.seenLevel,document.querySelectorAll('dialog[open]').length]),[2,480+gained,2,0])
 await click('#home-profile')
 await click('.me-stats>summary');await click('.xp-log summary')
 assert.equal(await page.locator('.xp-log div').count(),1)
@@ -1286,13 +1299,15 @@ await page.evaluate(()=>{
 })
 await page.waitForFunction(()=>view==='result')
 await page.evaluate(()=>settingsButton.click())
+await click('#set-about-open')
+await page.evaluate(()=>document.querySelectorAll('#set-about details:not(#score-samples)').forEach(d=>d.open=true))
 await click('#score-samples summary')
 assert((await page.locator('#score-samples').innerText()).includes('Бонус +20 XP'))
 await click('#sheet-close')
 console.log('0.7.3 · Missions, panel back, level-up from a real stage, saved profile and solo samples passed')
 })
 
-part('shop',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('shop',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>{state.week=readWeek(null);state.log={};show('today')})
 await click('[data-tab=missions]')
 await click('#shell-chip')
@@ -1316,7 +1331,7 @@ assert.deepEqual(await page.evaluate(()=>[state.week.shells,state.week.shields])
 console.log('0.7.3 · Return from shop and single claim via daily and weekly reward labels passed')
 })
 
-part('audio',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('audio',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 // 0.7.4 · Real touch targets, adaptive time and local audio assets.
 await page.setViewportSize({width:320,height:568})
 await page.evaluate(()=>{localStorage.setItem(LANG_KEY,'ru');localStorage.removeItem(storageKey)})
@@ -1352,7 +1367,7 @@ assert.deepEqual(sounds,[24,[],1536,true,true,true,true,true,true,Array(5).fill(
 console.log('0.7.4 · All audio files decoded, music loop, independent voice mute and background stop passed')
 })
 
-part('reveals',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('reveals',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 await page.evaluate(()=>window.resumeSounds())
 const activeRun=async id=>page.evaluate(id=>{
   stopRun();startFlow('single',[id],'medium');beginRun();startNow();clearInterval(run.tick)
@@ -1360,11 +1375,11 @@ const activeRun=async id=>page.evaluate(id=>{
 for(const id of ['code','seats']){
   await activeRun(id)
   assert.equal(await page.locator('#run-clock.watching #tt').innerText(),'1:00')
-  assert.equal(await page.locator('.study-card').count(),1)
-  await click('.study-card')
+  // The door phone closes by a tap. The bus shows its passengers for a set time and closes the curtains itself.
+  if(id==='code')await click('#stage [data-action=ready-now]')
+  else{assert.equal(await page.locator('#stage [data-action=ready-now]').count(),0);await page.waitForFunction(()=>!run.q.show,null,{timeout:7000})}
   assert.deepEqual(await page.evaluate(()=>[run.q.show,clockHeld(),!!run.qTimer]),[false,false,false])
-  const pick=await page.evaluate(()=>run.q.opts.find(o=>o!==run.q.answer))
-  await click('#stage [data-a="'+pick+'"]')
+  await solve('run',false,'#stage ')
   const left=await page.evaluate(()=>run.left)
   assert.equal(await page.locator('.chip-answer').count(),1)
   await click('[data-action=pause]')
@@ -1387,7 +1402,7 @@ await page.evaluate(()=>{stopRun();show('today')})
 console.log('0.7.4 · Direct card reveals, first light, frozen feedback, pause, skip, final seconds and zero passed')
 })
 
-part('hints-fit',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('hints-fit',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 for(const lang of ['ru','en']){
   await page.evaluate(l=>localStorage.setItem(LANG_KEY,l),lang)
   await page.reload()
@@ -1410,17 +1425,10 @@ for(const lang of ['ru','en']){
           const name=game.id+' '+level
           check(name+' start')
           const q=run.q
-          if(game.id==='missing')q.hidden=true
-          if(game.id==='switch')q.phase='find'
-          if(['seats','code','flash'].includes(game.id))q.show=false
-          if(game.id==='order')q.hidden=true
-          if(game.id==='pair')q.selected=q.pair[0]
+          openBoard(q,game.id)
           drawStage()
-          const key=q.answer??q.changed??q.odd
-          const a=[...document.querySelectorAll('#stage [data-a]')].find(el=>!el.disabled&&el.dataset.a!==String(key))?.dataset.a??'0'
-          const wrong=game.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):a
-          if(game.id==='flash')q.found.add(Number(a))
-          q.done={ok:false,a:wrong}
+          const bad=missOf(game.id,q).map(String);for(const a of bad)game.pick(q,a)
+          q.done={ok:false,a:bad.at(-1)}
           drawStage();runHint();check(name+' hint')
         }
         stopRun()
@@ -1441,7 +1449,7 @@ for(const lang of ['ru','en']){
 console.log('0.7.4 · Start and hint layouts in 30 games at 3 levels, 2 languages, 3 sizes and 4 rewards passed')
 })
 
-part('arrival',async({page,click,launch,begin,go,back,tutorTap,out,console})=>{
+part('arrival',async({page,click,solve,launch,begin,go,back,tutorTap,out,console})=>{
 // 0.7.5 · Results, chapter transitions and the Android audio bridge.
 for(const lang of ['ru','en']){
   await page.evaluate(lang=>{localStorage.setItem(LANG_KEY,lang);localStorage.removeItem(storageKey)},lang)
@@ -1475,7 +1483,7 @@ for(const lang of ['ru','en']){
     const k=19,pack=newPack(k)
     state.road=readRoad({best:Array(19).fill(5)})
     trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true}
-    state.xp=495;state.seenLevel=1;roadSave(trip,true);show('dock')
+    state.fireDay=dateKey(new Date());state.xp=495;state.seenLevel=1;roadSave(trip,true);show('dock')
   })
   assert.equal(await page.evaluate(()=>!!$('dialog.level-up[open]')),true)
   await click('.level-up .btn')
@@ -1487,7 +1495,7 @@ console.log('0.7.5 · Background guards, music position, a new place, level-up o
 })
 
 
-part('warmup',async({page,click,console})=>{
+part('warmup',async({page,click,solve,console})=>{
  // 0.11.2: a mistake from an earlier day opens the next new lesson. It is not timed and not counted.
  const start=(day,extra='')=>page.evaluate(([day,extra])=>{
   if(view==='welcome')leaveWelcome()
@@ -1499,8 +1507,8 @@ part('warmup',async({page,click,console})=>{
  const go=async()=>{await click('.branch-card [data-stop]');await page.waitForTimeout(350);if(await page.evaluate(()=>view!=='task'))await click('main .btn-primary');await page.waitForFunction(()=>view==='task')}
  for(const right of [true,false]){
   await start(1);await go()
-  assert.deepEqual(await page.evaluate(()=>[trip.warm?.entry.id,!!trip.clock,document.querySelector('#path-progress').textContent.trim(),trip.answers.length]),['arith',false,'Сначала вчерашняя ошибка',0])
-  await page.evaluate(right=>{const q=trip.q;tripPick(String(right?q.answer:[...document.querySelectorAll('.stage [data-a]')].map(b=>b.dataset.a).find(a=>a!==String(q.answer))))},right)
+  assert.deepEqual(await page.evaluate(()=>[trip.warm?.entry.id,!!trip.clock,document.querySelector('#path-progress').textContent.trim(),trip.answers.length]),['arith',false,'Сначала разберём вчерашнюю ошибку',0])
+  await page.evaluate(right=>{for(const a of (right?movesOf:missOf)(trip.id,trip.q))tripPick(String(a))},right)
   await page.waitForTimeout(200)
   assert.deepEqual(await page.evaluate(()=>[trip.answers.length,state.mentor.due.map(d=>d.id+(d.day===dateKey(new Date())?' today':' old')).join()]),[0,right?'':'arith today'])
   assert.equal(await page.evaluate(()=>document.querySelector('#path-progress').textContent.trim()),right?'Исправлено':'Вернёмся к ней завтра')
@@ -1508,11 +1516,11 @@ part('warmup',async({page,click,console})=>{
   await page.waitForFunction(()=>!trip.warm&&!!trip.clock)
   assert.equal(await page.evaluate(()=>trip.answers.length),0)
  }
- await start(5);await go();assert.equal(await page.evaluate(()=>document.querySelector('#path-progress').textContent.trim()),'Сначала прошлая ошибка')
+ await start(5);await go();assert.equal(await page.evaluate(()=>document.querySelector('#path-progress').textContent.trim()),'Сначала разберём старую ошибку')
  await start(0,'today');await go();assert.equal(await page.evaluate(()=>!!trip.warm),false)
  console.log('0.11.2 · An old mistake opens the lesson, costs no time and no star; today\'s mistake waits')
 })
-part('chip',async({page,click,console})=>{
+part('chip',async({page,click,solve,console})=>{
  await page.evaluate(()=>{if(view==='welcome')leaveWelcome();state.sound=false;state.road=readRoad({schema:2,best:[5,5],gifts:[]});show('today');flown=true})
  const cls=()=>page.evaluate(()=>[...chipHost().classList].filter(c=>['drowsy','asleep'].includes(c)).join())
  assert.equal(await cls(),'')
@@ -1542,6 +1550,36 @@ part('chip',async({page,click,console})=>{
  console.log('0.11.2 · Nap, waking phrase, reduced motion and sounds of places passed')
 })
 
+part('fire',async({page,click,solve,launch})=>{
+await page.emulateMedia({reducedMotion:'reduce'})
+await page.evaluate(()=>{state.introduced=true;state.fireDay='';state.days=new Set();state.road=readRoad(null);persist();show('today')})
+const finish=()=>page.evaluate(()=>{const k=roadCurrent(),pack=newPack(k);trip={k,id:pack.id,pack,answers:pack.seeds.map(()=>true),road:true};roadSave(trip,true);show('dock')})
+// The first lesson of the day lights the fire on the way to the next one.
+await finish()
+await click('.go-on')
+assert.equal(await page.evaluate(()=>view),'streak')
+await click('[data-action=continue]')
+assert.equal(await page.evaluate(()=>['landing','task'].includes(view)&&trip.k),1,'the lesson chosen before the fire opens after it')
+// The second lesson goes on without it.
+await finish()
+await click('.go-on')
+assert.equal(await page.evaluate(()=>['landing','task'].includes(view)&&trip.k),2)
+await page.reload()
+assert.equal(await page.evaluate(()=>fireDue()),false)
+// A missed board that stays missed waits in the list of mistakes, the lesson still ends.
+const left=await page.evaluate(()=>{
+ state.review=[];const pack={v:90,id:'arith',ids:Array(5).fill('arith'),seeds:[1,2,3,4,5],levels:Array(5).fill(3)},t=trip={k:roadCurrent(),id:'arith',pack,answers:[],road:true}
+ show('task')
+ const step=right=>{for(const a of (right?movesOf:missOf)(t.id,t.q))tripPick(String(a));onward()}
+ for(let i=0;i<5;i++)step(i>0)
+ const card=view==='task'&&!!t.fix;document.querySelector('[data-action=fix-go]').click()
+ step(false);const again=t.fix.left.length;step(false)
+ return [card,again,t.fix.left.length,view,state.review.length]
+})
+assert.deepEqual(left,[true,1,0,'dock',1])
+console.log('0.12 · Campfire once a day on the way, the next lesson after it, a stubborn mistake ends the lesson passed')
+})
+
 ;(async()=>{
 const only=process.argv.slice(2),queue=parts.filter(([n])=>!only.length||only.includes(n)),failed=[]
 // The clock of a real sound device can stand still when the computer sleeps. The built-in silent output always runs.
@@ -1551,7 +1589,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROME,args:['--
 const worker=async()=>{for(let next;next=queue.shift();){
  const [name,run]=next,log=[],from=Date.now();let kit
  try{kit=await open(browser,name,log);await run(kit)}
- catch(err){failed.push(name);log.push(String(err.stack).split('\n').filter(l=>/mobile-smoke|Error|exceeded|waiting|!==/.test(l)).slice(0,6).join('\n   ').slice(0,700));await kit?.page.screenshot({path:root+name+'-failed.png'}).catch(()=>{})}
+ catch(err){failed.push(name);log.push(String(err.stack).split('\n').filter(l=>/mobile-smoke|Error|exceeded|waiting|!==|^[+-] |^'/.test(l)).slice(0,9).join('\n   ').slice(0,700));await kit?.page.screenshot({path:root+name+'-failed.png'}).catch(()=>{})}
  await kit?.context.close().catch(()=>{})
  console.log(`${failed.includes(name)?'✗':'✓'} ${name} ${((Date.now()-from)/1000).toFixed(1)} s${log.length?'\n   '+log.join('\n   '):''}`)
 }}

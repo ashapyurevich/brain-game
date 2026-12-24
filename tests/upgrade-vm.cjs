@@ -13,14 +13,14 @@ function boot(html,store){
   const classList={add(){},remove(){},toggle(){},contains(){return false}}
   const element={checked:false,textContent:'',innerHTML:'',classList,dataset:{},
     style:{setProperty(){}},setAttribute(){},removeAttribute(){},addEventListener(){},
-    append(){},remove(){},focus(){},querySelectorAll(){return []}}
+    append(){},remove(){},focus(){},closest(){return this},querySelectorAll(){return []}}
   const elements=new Map()
-  const document={body:element,addEventListener(){},createElement(){return {...element}},
+  const document={body:element,addEventListener(){},querySelectorAll(){return []},createElement(){return {...element}},createElementNS(){return {...element}},
     querySelector(s){if(!elements.has(s))elements.set(s,{...element,querySelector:this.querySelector.bind(this)});return elements.get(s)}}
   const ctx=vm.createContext({console,document,assert,addEventListener(){},
     window:{addEventListener(){},scrollTo(){}},navigator:{language:'ru-RU'},
     localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
-    setTimeout(){return 1},setInterval(){return 1},clearTimeout(){},clearInterval(){},performance:{now:()=>0}})
+    requestAnimationFrame(){return 1},cancelAnimationFrame(){},setTimeout(){return 1},setInterval(){return 1},clearTimeout(){},clearInterval(){},performance:{now:()=>0}})
   new vm.Script(scriptOf(html)).runInContext(ctx)
   return code=>vm.runInContext(code,ctx)
 }

@@ -45,9 +45,6 @@ public final class MainActivity extends Activity {
     private static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     /** Header and menu colour (#0F525A). The page sends its own colour for every screen, see setBars. */
     private static final int BARS = Color.rgb(15, 82, 90);
-    /** The scrim the page draws under an open sheet: #28382E at 28 %. */
-    private static final int SCRIM = Color.rgb(40, 56, 46);
-    private static final float SCRIM_ALPHA = .28f;
 
     private FrameLayout root;
     private WebView webView;
@@ -62,7 +59,6 @@ public final class MainActivity extends Activity {
     private ValueAnimator barsAnimator;
     private int barsColor = BARS;
     private boolean barsDarkIcons;
-    private boolean barsDimmed;
     /** The strip under the system navigation: white while the answer sheet stands on the bottom edge. */
     private final android.graphics.drawable.ColorDrawable bottomStrip = new android.graphics.drawable.ColorDrawable(Color.WHITE);
     private boolean sheetOpen;
@@ -225,8 +221,6 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void setSheetOpen(boolean open) {
             runOnUiThread(() -> {
-                barsDimmed = open;
-                paintSystemBars();
                 if (open) distribution.onSheetOpened();
                 else distribution.onSheetClosed();
             });
@@ -360,7 +354,7 @@ public final class MainActivity extends Activity {
             if (code == null || !code.matches("v1[345][0-9a-o][udlr]{2,11}[0-9a-o]")) return;
             onPage(() -> {
                 Intent share = new Intent(Intent.ACTION_SEND).setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, (en() ? "Can you find the finish on the first try?" : "Найдёшь финиш с первого раза?") + "\nhttps://ashap-route.inform76.chatgpt.site/#" + code);
+                        .putExtra(Intent.EXTRA_TEXT, (en() ? "Can you guess where the beetle stops?" : "Угадаешь с первого раза, где остановится жук?") + "\nhttps://ashap-route.inform76.chatgpt.site/#" + code);
                 try {
                     startActivity(Intent.createChooser(share, en() ? "Challenge a friend" : "Вызвать друга"));
                 } catch (ActivityNotFoundException e) {
@@ -433,20 +427,24 @@ public final class MainActivity extends Activity {
             case "tick":
                 feedback = HapticFeedbackConstants.CLOCK_TICK;
                 break;
+            // Something heavy lands: a chest, a thing put in the cabin.
+            case "thud":
+                feedback = HapticFeedbackConstants.LONG_PRESS;
+                break;
             default:
                 feedback = HapticFeedbackConstants.KEYBOARD_TAP;
         }
         webView.performHapticFeedback(feedback);
     }
 
-    /** Fades the colour behind the system bars to the colour of the screen, darker under an open sheet. */
+    /** Fades the colour behind the system bars to the colour of the screen. */
     private void paintSystemBars() {
         if (isDestroyed()) return;
         if (barsAnimator != null) barsAnimator.cancel();
         int from = root.getBackground() instanceof android.graphics.drawable.ColorDrawable
                 ? ((android.graphics.drawable.ColorDrawable) root.getBackground()).getColor() : BARS;
-        int to = barsDimmed ? mix(barsColor, SCRIM, SCRIM_ALPHA) : barsColor;
-        tintBarIcons(barsDarkIcons && !barsDimmed);
+        int to = barsColor;
+        tintBarIcons(barsDarkIcons);
         if (from == to) return;
         // Nobody sees the page yet: the strips take its colour at once.
         if (cover.getVisibility() == View.VISIBLE) {
@@ -466,14 +464,7 @@ public final class MainActivity extends Activity {
             bottomStrip.setBounds(0, root.getHeight() - root.getPaddingBottom(), root.getWidth(), root.getHeight());
             root.getOverlay().add(bottomStrip);
         }
-        tintBarIcons(barsDarkIcons && !barsDimmed);
-    }
-
-    private static int mix(int base, int over, float alpha) {
-        return Color.rgb(
-                Math.round(Color.red(base) * (1 - alpha) + Color.red(over) * alpha),
-                Math.round(Color.green(base) * (1 - alpha) + Color.green(over) * alpha),
-                Math.round(Color.blue(base) * (1 - alpha) + Color.blue(over) * alpha));
+        tintBarIcons(barsDarkIcons);
     }
 
     /** Dark icons on a light screen, white icons on a dark one. */

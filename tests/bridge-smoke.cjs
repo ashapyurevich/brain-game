@@ -65,6 +65,9 @@ await page.addInitScript(()=>{
     return bridgeCalls.map(c=>c[0]==='nudge'?[...c.slice(0,4),c[4]===(state.week.shields|0)?'S':c[4]].join(':'):c.join(':'))
   }),['nudge:2:true:0:S','played','nudge:2:true:1:S'])
   await page.evaluate(()=>{state.draft=null;state.days.clear();persist()})
+  // 0.12 · Settings are a screen of their own and keep their colour of the bars until they close.
+  await page.evaluate(()=>closeSheet())
+  await page.waitForFunction(()=>!sheetOpen&&scrim.hidden)
   // 0.10 · The status and navigation bars take the colour of the screen, dark icons only on a light one.
   assert.deepEqual(await page.evaluate(()=>{
     bridgeCalls.length=0
@@ -97,6 +100,7 @@ await page.addInitScript(()=>{
   assert.equal(await page.evaluate(()=>bridgeCalls.find(([k])=>k==='share')?.[1]),invitation.code)
   await click('[data-action=friends-home]')
   const full=(lang==='ru'?'Мой ответ на вызов в Brain Game.\nКод: ':'My answer to a Brain Game challenge.\nCode: ')+invitation.reply+'\nhttps://ashap.dev/brain/#'+invitation.reply
+  if(!await page.locator('#chal-code').isVisible())await click('.chal-enter>summary')
   await page.fill('#chal-code',full)
   await click('[data-action=chal-open]')
   assert.deepEqual(await page.evaluate(()=>[friends.phase,friends.chal.role]),['compare','mine'])

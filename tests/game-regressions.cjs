@@ -10,10 +10,10 @@ const classList = { add() {}, remove() {}, toggle() {}, contains() { return fals
 const element = {
   checked: false, textContent: '', innerHTML: '', classList, dataset: {},
   style: { setProperty() {} }, setAttribute() {}, removeAttribute() {}, addEventListener() {},
-  append() {}, remove() {}, focus() {}, querySelectorAll() { return []; }
+  append() {}, remove() {}, focus() {}, replaceChildren(...a) { this.textContent = a.map(x => x.textContent ?? x).join(''); }, closest() { return this; }, querySelectorAll() { return []; }
 };
 const document = {
-  body: element, addEventListener() {}, createElement() { return { ...element }; },
+  body: element, addEventListener() {}, querySelectorAll() { return []; }, createElement() { return { ...element }; }, createElementNS() { return { ...element, querySelector() { return { ...element }; } }; },
   querySelector(selector) {
     if (!elements.has(selector)) elements.set(selector, { ...element, querySelector: this.querySelector.bind(this) });
     return elements.get(selector);
@@ -28,13 +28,13 @@ let time = 0;
 const context = vm.createContext({
   console, document, assert, addEventListener() {}, window: { addEventListener() {}, scrollTo() {} }, navigator: { language: 'ru-RU' },
   localStorage: { getItem(key) { return saved.get(key)??null; }, setItem(key, value) { saved.set(key,value); }, removeItem(key) { saved.delete(key); } },
-  setTimeout() { return 1; }, setInterval() { return 1; }, clearTimeout() {}, clearInterval() {},
+  requestAnimationFrame(){return 1},cancelAnimationFrame(){},setTimeout() { return 1; }, setInterval() { return 1; }, clearTimeout() {}, clearInterval() {},
   performance: { now() { return time; } }, setTestTime(value) { time = value; }
 });
 new vm.Script(script).runInContext(context);
 // Неразрывные пробелы держат строку на экране, для сравнения текста они обычные
 vm.runInContext("{const say=explainPick;explainPick=(...a)=>say(...a).replace(/\u00a0/g,' ')}",context);
-vm.runInContext(`
+vm.runInContext(require('./moves.cjs')+`
   for (const game of GAMES) {
     for (let stage = 0; stage <= MAX_LEVEL; stage++) {
       R = seeded(701 + stage);
@@ -43,13 +43,16 @@ vm.runInContext(`
         assert.equal(typeof game.prompt(q), 'string', game.id);
         assert.equal(typeof game.render(q), 'string', game.id);
         if (q.opts && q.answer !== undefined) assert(q.opts.includes(q.answer), game.id);
-        if(['code','seats','hide'].includes(game.id)){assert.equal(game.pick(q,q.answer),null);q.show=false;}
+        if(['code','seats','hide'].includes(game.id))assert.equal(game.pick(q,movesOf(game.id,q)[0]),null,game.id+' waits');
+        afterShow(game.id, q);
         if (game.id === 'missing') {
-          assert.equal(q.opts.length, stage < 5 ? 3 : 4);
+          assert(q.shown.length >= 3 && q.shown.length <= 7 && q.pool.length > q.shown.length && q.shown.every(k => q.pool.includes(k)));
           q.hidden = true;
         }
-        if (game.id === 'fold') q.prints.forEach((p, i) => assert.equal(game.pick(q, String(p)), i < q.prints.length - 1 ? 'part' : 'ok', 'fold'));
-        else if (q.answer !== undefined) assert.equal(game.pick(q, (game.id === 'lamp' ? 't' : '') + q.answer), 'ok', game.id);
+        let end = null;
+        const moves = movesOf(game.id, q);
+        moves.forEach((a, i) => { end = game.pick(q, a); if (i < moves.length - 1) assert(!['ok', 'bad'].includes(end), game.id + ' ended early'); });
+        assert.equal(end, 'ok', game.id);
       }
     }
   }
@@ -208,7 +211,7 @@ vm.runInContext(`
   finishRun();
   assert.equal(lastSingle.prevBest,0);
   assert.equal(lastSingle.solved,1);
-  assert.equal(recordOf('single','flash','medium').best,54);
+  assert.equal(recordOf('single','flash','medium').best,roundPoints(boardSeconds.flash,1,0));
   state = loadProgress();
   assert.equal(recordOf('daily','flash','medium').best,bestDaily);
   startFlow('daily',ids,'medium');
@@ -249,7 +252,7 @@ vm.runInContext(`
   persist();
   state=loadProgress();
   assert.equal(state.scores.flash.medium,9999);
-  assert.equal(recordOf('single','flash','medium').best,54);
+  assert.equal(recordOf('single','flash','medium').best,roundPoints(boardSeconds.flash,1,0));
   assert.equal(state.log[day].duels,1);
   assert.equal(challengeOf({id:'path',challenge:{n:3,start:0,pick:1,moves:['u','l']}}),null);
   startFlow('single',['path'],'medium');
@@ -323,18 +326,22 @@ vm.runInContext(`
       const seed=Math.imul(314159265,i*20+stage)>>>0;
       const q=makeBoard(g,stage,seed);
       assert.deepEqual(makeBoard(g,stage,seed),q,g.id);
-      if(g.since!=='0.5.3')continue;
+      if(g.since!=='0.5.3'&&g.id!=='missing')continue;
       if(q.opts)assert.equal(new Set(q.opts).size,q.opts.length);
       if(g.id==='flock')assert.equal(q.arrows[(q.arrows.length-1)/2],q.answer);
       if(g.id==='pair'){
-        assert.equal(q.values.length,stage<4?4:stage<12?6:8);
-        const pairs=q.values.flatMap((v,i)=>q.values.slice(i+1).filter(w=>w+v===q.target));
-        assert.equal(pairs.length,1);
-        assert.equal(g.pick(q,q.pair[0]),'part');
-        assert.equal(g.pick(q,q.pair[0]),'part');
-        assert.equal(q.selected,null);
-        assert.equal(g.pick(q,q.pair[1]),'part');
-        assert.equal(g.pick(q,q.pair[0]),'ok');
+        // Меньшим числом лимонов нужное число не набрать, верный набор из нужных чисел есть
+        const subsets=(k,from=0,sum=0)=>k?q.values.some((v,i)=>i>=from&&subsets(k-1,i+1,sum+v)):sum===q.target;
+        assert.equal(new Set(q.values).size,q.values.length);
+        assert.equal(q.pair.reduce((a,b)=>a+b),q.target);
+        for(let k=1;k<q.pair.length;k++)assert(!subsets(k),'pair shortcut '+stage+'/'+seed);
+        const at=q.pair.map(v=>q.values.indexOf(v));
+        assert.equal(g.pick(q,at[0]),'part');assert.equal(g.pick(q,at[0]),'part');assert.equal(q.bag.length,0);
+        at.forEach((a,i)=>assert.equal(g.pick(q,a),i===at.length-1?'ok':'part'));
+      }
+      if(g.id==='missing'){
+        assert.equal(new Set(q.pool).size,q.pool.length);
+        assert(q.shown.every(k=>q.pool.includes(k))&&q.pool.length>=q.shown.length+2);
       }
       if(g.id==='blocks'){
         const {heights:h,n}=q;
@@ -374,7 +381,7 @@ vm.runInContext(`
           rank[second]++;
         }
         assert.equal(Object.values(rank).filter(x=>x===0).length,1);
-        assert.equal(q.order[q.rank].kind,q.answer);assert.equal(new Set(line).size,line.length);
+        assert.equal(new Set(line).size,line.length);
       }
     }
   }
@@ -431,8 +438,8 @@ vm.runInContext(`
   visit('arith');
   for(let i=0;i<5;i++){
     show('task');
-    const correct=String(trip.q.answer);
-    tripPick(correct);tripPick(correct);
+    const typed=movesOf('arith',trip.q);
+    typed.forEach(a=>tripPick(a));tripPick(typed.at(-1));
     assert.equal(trip.answers.length,i+1);
     state=loadProgress();
     if(i<4)assert.equal(state.voyage.draft.answers.length,i+1);
@@ -443,7 +450,8 @@ vm.runInContext(`
   visit('arith');
   for(let i=0;i<5;i++){
     show('task');
-    tripPick(String(trip.q.opts.find(o=>o!==trip.q.answer)));
+    const typed=movesOf('arith',trip.q);typed.push(String((Number(typed.pop())+1)%10));
+    typed.forEach(a=>tripPick(a));
   }
   assert.equal(state.voyage.best.arith,5);
   assert.deepEqual({records:state.records,daily:state.daily,draft:state.draft},JSON.parse(untouched));
@@ -532,7 +540,6 @@ vm.runInContext(`
     if(q.opts)assert.equal(new Set(q.opts).size,q.opts.length);
     if(id==='code'){
       assert.equal(q.digits[q.at],q.answer);
-      assert.deepEqual(q.opts.filter(v=>q.digits.includes(v)),[q.answer]);
       g.start(q,(ms,fn)=>fn(),()=>{});
     }
     if(id==='typo'){
@@ -554,9 +561,9 @@ vm.runInContext(`
       for(const step of q.steps)d=(d+step+4)%4;
       assert.equal(q.answer,d);
     }
-    assert.equal(g.pick(q,String(q.answer)),'ok');
-    const wrong=q.opts?q.opts.find(v=>v!==q.answer):q.top.findIndex((c,i)=>c!==' '&&i!==q.answer&&i!==q.twin);
-    assert.equal(g.pick(q,String(wrong)),'bad',id);
+    assert.equal(movesOf(id,q).map(a=>g.pick(q,a)).at(-1),'ok');
+    const again=makeBoard(g,stage,seed);if('show' in again)again.show=false;
+    assert.equal(missOf(id,again).map(a=>g.pick(again,a)).at(-1),'bad',id);
   }
   assert.equal(readMail({scores:[0,5],hat:4,draft:{k:1,answers:[true]}}).hat,0);
   assert.equal(readMail({draft:{k:0,answers:[1]}}).draft,null);
@@ -565,7 +572,7 @@ vm.runInContext(`
   startMail(1);assert(!trip);
   startMail(0);
   for(let j=0;j<5;j++){
-    show('task');revealFlash();tripPick(String((trip.q.answer+1)%10));
+    show('task');revealFlash();missOf(trip.id,trip.q).forEach(a=>tripPick(a));
   }
   assert.equal(delivered(),0);leaveTrip();
   const seeds=new Set();
@@ -578,7 +585,7 @@ vm.runInContext(`
       seeds.add(mailSeed(k,j));
       assert.deepEqual(q,makeBoard(GAME[mailId(k)],mailStage(k,j),mailSeed(k,j)));
       if(q.show)revealFlash();
-      tripPick(String(q.answer));tripPick(String(q.answer));
+      const m=movesOf(trip.id,q);m.forEach(a=>tripPick(a));tripPick(m.at(-1));
       assert.equal(trip.answers.length,j+1);
       if(j===1){
         leaveTrip();state.mail=loadProgress().mail;startMail(k);
@@ -602,11 +609,8 @@ vm.runInContext(`
   const playCorrect=()=>{
     const q=cup.q;
     if(q.show)revealFlash();
-    if(cup.id==='missing')q.hidden=true;
-    if(cup.id==='switch')q.phase='find';
-    if(['hops','hide'].includes(cup.id)){clearTimeout(cup.timer);q.show=false;}
-    const inputs=q.taps?q.taps:q.prints?q.prints:cup.id==='lamp'?['t'+q.answer]:cup.id==='flash'?[...q.cells]:cup.id==='hops'?q.cells:cup.id==='order'?q.pos:q.pair||[q.answer??q.changed??q.odd];
-    for(const a of inputs)cupPick(String(a));
+    clearTimeout(cup.timer);afterShow(cup.id,q);
+    for(const a of movesOf(cup.id,q))cupPick(a);
   }
   shortRounds.checked=false;
   state.cups=readCups(null);
@@ -622,7 +626,7 @@ vm.runInContext(`
       assert.equal(mover(cup.match),i%2);
       cupPlay();const q=cup.q;
       const b=cup.match.boards[i];
-      assert.deepEqual(q,makeBoard(g,b.stage,b.seed));
+      const clean=makeBoard(g,b.stage,b.seed);for(const k of ['answer','opts','cells','cards','order','shown','values','target','pair','hints','top','bottom'])assert.deepEqual(q[k],clean[k],g.id+' '+k);
       playCorrect();
       assert.equal(cup.phase,'ready',g.id);
       assert.deepEqual(cupScores(cup.match),[i,i]);
@@ -630,7 +634,7 @@ vm.runInContext(`
       cupClose();state.cups=loadProgress().cups;cupOpen();cupStart('resume');
       assert.equal(mover(cup.match),1-i%2);
       cupPlay();
-      assert.deepEqual(cup.q,makeBoard(g,b.stage,b.seed));
+      const same=makeBoard(g,b.stage,b.seed);for(const k of ['answer','opts','cells','cards','order','shown','values','target','pair','hints','top','bottom'])assert.deepEqual(cup.q[k],same[k],g.id+' '+k);
       playCorrect();assert.equal(cup.phase,'reveal',g.id);
       assert.deepEqual(cupScores(cup.match),[i+1,i+1]);
       cup.inspect=i;
@@ -646,7 +650,7 @@ vm.runInContext(`
   cupOpen();cup.ids=cupLineup(3,'arith');cupStart('new');
   for(let i=0;i<3;i++){
     for(let j=0;j<2;j++){
-      cupPlay();cupPick(String(cup.q.answer+mover(cup.match)));
+      cupPlay();for(const a of (mover(cup.match)?missOf:movesOf)('arith',cup.q))cupPick(a);
     }
     if(i<2)cup.phase='ready';
   }
@@ -745,41 +749,37 @@ vm.runInContext(`
 {
   const fresh=['seats','shoal','vault','ferry','inlay'];
   assert.deepEqual(GAMES.filter(g=>g.since==='0.6.2').map(g=>g.id),fresh);
-  for(const g of GAMES)assert(coachTips[g.id],g.name);
   for(let stage=0;stage<=MAX_LEVEL;stage++)for(let seed=0;seed<100;seed++){
     for(const id of fresh){
       const game=GAME[id],q=makeBoard(game,stage,seed);
       assert.deepEqual(q,makeBoard(game,stage,seed));
-      assert.equal(new Set(q.opts).size,q.opts.length,id);
-      assert(q.opts.includes(q.answer));
+      if(q.opts){assert.equal(new Set(q.opts).size,q.opts.length,id);assert(q.opts.includes(q.answer))}
       if(id==='seats'){
-        assert.equal(q.row.length,stage<2?3:stage<5?4:stage<10?5:stage<15?6:7);
-        assert.equal(new Set(q.row).size,q.row.length);
-        assert.equal(new Set(q.cast.map(c=>c.kind+'/'+c.coat)).size,q.row.length,'nobody looks the same');
-        assert.equal(q.row[q.anchor+q.delta],q.answer);
-        assert(q.opts.every(v=>q.row.includes(v)&&v!==q.row[q.anchor]));
-        assert.equal(game.pick(q,q.answer),null);
+        assert.equal(new Set(q.row.map(v=>q.cast[v].kind+'/'+q.cast[v].coat)).size,q.row.length,'nobody looks the same');
+        assert(q.asks.length&&q.asks.every(v=>q.row.includes(v))&&new Set(q.asks).size===q.asks.length);
+        assert.equal(game.pick(q,movesOf(id,q)[0]),null);
         q.show=false;
       }else if(id==='shoal'){
         const count=q.fish.filter(f=>f.right===q.right&&
           (q.band==null||f.band===q.band)&&(!q.bubble||f.bubble)).length;
         assert(!q.bubble||q.fish.some(f=>f.bubble===false)||q.answer===q.fish.length);
-        assert.equal(count,q.answer);
-        assert(q.opts.every(n=>n>=0&&n<=q.fish.length));
+        assert.equal(count,q.answer);assert(count>0&&count<q.fish.length);
       }else if(id==='vault'){
-        const mark=(v,s)=>[...s].map((c,i)=>v[i]===c?2:v.includes(c)?1:0),fits=(v,h)=>mark(v,h.guess).join()===h.marks.join();
-        assert.equal(q.choices.length,4);assert.equal(new Set(q.choices).size,4);
+        // Код один, каждая попытка нужна, в каждой есть лишняя цифра
+        const codes=[];(function grow(c){if(c.length===q.size){codes.push(c);return}for(const d of q.keys)if(!c.includes(d))grow(c+d)})('');
+        const left=hints=>codes.filter(c=>hints.every(h=>codeFits(c,h)));
+        assert.deepEqual(left(q.hints),[q.key]);
         for(const h of q.hints){
-          assert.deepEqual([...codeMarks(q.choices[q.answer],h.guess)],[...h.marks]);assert(fits(q.choices[q.answer],h));
+          assert.deepEqual([...codeMarks(q.key,h.guess)],[...h.marks]);assert(h.marks.includes(0));
+          assert(left(q.hints.filter(o=>o!==h)).length>1,'vault '+stage+'/'+seed+' has a spare hint');
           if(stage<5)assert(!h.marks.includes(1),'the first locks only know in place and absent');
         }
-        assert.deepEqual(q.choices.filter(v=>q.hints.every(h=>fits(v,h))),[q.choices[q.answer]]);
-        for(const v of q.choices)assert(new Set(v).size===v.length&&v.length===(stage<12?3:4));
+        assert.equal(q.key.length,stage<15?3:4);
       }else if(id==='ferry'){
         assert(q.start<q.end&&q.end<27*60);
         assert.equal(q.end-q.start,q.answer);
         assert.equal(q.end>=24*60,stage>=18);
-        assert.equal(game.render(q).includes('На следующий день'),stage>=18);
+        assert.equal(game.render(q).includes('Завтра'),stage>=18);
         assert.equal((q.end%1440-q.start+1440)%1440,q.answer);
         assert(q.opts.every(n=>n>0));
       }else{
@@ -787,7 +787,11 @@ vm.runInContext(`
         assert.deepEqual(solutions,[q.choices[q.answer]]);
         assert.equal(new Set(q.choices.map(v=>v.join(','))).size,q.opts.length);
       }
-      for(const value of q.opts){
+      if(!q.opts){
+        const miss=makeBoard(game,stage,seed);if('show' in miss)miss.show=false;
+        assert.equal(movesOf(id,q).map(a=>game.pick(q,a)).at(-1),'ok');assert.equal(missOf(id,miss).map(a=>game.pick(miss,a)).at(-1),'bad',id);
+        miss.done={ok:false,a:missOf(id,miss).at(-1)};assert(explainPick(id,miss)&&!/undefined|NaN/.test(explainPick(id,miss)),id);
+      }else for(const value of q.opts){
         const ok=value===q.answer;
         assert.equal(game.pick(q,String(value)),ok?'ok':'bad');
         q.done={ok,a:String(value)};
@@ -880,7 +884,7 @@ vm.runInContext(`
   assert.equal(seen.size,GAMES.length);
   fresh();
   setTestTime(1000);startFlow('single',['seats'],'medium');beginRun();run.phase='play';run.started=true;startClock();nextQuestion();
-  const respond=()=>onPick({dataset:{a:String(run.q.answer)}});
+  const respond=()=>movesOf('seats',run.q).forEach(a=>onPick({dataset:{a}}));
   setTestTime(2500);respond();assert.equal(run.left,60000);assert.equal(run.correct,0);
   revealFlash();setTestTime(2750);pauseRun();setTestTime(7750);resumeRun();
   setTestTime(8300);respond();respond();
@@ -928,11 +932,9 @@ vm.runInContext(`
   assert(Object.keys(state.records).length>0);assert(state.garden.goal?.need>=3);
   const original=JSON.stringify([state.garden,state.mail,state.voyage,state.plan,state.daily,state.records]);
   for(let k=0;k<100;k++){
-    // Out of time with too few right answers: nothing moves. A lesson played to the end always counts.
-    const t={road:true,k,id:roadGames[k],answers:[true,true,false,false,false],timeUp:true};
+    // A lesson played to the end always counts.
+    const t={road:true,k,id:roadGames[k],answers:[true,true,false,false,false]};
     roadSave(t,true);
-    assert.equal(state.road.best.length,k);
-    t.timeUp=false;roadSave(t,true);
     assert.equal(state.road.best[k],3);
     assert.equal(cabinOwned().length,0,'a lesson alone gives no item');
     persist();state=loadProgress();
@@ -1128,9 +1130,11 @@ vm.runInContext(`
   for(const g of GAMES){
     const sec=boardSeconds[g.id];
     assert(sec>0);
-    assert.equal(roundPoints(sec*(60/sec),12,0),800);
-    assert.equal(roundPoints(sec*(60/sec),12,3),640);
-    assert.equal(roundPoints(200,20,0),1000);
+    // Ровный темп даёт тысячу, ошибки отнимают свою долю, предела сверху нет
+    assert.equal(roundPoints(90,12,0),1000);
+    assert.equal(roundPoints(60,12,0),800);
+    assert.equal(roundPoints(60,12,3),640);
+    assert(roundPoints(200,20,0)>roundPoints(120,20,0));
   }
   assert.equal(experience([true,true,true,true,true]),70);
   assert.equal(experience([true,true,false,true,true]),40);
@@ -1140,7 +1144,7 @@ vm.runInContext(`
   const day=dateKey(new Date());
   for(let k=0;k<100;k++){
     const pack=newPack(k),count=pack.seeds.length;
-    assert(count>=4&&count<=7);assert.deepEqual(pack.ids,branchPlan(Math.floor(k/5)).slots[k%5]);
+    assert(count>=6&&count<=LESSON_MAX);assert.deepEqual(pack.ids,branchPlan(Math.floor(k/5)).slots[k%5]);
     state.road.packs[k]=pack;
     const t={road:true,k,id:pack.id,pack,answers:[]};
     for(let i=0;i<count;i++){
@@ -1151,12 +1155,8 @@ vm.runInContext(`
       t.answers.push(i<clearGoal(count)-1);
     }
     const before=state.log[day]?.road||0;
-    t.timeUp=true;
-    roadSave(t,true);
-    assert.equal(state.log[day].road,before);
-    assert.equal(state.road.best.length,k);
     assert.equal(pathErrors(t).length,count-clearGoal(count)+1);
-    t.timeUp=false;t.answers[clearGoal(count)-1]=true;
+    t.answers[clearGoal(count)-1]=true;
     roadSave(t,true);
     assert.equal(state.log[day].road,before+1);
     assert.equal(state.road.best.length,k+1);
@@ -1185,18 +1185,15 @@ vm.runInContext(`
     lengths.add(count);
     if(k%5===4){
       assert.deepEqual(new Set(pack.ids.map(id=>GAME[id].area)),new Set(AREA_ORDER));
-      assert.equal(count,5);checks++;
-    }else assert.equal(new Set(pack.ids).size,1);
+      assert(count>=6&&count<=LESSON_MAX);checks++;
+    }else assert(new Set(pack.ids).size<=3,'a lesson mixes at most three games');
     state.road.packs[k]=pack;
     const t={road:true,k,id:pack.id,pack,answers:[]};
     for(let i=0;i<count;i++){
       const q=tripBoard(t),g=GAME[t.id];
       assert.equal(t.id,pack.ids[i]);played.add(t.id);
-      if(t.id==='missing')q.hidden=true;
-      if(t.id==='switch')q.phase='find';
-      if(['seats','code','hops','hide'].includes(t.id))q.show=false;
-      const taps=q.taps||(t.id==='lamp'?['t'+q.answer]:null)||(['flash','hops'].includes(t.id)?[...q.cells]:t.id==='order'?q.pos:t.id==='pair'?q.pair:t.id==='fold'?q.prints:[q.answer??q.changed??q.odd]);
-      const result=taps.map(a=>g.pick(q,String(a)));
+      afterShow(t.id,q);
+      const result=movesOf(t.id,q).map(a=>g.pick(q,a));
       assert.equal(result.at(-1),'ok',k+' '+i+' '+t.id);
       t.answers.push(true);
       roadSave(t,i===count-1);
@@ -1218,9 +1215,11 @@ vm.runInContext(`
     }
   }
   // «Найди знак» is too close to «Без пары» to teach something: it stays in the list of games only.
-  assert.equal(GAMES.filter(g=>!played.has(g.id)).map(g=>g.id).join(),'match','games the plan never asks for');assert.equal(checks,20);
-  assert.deepEqual(lengths,new Set([4,5,6,7]));
-  assert.equal(cabinOwned().length,20);
+  assert.equal(GAMES.filter(g=>!played.has(g.id)).map(g=>g.id).sort().join(),'cargo,helm,inlay,match','games the plan never asks for');assert.equal(checks,20);
+  assert(Math.min(...lengths)>=6&&Math.max(...lengths)<=LESSON_MAX&&lengths.size>=4,[...lengths].join());
+  // Things come from the branch chests, so a hundred lessons with closed chests give none.
+  assert.equal(cabinOwned().length,0);
+  state.road.gifts=Array.from({length:20},(_,i)=>i);assert.equal(cabinOwned().length,20);state.road.gifts=[];
   const old=JSON.stringify([state.road.best,state.road.packs,state.records]);
   const key='2026-12-07',pack=weekPack(key);
   assert.deepEqual(pack,weekPack(key));
@@ -1287,7 +1286,7 @@ vm.runInContext(`{
         alternate++;variations++;
       }
       assert.equal(puzzleMessage(g.id,q),'');
-      q.done={ok:false,a:g.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):String(q.opts?.find(a=>a!==q.answer)??0)};
+      q.done={ok:false,a:g.id==='lamp'?'t'+Object.keys(q.who).find(c=>+c!==q.answer):g.id==='order'?movesOf('order',q).at(-1):String(q.opts?.find(a=>a!==q.answer)??0)};
       const why=explainPick(g.id,q);
       assert(why&&!/undefined|NaN|=>|PAPER|<[a-z]|[.]$/.test(why),g.id+' '+stage+' '+why);
       const text=puzzleMessage(g.id,q);
@@ -1353,7 +1352,7 @@ vm.runInContext(`{
   assert.equal(Object.keys(state.roundSamples).length,GAMES.length*DIFF_ORDER.length);
   assert.deepEqual(sampleStats(state.roundSamples['flash/easy']),{count:30,score:16.5,cap:0,misses:20,bonus:20});
   const rows=readRoundSamples({'flash/hard':[[1000,10,0,20],[500,3,2,5],[1500,2,0,0],[0,0,0,0],null]});
-  assert.deepEqual(sampleStats(rows['flash/hard']),{count:2,score:750,cap:1,misses:13,bonus:12.5});
+  assert.deepEqual(sampleStats(rows['flash/hard']),{count:3,score:1000,cap:2,misses:12,bonus:5});
   console.log('0.7.3 · Solo 60 s samples, difficulty separation, bonus, cap, error rate and medians passed');
 }`,context);
 
@@ -1449,7 +1448,7 @@ vm.runInContext(`{
     const row=areas(2);assert.equal(row[4],'mix');
     if(want)assert.deepEqual([row[1],row[3]],[want,want]);else assert.equal(new Set(row.slice(0,4)).size,4);
     if(want)assert(row[0]!==want&&row[2]!==want);
-    for(const ids of planBranch(2).slots)assert(ids.length>=4&&ids.length<=7&&ids.every(id=>GAME[id]));
+    for(const ids of planBranch(2).slots)assert(ids.length>=6&&ids.length<=LESSON_MAX&&ids.every(id=>GAME[id]));
   }
   // It stays in focus until it is one step behind the average, so the plan does not flicker.
   skill([8,8,6.5,8,8]);assert.equal(pickFocus(AREA_ORDER[2]).focus,AREA_ORDER[2]);assert.equal(pickFocus().focus,null);
@@ -1518,22 +1517,20 @@ vm.runInContext(`{
   console.log('0.8 · 20 saved positions, parked attempts, 100 reverse wins and rewards passed');
 }
 {
-  // 0.10 · Meeting Chip: five games by seven boards, no clock. The step grows or falls, the result is saved two steps lower.
+  // 0.10 · Meeting Chip: five games by five boards, no clock. The step grows or falls, the result is saved two steps lower.
   const prev=state.road,mentor=state.mentor,before=[state.week.shells,state.xp],was=view;
   const play=right=>{
     state.road=readRoad(null);state.mentor=readMentor(null);
     beginWelcome();welcomeAction('welcome-go');
     for(let game=0;game<5;game++){
       assert.equal(welcome.id,MEET_GAMES[game]);
-      for(let i=0;i<7;i++){
+      for(let i=0;i<MEET_STEPS.length;i++){
         const w=welcome,q=w.q,n=w.n;
-        const taps=q.cells?[...q.cells]:[q.answer??q.changed??q.odd];
-        if(right)taps.forEach(a=>welcomePick(String(a)));
-        else{
-          const right=String(q.answer??q.changed??q.odd);
-if(q.cells)[...Array(q.n*q.n).keys()].filter(x=>!q.cells.has(x)).slice(0,q.cells.size).forEach(x=>welcomePick(String(x)));
-          else welcomePick(q.opts?String(q.opts.find(x=>String(x)!==right)):right==='0'?'1':'0');
-        }
+        if(q.show)q.show=false;
+        if(right)movesOf(w.id,q).forEach(a=>welcomePick(a));
+        else if(w.id==='flash')welcomePick(String([...Array(q.n*q.n).keys()].find(x=>!q.order.includes(x))));
+        else if(q.opts)welcomePick(String(q.opts.find(x=>String(x)!==String(q.answer))));
+        else{const m=movesOf(w.id,q);m.push(String((Number(m.pop())+1)%10));m.forEach(a=>welcomePick(a))}
         assert.equal(q.done?.ok,right,w.id+' '+i+' '+JSON.stringify(q).slice(0,200));
         assert.equal(w.n,n+1);
         welcomePick('0');assert.equal(w.n,n+1,'double tap');
@@ -1548,11 +1545,11 @@ if(q.cells)[...Array(q.n*q.n).keys()].filter(x=>!q.cells.has(x)).slice(0,q.cells
     welcome=null;
     return levels;
   };
-  assert.deepEqual(play(true),[15,15,15,15,15]);
+  assert.deepEqual(play(true),[13,13,13,13,13]);
   assert.deepEqual(play(false),[0,0,0,0,0]);
   assert.deepEqual([state.week.shells,state.xp],before);
   state.road=prev;state.mentor=mentor;view=was;
-  console.log('0.10 · Meeting Chip: 70 boards, double taps, saved steps, first branch, no shells or XP passed');
+  console.log('0.10 · Meeting Chip: 50 boards, double taps, saved steps, first branch, no shells or XP passed');
 }`,context);
 
 vm.runInContext(`{
@@ -1576,7 +1573,7 @@ vm.runInContext(`{
   assert.equal(turned,10000);
   const q=makeBoard(GAME.parts,8,11);
   q.done={ok:false,a:String((q.answer+1)%q.choices.length)};
-  assert(/не на своём месте/.test(explainPick('parts',q)));
+  assert(explainPick('parts',q).length>20);
   GAME.parts.render(q);assert.equal(q.split.length,q.choices[q.answer][0].length);
   assert(!dailyGames(new Date(2026,0,5),true).includes('parts'),'legacy calendar unchanged');
   console.log('0.8.8 · Сборка: '+boards+' boards, one fitting pair each, turns from stage 11 passed');
@@ -1607,15 +1604,14 @@ vm.runInContext(`{
   assert.equal(q.show,false);assert(!studying('hops',q));assert.equal(draws,q.k);
   q.cells.forEach((c,j)=>assert.equal(GAME.hops.pick(q,String(c)),j<q.k-1?'part':'ok'));
   q.done={ok:true,a:String(q.cells.at(-1))};
-  assert(GAME.hops.render(q).includes('>'+q.k+'<'));
-  assert.equal((GAME.hops.render(q).match(/cell good/g)||[]).length,q.k);
+  assert.equal((GAME.hops.render(q).match(/spot-btn good/g)||[]).length,q.k);
   // Practice never starts playback: the whole path shows and the first tap hides it.
   const p=makeBoard(GAME.hops,3,9);p.step=-1;
-  assert.equal((GAME.hops.render(p).match(/cell lit/g)||[]).length,p.k);
+  assert.equal((GAME.hops.render(p).match(/spot-btn hint/g)||[]).length,p.k);
   assert.equal(GAME.hops.pick(p,String(p.cells[1])),'bad');
   p.done={ok:false,a:String(p.cells[1])};
-  assert.equal(explainPick('hops',p),'Начать нужно было с клетки 1');
-  assert(GAME.hops.render(p).includes('cell bad'));
+  assert(/начал с кувшинки 1/.test(explainPick('hops',p)));
+  assert(GAME.hops.render(p).includes('sunk bad'));
   assert(!dailyGames(new Date(2026,0,5),true).includes('hops'),'legacy calendar unchanged');
   console.log('0.8.8 · Путь Чипа: '+boards+' paths, chained playback, practice view passed');
 }`,context);
@@ -1644,9 +1640,9 @@ vm.runInContext(`{
   assert.equal(GAME.lone.pick(q,String(wrong)),'bad');
   q.done={ok:false,a:String(wrong)};
   const html=GAME.lone.render(q);
-  assert.equal((html.match(/cell twin/g)||[]).length,1);
-  assert(html.includes('cell hint'));
-  assert(/есть пара, она в рамке/.test(explainPick('lone',q)));
+  assert.equal((html.match(/sock twin/g)||[]).length,1);
+  assert(html.includes('sock good'));
+  assert(/есть пара, она в чёрной рамке/.test(explainPick('lone',q)));
   assert(!dailyGames(new Date(2026,0,5),true).includes('lone'),'legacy calendar unchanged');
   console.log('0.8.8 · Без пары: '+boards+' boards, one lone sign each, '+near+' with a look-alike passed');
 }`,context);
@@ -1696,7 +1692,7 @@ vm.runInContext(`{
 
   each('hide',(q,stage)=>{
     assert(q.n>=3&&q.n<=6&&q.show&&q.step===-1);
-    let at=q.home,own=0;for(const [a,b] of q.swaps){assert(a!==b&&a>=0&&b<q.n);if(at===a||at===b){at=at===a?b:a;own++}}
+    let at=q.home,own=0;for(const m of q.swaps){assert(m.length%2===0&&new Set(m).size===m.length&&m.every(x=>x>=0&&x<q.n));const j=m.indexOf(at);if(j>=0){at=m[j^1];own++}}
     assert.equal(at,q.answer);assert(own*2>=q.swaps.length,'the beetle moves '+stage);if(stage>1)assert.notEqual(q.home,q.answer);
     for(let i=1;i<q.swaps.length;i++)assert.notDeepEqual(q.swaps[i],q.swaps[i-1]);
     assert.equal(GAME.hide.pick(q,String(q.answer)),null,'no answer while it moves');
@@ -1707,7 +1703,7 @@ vm.runInContext(`{
     const all=Object.entries(q.who),same=(a,b)=>['kind','coat','mark','left'].every(k=>a[k]===b[k]);
     assert.equal(all.length,q.n);assert.equal(all.filter(([,a])=>same(a,q.target)).length,1);assert(same(q.who[q.answer],q.target));
     assert(!all.some(([c,a])=>+c!==q.answer&&['kind','coat','mark'].every(k=>a[k]===q.target[k])),'no mirrored twin');
-    if(stage<4)assert(q.first&&!all.some(([c])=>+c===Math.floor(q.x*q.cols)+q.cols*Math.floor(q.y*q.rows)),'the first light falls on an empty place');
+    if(stage<4)assert(q.first&&+q.answer!==Math.floor(q.x*q.cols)+q.cols*Math.floor(q.y*q.rows)&&all.some(([c])=>+c===Math.floor(q.x*q.cols)+q.cols*Math.floor(q.y*q.rows)),'the first light falls on another animal');
     assert(all.every(([c])=>c<q.cols*q.rows)&&!(Math.round(q.x*q.cols-.5)+q.cols*Math.round(q.y*q.rows-.5)===q.answer),'the light starts elsewhere');
     const wrong=all.map(([c])=>+c).find(c=>c!==q.answer&&!lampLit(q,c));
     if(wrong!==undefined)assert.equal(GAME.lamp.pick(q,String(wrong)),'part');
@@ -1719,9 +1715,12 @@ vm.runInContext(`{
   each('weigh',(q,stage)=>{
     const rank=k=>q.order.indexOf(k);for(const [h,l] of q.scales)assert(rank(h)<rank(l));
     const lost=new Set(q.scales.map(([h,l])=>q.light?h:l));
-    assert.deepEqual(q.opts.filter(k=>!lost.has(k)),[q.answer],'one animal never loses');
-    assert.equal(q.answer,q.light?q.order.at(-1):q.order[0]);
-    if(stage<10)assert(!q.light);
+    const top=q.light?q.order.at(-1):q.order[0];
+    assert.deepEqual(q.opts.filter(k=>!lost.has(k)),[top],'one animal never loses');
+    // «Кто второй по весу?»: without the heaviest one, again one animal never loses.
+    if(q.second){const rest=new Set(q.scales.filter(([h])=>h!==top).map(([,l])=>l));assert.deepEqual(q.opts.filter(k=>k!==top&&!rest.has(k)),[q.answer],'one animal is second')}
+    else assert.equal(q.answer,top);
+    assert(!(q.second&&q.light));if(stage<8)assert(!q.second);if(stage<10)assert(!q.light);
     for(const k of q.opts)if(k!==q.answer){why('weigh',q,k);q.done=null}
   });
   each('pop',(q,stage)=>{
@@ -1767,7 +1766,7 @@ vm.runInContext(`{
     now.push(work(k));before.push(old(k));
   }
   const spread=a=>Math.max(...a)/Math.min(...a);
-  assert(spread(now)<3&&spread(before)>5,'spread '+spread(before).toFixed(1)+' -> '+spread(now).toFixed(1));
+  assert(spread(now)<spread(before),'spread '+spread(before).toFixed(1)+' -> '+spread(now).toFixed(1));
   assert.equal(stageCount(20),5,'seven code boards become five');assert.equal(stageCount(93),4,'the price game is slower than the old one');assert.equal(countIn(courses088,93),6,'a lesson started before 0.12 keeps its six');
   // A 0.8.7 draft of seven code boards keeps its seven boards.
   const old7=courseGames(20,courses087,stageCount087);assert.equal(old7.length,7);

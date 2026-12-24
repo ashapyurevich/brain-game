@@ -43,7 +43,7 @@ for(const lang of ['ru','en']){
  // The result: percent, time and the way to the next rank, one main button.
  const line=await page.evaluate(()=>{const c=taskCount(trip);trip.answers=Array.from({length:c},(_,i)=>i!==1);trip.spent=42000;roadSave(trip,true);show('dock');
   return [document.querySelector('.hung').getAttribute('aria-label'),Math.round(100*(c-1)/c),trip.xp,document.querySelectorAll('.road-end .btn-primary').length]})
- assert.equal(line[0],lang==='en'?`Right ${line[1]}%, time 0:42, to rank plus ${line[2]}`:`Верно ${line[1]}%, время 0:42, к званию плюс ${line[2]}`)
+ assert.equal(line[0],lang==='en'?`Right ${line[1]}%, time 0:42, XP plus ${line[2]}`:`Верно ${line[1]}%, время 0:42, опыт плюс ${line[2]}`)
  assert.equal(line[3],1)
  await fits('result '+lang)
  // Lessons on hold: visible in the profile and one tap away, nothing paid.

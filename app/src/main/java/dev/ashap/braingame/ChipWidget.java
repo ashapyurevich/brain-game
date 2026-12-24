@@ -47,10 +47,10 @@ public class ChipWidget extends AppWidgetProvider {
         boolean played = today && p.getBoolean("played", false);
         String lesson = p.getString("lesson", "");
         String line = played
-                ? (en ? "Today counts. See you tomorrow" : "Сегодня засчитано. До завтра")
+                ? (en ? "Today counts. See you tomorrow" : "На сегодня всё. До завтра")
                 : streak > 0
-                ? (en ? "One task keeps the streak" : "Одна задача сохранит серию")
-                : (en ? "Chip is waiting on the shore" : "Чип ждёт на берегу");
+                ? (en ? "Solve one task to keep the fire" : "Реши одну задачу, чтобы огонь не погас")
+                : (en ? "Shall we play?" : "Сыграем?");
         Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent tap = PendingIntent.getActivity(context, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

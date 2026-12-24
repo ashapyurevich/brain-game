@@ -102,9 +102,9 @@ public final class SmartTimeTest {
 
         // Words: the tone follows the days away; the evening call is about the streak.
         eq("one left", "В тренировке дня осталась одна задача. Доделаем?", SmartTime.message(false, SmartTime.FIRST, 1, 1, true, 9, 0, monday));
-        eq("streak 22", "22 дня подряд. Пара минут сегодня?", SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 22, 0, 4));
-        eq("streak 21", "21 день подряд. Пара минут сегодня?", SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 21, 0, 4));
-        eq("riddle on odd day", "На берегу новая загадка дня.", SmartTime.message(false, SmartTime.FIRST, 1, 0, true, 5, 0, 3));
+        eq("streak 22", "22 дня подряд. Сыграем сегодня?", SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 22, 0, 4));
+        eq("streak 21", "21 день подряд. Сыграем сегодня?", SmartTime.message(false, SmartTime.FIRST, 1, 0, false, 21, 0, 4));
+        eq("riddle on odd day", "Есть новая загадка дня.", SmartTime.message(false, SmartTime.FIRST, 1, 0, true, 5, 0, 3));
         String burn = SmartTime.message(false, SmartTime.LAST, 1, 0, false, 5, 0, 4);
         check("evening names the streak: " + burn, burn.contains("5 дней"));
         String burnEn = SmartTime.message(true, SmartTime.LAST, 1, 0, false, 5, 0, 4);

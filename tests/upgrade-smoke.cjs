@@ -58,7 +58,7 @@ async function main(){
     const check=(ok,name)=>{if(!ok)bad.push(name)}
     // 0.12 made these tasks anew: an interrupted lesson goes on with its answers and stage, on a new board.
     // A route that ends where it starts is drawn again since 0.8, so a rare old route changes too.
-    const remade=['flash','order','shade','stroop','sequence','missing','switch','blocks','queue','code','beads','shoal','ferry','inlay','lone','pop','rule','helm','seats','typo','balance','fold','parts','vault','flock','compare','mirror','rails','pair']
+    const remade=['flash','order','shade','stroop','sequence','missing','switch','blocks','queue','code','beads','shoal','ferry','inlay','lone','pop','rule','helm','seats','typo','balance','fold','parts','vault','flock','compare','mirror','rails','pair','change','cargo','arith']
     check(state.week.shells===149&&state.week.shields===2&&state.week.opened[today].join()==='1,0,1','rewards')
     check(state.days.has(today)&&state.stamps.has(today),'days')
     check(ownsShore()&&shownTheme()===2,'shore')
